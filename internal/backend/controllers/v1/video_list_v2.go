@@ -197,6 +197,7 @@ func (cb *ControllerBase) OneMovieSubs(c *gin.Context) {
 		movieSubsInfo.SubUrlList = append(movieSubsInfo.SubUrlList, subUrl)
 		movieSubsInfo.SubFPathList = append(movieSubsInfo.SubFPathList, sub)
 	}
+	movieSubsInfo.VideoUrl = path_helper.ChangePhysicalPathToSharePath(movieInfo.VideoFPath, movieInfo.MainRootDirFPath, desUrl)
 
 	c.JSON(http.StatusOK, movieSubsInfo)
 }

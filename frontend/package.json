@@ -1,8 +1,8 @@
 {
-  "name": "chinese-sub-finder-panel",
+  "name": "subhub-panel",
   "version": "0.0.1",
-  "description": "ChineseSubFinder Panel",
-  "productName": "ChineseSubFinder Panel",
+  "description": "SubHUB",
+  "productName": "SubHUB",
   "author": "Myon<myon.cn@gmail.com>",
   "private": true,
   "scripts": {

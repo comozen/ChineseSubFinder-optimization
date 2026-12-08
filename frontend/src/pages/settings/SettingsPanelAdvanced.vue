@@ -1,53 +1,76 @@
 <template>
-  <div>
-    <q-list class="settings-panel-list" dense>
-      <q-item tag="label" v-ripple>
-        <q-item-section>
-          <q-item-label>启用代理</q-item-label>
-          <q-item-label caption>支持 HTTP 代理</q-item-label>
-        </q-item-section>
-        <q-item-section avatar top>
-          <q-toggle v-model="form.proxy_settings.use_proxy" />
-        </q-item-section>
-      </q-item>
+  <div class="csf-field-group">
+    <!-- 代理 -->
+    <div class="csf-field-row csf-field-row--toggle">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">启用代理</div>
+        <div class="csf-field-row__hint">支持 HTTP 代理</div>
+      </div>
+      <div class="csf-field-row__control csf-field-row__control--inline">
+        <q-toggle v-model="form.proxy_settings.use_proxy" />
+      </div>
+    </div>
 
-      <q-item v-if="form.proxy_settings.use_proxy" class="q-mt-md" dense>
-        <q-item-section>
-          <div class="row q-gutter-sm no-wrap">
-            <q-select
-              v-model="form.proxy_settings.use_which_proxy_protocol"
-              :options="Object.keys(PROXY_TYPE_NAME_MAP).map((e) => ({ label: PROXY_TYPE_NAME_MAP[e], value: e }))"
-              label="协议"
-              standout
-              dense
-              emit-value
-              map-options
-              style="width: 100px"
-            />
-            <q-input v-model="form.proxy_settings.input_proxy_address" standout dense label="代理服务器" />
-            <q-input v-model="form.proxy_settings.input_proxy_port" standout dense label="代理端口" />
-            <q-input v-model="form.proxy_settings.local_http_proxy_server_port" standout dense label="本地端口" />
+    <template v-if="form.proxy_settings.use_proxy">
+      <div class="csf-field-row csf-field-row--stacked">
+        <div class="csf-field-row__label">
+          <div class="csf-field-row__title">代理服务器</div>
+          <div class="csf-field-row__hint">协议、地址、端口与本地转发端口。</div>
+        </div>
+        <div class="csf-field-row__control">
+          <div class="row q-col-gutter-md csf-grid-row">
+            <div class="col-12 col-sm-6 col-md-3">
+              <q-select
+                v-model="form.proxy_settings.use_which_proxy_protocol"
+                :options="proxyProtocolOptions"
+                label="协议"
+                standout
+                dense
+                emit-value
+                map-options
+              />
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+              <q-input v-model="form.proxy_settings.input_proxy_address" standout dense label="代理服务器" />
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+              <q-input v-model="form.proxy_settings.input_proxy_port" standout dense label="代理端口" />
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+              <q-input v-model="form.proxy_settings.local_http_proxy_server_port" standout dense label="本地端口" />
+            </div>
           </div>
+        </div>
+      </div>
 
-          <div class="q-mt-sm row q-gutter-sm">
-            <q-checkbox v-model="form.proxy_settings.need_pwd" left-label label="账号认证" />
-            <q-input
-              :disable="!form.proxy_settings.need_pwd"
-              v-model="form.proxy_settings.input_proxy_username"
-              standout
-              dense
-              label="账号"
-            />
-            <q-input
-              :disable="!form.proxy_settings.need_pwd"
-              v-model="form.proxy_settings.input_proxy_password"
-              standout
-              dense
-              label="密码"
-            />
+      <div class="csf-field-row csf-field-row--stacked">
+        <div class="csf-field-row__label">
+          <div class="csf-field-row__title">账号认证</div>
+          <div class="csf-field-row__hint">代理服务器需要账号密码时开启。</div>
+        </div>
+        <div class="csf-field-row__control">
+          <q-checkbox v-model="form.proxy_settings.need_pwd" left-label label="需要账号认证" />
+          <div class="row q-col-gutter-md csf-grid-row">
+            <div class="col-12 col-sm-6">
+              <q-input
+                :disable="!form.proxy_settings.need_pwd"
+                v-model="form.proxy_settings.input_proxy_username"
+                standout
+                dense
+                label="账号"
+              />
+            </div>
+            <div class="col-12 col-sm-6">
+              <q-input
+                :disable="!form.proxy_settings.need_pwd"
+                v-model="form.proxy_settings.input_proxy_password"
+                standout
+                dense
+                label="密码"
+              />
+            </div>
           </div>
-
-          <div class="q-mt-sm">
+          <div class="csf-field-row__control--inline">
             <proxy-check-btn
               :settings="form.proxy_settings"
               label="测试代理服务"
@@ -56,335 +79,335 @@
               color="primary"
             />
           </div>
-        </q-item-section>
-      </q-item>
+        </div>
+      </div>
+    </template>
 
-      <q-separator spaced inset />
+    <!-- 基础开关 -->
+    <div class="csf-field-row csf-field-row--toggle">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">调试模式</div>
+      </div>
+      <div class="csf-field-row__control csf-field-row__control--inline">
+        <q-toggle v-model="form.debug_mode" />
+      </div>
+    </div>
 
-      <q-item tag="label" v-ripple>
-        <q-item-section>
-          <q-item-label>调试模式</q-item-label>
-        </q-item-section>
-        <q-item-section avatar>
-          <q-toggle v-model="form.debug_mode" />
-        </q-item-section>
-      </q-item>
+    <div class="csf-field-row csf-field-row--toggle">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">保存整季的缓存字幕</div>
+      </div>
+      <div class="csf-field-row__control csf-field-row__control--inline">
+        <q-toggle v-model="form.save_full_season_tmp_subtitles" />
+      </div>
+    </div>
 
-      <q-separator spaced inset />
+    <!-- 字幕格式 -->
+    <div class="csf-field-row">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">字幕格式下载优先级</div>
+      </div>
+      <div class="csf-field-row__control">
+        <q-option-group
+          v-model="form.sub_type_priority"
+          :options="subTypePriorityOptions"
+          type="radio"
+          inline
+          dense
+          class="csf-option-group"
+        />
+      </div>
+    </div>
 
-      <q-item tag="label" v-ripple>
-        <q-item-section>
-          <q-item-label>保存整季的缓存字幕</q-item-label>
-        </q-item-section>
-        <q-item-section avatar>
-          <q-toggle v-model="form.save_full_season_tmp_subtitles" />
-        </q-item-section>
-      </q-item>
-
-      <q-separator spaced inset />
-
-      <q-item>
-        <q-item-section>
-          <q-item-label>字幕格式下载优先级</q-item-label>
-        </q-item-section>
-        <q-item-section avatar>
-          <div class="row">
-            <q-radio
-              v-for="(v, k) in SUB_TYPE_PRIORITY_NAME_MAP"
-              :key="k"
-              v-model="form.sub_type_priority"
-              :val="~~k"
-              :label="v"
-            />
-          </div>
-        </q-item-section>
-      </q-item>
-
-      <q-separator spaced inset></q-separator>
-
-      <q-item>
-        <q-item-section>
-          <q-item-label>字幕保存的命名格式</q-item-label>
-          <q-item v-for="(v, k) in SUB_NAME_FORMAT_NAME_MAP" :key="k" tag="label" v-ripple>
-            <q-item-section avatar top>
+    <div class="csf-field-row csf-field-row--stacked">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">字幕保存的命名格式</div>
+      </div>
+      <div class="csf-field-row__control">
+        <div class="name-format-list">
+          <div
+            v-for="(v, k) in SUB_NAME_FORMAT_NAME_MAP"
+            :key="k"
+            class="name-format-row"
+            :class="{ 'name-format-row--active': form.sub_name_formatter === ~~k }"
+          >
+            <div class="name-format-row__radio">
               <q-radio v-model="form.sub_name_formatter" :val="~~k" />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>{{ v }}</q-item-label>
-              <q-item-label caption>
-                {{ subNameFormatDescMap[k] }}
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-          <div class="text-negative">* 修改此选项后需要重启容器。下次启动时会批量整理字幕命名，耗时可能较长。</div>
-        </q-item-section>
-      </q-item>
-
-      <q-separator spaced inset />
-
-      <q-item tag="label" v-ripple>
-        <q-item-section>
-          <q-item-label>跳过中文电影</q-item-label>
-        </q-item-section>
-        <q-item-section avatar>
-          <q-toggle v-model="form.scan_logic.skip_chinese_movie" />
-        </q-item-section>
-      </q-item>
-
-      <q-item tag="label" v-ripple>
-        <q-item-section>
-          <q-item-label>跳过中文连续剧</q-item-label>
-        </q-item-section>
-        <q-item-section avatar>
-          <q-toggle v-model="form.scan_logic.skip_chinese_series" />
-        </q-item-section>
-      </q-item>
-
-      <q-item v-if="SUB_NAME_FORMAT_EMBY === form.sub_name_formatter" tag="label" v-ripple>
-        <q-item-section>
-          <q-item-label>保存多字幕</q-item-label>
-          <q-item-label caption>每个视频下面保存每个网站找到的最佳字幕，需要选择Emby格式</q-item-label>
-        </q-item-section>
-        <q-item-section avatar>
-          <q-toggle v-model="form.save_multi_sub" />
-        </q-item-section>
-      </q-item>
-
-      <q-separator spaced inset />
-
-      <q-item>
-        <q-item-section>
-          <q-item-label class="q-mb-sm">队列设置</q-item-label>
-          <q-input
-            class="col"
-            v-model.number="form.task_queue.max_retry_times"
-            label="最大重试次数"
-            shadow-text="单个任务失败后，最大重试次数，超过后会降一级"
-            standout
-            dense
-            :rules="[(val) => !!val || '不能为空']"
-          />
-          <q-input
-            class="col"
-            v-model.number="form.task_queue.one_job_time_out"
-            label="任务的超时时间"
-            standout
-            dense
-            suffix="秒"
-            :rules="[(val) => !!val || '不能为空']"
-          />
-          <q-input
-            class="col"
-            v-model.number="form.task_queue.interval"
-            label="下载任务之间的间隔时间"
-            shadow-text="防止频率太高触发防爬检测"
-            standout
-            dense
-            suffix="秒"
-            :rules="[(val) => !!val || '不能为空']"
-          />
-          <q-input
-            class="col"
-            v-model.number="form.task_queue.expiration_time"
-            label="下载时效（天）"
-            shadow-text="视频创建时间在此时间内，才下载，否则标记为失败"
-            standout
-            dense
-            suffix="天"
-            :rules="[(val) => !!val || '不能为空']"
-          />
-          <q-input
-            class="col"
-            v-model.number="form.task_queue.download_sub_during_x_days"
-            label="有内置字幕的视频下载时效"
-            shadow-text="如果创建了 x 天，且有内置的中文字幕，那么也不进行下载了"
-            standout
-            dense
-            suffix="天"
-            :rules="[(val) => !!val || '不能为空']"
-          />
-          <q-input
-            class="col"
-            v-model.number="form.task_queue.one_sub_download_interval"
-            label="单个任务失败后，重新下载的最小间隔（小时）"
-            standout
-            dense
-            suffix="小时"
-            :rules="[(val) => !!val || '不能为空']"
-          />
-          <q-input
-            class="col"
-            v-model="form.task_queue.check_pulic_ip_target_site"
-            label="检查公网IP的目标网站"
-            shadow-text="目标网站必须直接返回ip字符串，不需要额外解析。多个站点用 ;（英文分号） 分割"
-            standout
-            dense
-          />
-          <div class="text-warning">
-            * 程序内置了多组公网 IP 检测地址，只有默认站点失效时才需要手动填写。内置地址列表：
-            https://myip.biturl.top/;https://ip4.seeip.org/;https://ipecho.net/plain;https://api-ipv4.ip.sb/ip;
-            https://api.ipify.org/;http://myexternalip.com/raw
-          </div>
-        </q-item-section>
-      </q-item>
-
-      <q-separator spaced inset />
-
-      <q-item>
-        <q-item-section>
-          <q-item-label>下载缓存时长</q-item-label>
-        </q-item-section>
-        <q-item-section class="cache-ttl-field">
-          <div class="cache-ttl-field__controls">
-            <q-input
-              class="cache-ttl-field__value"
-              standout
-              dense
-              type="number"
-              min="1"
-              label="时长"
-              v-model.number="form.download_file_cache.ttl"
-              :rules="downloadCacheTtlRules"
-            />
-            <q-select
-              class="cache-ttl-field__unit"
-              standout
-              dense
-              label="单位"
-              :options="downloadCacheUnitOptions"
-              emit-value
-              map-options
-              v-model="form.download_file_cache.unit"
-            />
-          </div>
-        </q-item-section>
-      </q-item>
-
-      <q-separator spaced inset />
-
-      <q-item>
-        <q-item-section class="items-start" top>
-          <q-item-label>自定义视频扩展名</q-item-label>
-          <q-item-label caption>原生支持mp4、mkv、rmvb、iso</q-item-label>
-          <template v-for="(item, i) in form.custom_video_exts" :key="i">
-            <div class="row items-center q-gutter-x-md" :class="{ 'q-mt-md': i === 0 }">
-              <q-input
-                v-model="form.custom_video_exts[i]"
-                placeholder=""
-                standout
-                dense
-                :rules="[(val) => !!val || '不能为空']"
-              />
-              <q-btn
-                icon="remove"
-                color="negative"
-                dense
-                rounded
-                size="xs"
-                title="删除"
-                @click="form.custom_video_exts.splice(i, 1)"
-              ></q-btn>
             </div>
-          </template>
-        </q-item-section>
-        <q-item-section side top>
-          <q-btn
-            icon="add"
-            color="primary"
-            dense
-            rounded
-            size="xs"
-            title="新增"
-            @click="form.custom_video_exts.push('')"
-          ></q-btn>
-        </q-item-section>
-      </q-item>
-
-      <q-separator spaced inset></q-separator>
-
-      <q-item tag="label" v-ripple>
-        <q-item-section>
-          <q-item-label>自动校正字幕时间轴</q-item-label>
-        </q-item-section>
-        <q-item-section avatar>
-          <q-toggle v-model="form.fix_time_line" />
-        </q-item-section>
-      </q-item>
-
-      <template v-if="form.fix_time_line">
-        <q-item class="q-mt-sm">
-          <q-item-section>
-            <q-input
-              v-model.number="formModel.timeline_fixer_settings.max_offset_time"
-              type="number"
-              label="时间轴最大偏移"
-              standout
-              dense
-              suffix="秒"
-              :rules="timelineMaxOffsetRules"
-            />
-          </q-item-section>
-        </q-item>
-
-        <q-item class="q-mt-sm">
-          <q-item-section>
-            <q-input
-              v-model.number="formModel.timeline_fixer_settings.min_offset"
-              type="number"
-              label="时间轴最小偏移"
-              standout
-              dense
-              suffix="秒"
-              step="0.1"
-              :rules="timelineMinOffsetRules"
-            />
-          </q-item-section>
-        </q-item>
-      </template>
-
-      <q-separator spaced inset></q-separator>
-
-      <q-item tag="label" v-ripple>
-        <q-item-section>
-          <q-item-label>启用 TMDB API</q-item-label>
-          <!--          <q-item-label caption>支持HTTP代理</q-item-label>-->
-        </q-item-section>
-        <q-item-section avatar top>
-          <q-toggle v-model="form.tmdb_api_settings.enable" />
-        </q-item-section>
-      </q-item>
-
-      <template v-if="form.tmdb_api_settings.enable">
-        <q-item>
-          <div class="text-warning">
-            * 国内访问 TMDB API 可能需要代理。目前程序对接的是 TMDB v3 的接口，请使用 v3 的 ApiKey，否则会出问题。
+            <div class="name-format-row__content">
+              <div class="name-format-row__title">{{ v }}</div>
+              <div class="name-format-row__caption">{{ subNameFormatDescMap[k] }}</div>
+            </div>
           </div>
-        </q-item>
-        <q-item class="q-mt-md" dense>
-          <q-item-section>
+        </div>
+        <q-banner dense class="csf-banner csf-banner--danger">
+          修改此选项后需要重启容器。下次启动时会批量整理字幕命名，耗时可能较长。
+        </q-banner>
+      </div>
+    </div>
+
+    <!-- 跳过中文 -->
+    <div class="csf-field-row csf-field-row--toggle">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">跳过中文电影</div>
+      </div>
+      <div class="csf-field-row__control csf-field-row__control--inline">
+        <q-toggle v-model="form.scan_logic.skip_chinese_movie" />
+      </div>
+    </div>
+
+    <div class="csf-field-row csf-field-row--toggle">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">跳过中文连续剧</div>
+      </div>
+      <div class="csf-field-row__control csf-field-row__control--inline">
+        <q-toggle v-model="form.scan_logic.skip_chinese_series" />
+      </div>
+    </div>
+
+    <div v-if="SUB_NAME_FORMAT_EMBY === form.sub_name_formatter" class="csf-field-row csf-field-row--toggle">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">保存多字幕</div>
+        <div class="csf-field-row__hint">每个视频下面保存每个网站找到的最佳字幕，需要选择 Emby 格式。</div>
+      </div>
+      <div class="csf-field-row__control csf-field-row__control--inline">
+        <q-toggle v-model="form.save_multi_sub" />
+      </div>
+    </div>
+
+    <!-- 队列 -->
+    <div class="csf-field-row csf-field-row--stacked">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">队列设置</div>
+        <div class="csf-field-row__hint">任务重试、超时与下载时效。</div>
+      </div>
+      <div class="csf-field-row__control">
+        <div class="row q-col-gutter-md csf-grid-row">
+          <div class="col-12 col-sm-6 col-md-4">
             <q-input
-              v-model="form.tmdb_api_settings.api_key"
+              v-model.number="form.task_queue.max_retry_times"
+              label="最大重试次数"
               standout
               dense
-              label="填写 TMDB API key"
-              :rules="[(val) => (form.tmdb_api_settings.enable && !!val) || '不能为空']"
+              :rules="[(val) => !!val || '不能为空']"
             />
-          </q-item-section>
-        </q-item>
-        <q-item dense>
-          <q-item-section>
-            <q-checkbox
-              v-model="form.tmdb_api_settings.use_alternate_base_url"
-              label="使用备用的 TMDB API 地址"
-              title="如果连接不上 TMDB API，可以尝试勾选这个选项"
+          </div>
+          <div class="col-12 col-sm-6 col-md-4">
+            <q-input
+              v-model.number="form.task_queue.one_job_time_out"
+              label="任务的超时时间"
+              standout
+              dense
+              suffix="秒"
+              :rules="[(val) => !!val || '不能为空']"
             />
-          </q-item-section>
-        </q-item>
-        <q-item>
-          <btn-check-tmdb-api />
-        </q-item>
-      </template>
-    </q-list>
+          </div>
+          <div class="col-12 col-sm-6 col-md-4">
+            <q-input
+              v-model.number="form.task_queue.interval"
+              label="下载任务之间的间隔时间"
+              standout
+              dense
+              suffix="秒"
+              :rules="[(val) => !!val || '不能为空']"
+            />
+          </div>
+          <div class="col-12 col-sm-6 col-md-4">
+            <q-input
+              v-model.number="form.task_queue.expiration_time"
+              label="下载时效（天）"
+              standout
+              dense
+              suffix="天"
+              :rules="[(val) => !!val || '不能为空']"
+            />
+          </div>
+          <div class="col-12 col-sm-6 col-md-4">
+            <q-input
+              v-model.number="form.task_queue.download_sub_during_x_days"
+              label="有内置字幕的视频下载时效"
+              standout
+              dense
+              suffix="天"
+              :rules="[(val) => !!val || '不能为空']"
+            />
+          </div>
+          <div class="col-12 col-sm-6 col-md-4">
+            <q-input
+              v-model.number="form.task_queue.one_sub_download_interval"
+              label="失败后重新下载的最小间隔"
+              standout
+              dense
+              suffix="小时"
+              :rules="[(val) => !!val || '不能为空']"
+            />
+          </div>
+        </div>
+
+        <q-banner dense class="csf-banner">
+          「下载时效」指视频创建时间在此范围内才下载，否则标记为失败；「内置字幕时效」指创建超过该天数且已有
+          内置中文字幕的视频不再下载。
+        </q-banner>
+      </div>
+    </div>
+
+    <div class="csf-field-row csf-field-row--stacked">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">检查公网 IP 的目标网站</div>
+        <div class="csf-field-row__hint">目标网站必须直接返回 IP 字符串，多个站点用英文分号分隔。</div>
+      </div>
+      <div class="csf-field-row__control">
+        <q-input v-model="form.task_queue.check_pulic_ip_target_site" standout dense />
+        <q-banner dense class="csf-banner">
+          程序内置了多组公网 IP 检测地址，只有默认站点失效时才需要手动填写。内置地址列表：<br />
+          https://myip.biturl.top/;https://ip4.seeip.org/;https://ipecho.net/plain;<br />
+          https://api-ipv4.ip.sb/ip;https://api.ipify.org/;http://myexternalip.com/raw
+        </q-banner>
+      </div>
+    </div>
+
+    <!-- 缓存 -->
+    <div class="csf-field-row">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">下载缓存时长</div>
+      </div>
+      <div class="csf-field-row__control csf-field-row__control--split">
+        <q-input
+          standout
+          dense
+          type="number"
+          min="1"
+          label="时长"
+          v-model.number="form.download_file_cache.ttl"
+          :rules="downloadCacheTtlRules"
+        />
+        <q-select
+          standout
+          dense
+          label="单位"
+          :options="downloadCacheUnitOptions"
+          emit-value
+          map-options
+          v-model="form.download_file_cache.unit"
+        />
+      </div>
+    </div>
+
+    <!-- 扩展名 -->
+    <div class="csf-field-row csf-field-row--stacked">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">自定义视频扩展名</div>
+        <div class="csf-field-row__hint">原生支持 mp4、mkv、rmvb、iso。</div>
+      </div>
+      <div class="csf-field-row__control">
+        <div class="ext-editor">
+          <div v-for="(item, i) in form.custom_video_exts" :key="i" class="ext-editor__row">
+            <q-input v-model="form.custom_video_exts[i]" standout dense :rules="[(val) => !!val || '不能为空']" />
+            <q-btn
+              icon="remove"
+              color="negative"
+              dense
+              rounded
+              size="xs"
+              title="删除"
+              @click="form.custom_video_exts.splice(i, 1)"
+            ></q-btn>
+          </div>
+          <div class="ext-editor__add">
+            <q-btn
+              icon="add"
+              color="primary"
+              dense
+              rounded
+              size="xs"
+              title="新增"
+              @click="form.custom_video_exts.push('')"
+            ></q-btn>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 时间轴 -->
+    <div class="csf-field-row csf-field-row--toggle">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">自动校正字幕时间轴</div>
+      </div>
+      <div class="csf-field-row__control csf-field-row__control--inline">
+        <q-toggle v-model="form.fix_time_line" />
+      </div>
+    </div>
+
+    <template v-if="form.fix_time_line">
+      <div class="csf-field-row">
+        <div class="csf-field-row__label">
+          <div class="csf-field-row__title">时间轴最大偏移</div>
+        </div>
+        <div class="csf-field-row__control">
+          <q-input
+            v-model.number="formModel.timeline_fixer_settings.max_offset_time"
+            type="number"
+            standout
+            dense
+            suffix="秒"
+            :rules="timelineMaxOffsetRules"
+          />
+        </div>
+      </div>
+
+      <div class="csf-field-row">
+        <div class="csf-field-row__label">
+          <div class="csf-field-row__title">时间轴最小偏移</div>
+        </div>
+        <div class="csf-field-row__control">
+          <q-input
+            v-model.number="formModel.timeline_fixer_settings.min_offset"
+            type="number"
+            standout
+            dense
+            suffix="秒"
+            step="0.1"
+            :rules="timelineMinOffsetRules"
+          />
+        </div>
+      </div>
+    </template>
+
+    <!-- TMDB -->
+    <div class="csf-field-row csf-field-row--toggle">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">启用 TMDB API</div>
+      </div>
+      <div class="csf-field-row__control csf-field-row__control--inline">
+        <q-toggle v-model="form.tmdb_api_settings.enable" />
+      </div>
+    </div>
+
+    <template v-if="form.tmdb_api_settings.enable">
+      <div class="csf-field-row csf-field-row--stacked">
+        <div class="csf-field-row__label">
+          <div class="csf-field-row__title">TMDB API key</div>
+          <div class="csf-field-row__hint">对接的是 TMDB v3 接口，请使用 v3 的 ApiKey。</div>
+        </div>
+        <div class="csf-field-row__control">
+          <q-input
+            v-model="form.tmdb_api_settings.api_key"
+            standout
+            dense
+            :rules="[(val) => (form.tmdb_api_settings.enable && !!val) || '不能为空']"
+          />
+          <q-checkbox
+            v-model="form.tmdb_api_settings.use_alternate_base_url"
+            label="使用备用的 TMDB API 地址"
+            title="如果连接不上 TMDB API，可以尝试勾选这个选项"
+          />
+          <q-banner dense class="csf-banner csf-banner--warning"> 国内访问 TMDB API 可能需要代理。 </q-banner>
+          <div class="csf-field-row__control--inline">
+            <btn-check-tmdb-api />
+          </div>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -426,6 +449,17 @@ const downloadCacheUnitOptions = [
   { label: '小时', value: 'hour' },
 ];
 
+// 单选组统一走 q-option-group，选项由常量映射生成
+const proxyProtocolOptions = Object.keys(PROXY_TYPE_NAME_MAP).map((e) => ({
+  label: PROXY_TYPE_NAME_MAP[e],
+  value: e,
+}));
+
+const subTypePriorityOptions = Object.keys(SUB_TYPE_PRIORITY_NAME_MAP).map((k) => ({
+  label: SUB_TYPE_PRIORITY_NAME_MAP[k],
+  value: Number(k),
+}));
+
 const downloadCacheTtlRules = [(val) => Number.isFinite(val) || '请输入数字', (val) => val > 0 || '必须大于 0'];
 
 const { advanced_settings: form } = toRefs(formModel);
@@ -445,31 +479,68 @@ watchEffect(() => {
 </script>
 
 <style scoped lang="scss">
-.cache-ttl-field {
-  flex: 0 0 min(100%, 420px);
-  width: min(100%, 420px);
-  min-width: 0;
-}
-
-.cache-ttl-field__controls {
+/* 命名格式：单选 + 说明 */
+.name-format-list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px;
-  gap: 8px;
+  gap: var(--csf-space-2);
   width: 100%;
 }
 
-.cache-ttl-field__value,
-.cache-ttl-field__unit {
+.name-format-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--csf-space-3);
+  padding: var(--csf-space-3) var(--csf-space-4);
+  border: 1px solid var(--csf-border-faint);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-surface);
+}
+
+.name-format-row--active {
+  border-color: var(--csf-primary-soft-strong);
+  background: var(--csf-primary-soft);
+}
+
+.name-format-row__radio {
+  display: flex;
+  justify-content: center;
+}
+
+.name-format-row__content {
   min-width: 0;
 }
 
-@media (max-width: 599px) {
-  .cache-ttl-field {
-    width: 100%;
-  }
+.name-format-row__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--csf-text);
+}
 
-  .cache-ttl-field__controls {
-    grid-template-columns: 1fr;
-  }
+.name-format-row__caption {
+  margin-top: var(--csf-space-1);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--csf-text-muted);
+  word-break: break-all;
+}
+
+/* 扩展名编辑器 */
+.ext-editor {
+  display: grid;
+  gap: var(--csf-space-2);
+  width: 100%;
+}
+
+.ext-editor__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--csf-space-3);
+}
+
+.ext-editor__add {
+  justify-self: start;
 }
 </style>

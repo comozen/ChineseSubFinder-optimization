@@ -15,8 +15,6 @@
       </q-input>
     </div>
 
-    <q-separator class="q-mb-md" />
-
     <div v-if="movies.length" class="movie-index__grid">
       <q-intersection v-for="item in filteredMovies" once :key="item.video_f_path" class="movie-index__grid-item">
         <list-item-movie :data="item" cover-height="240px" />
@@ -32,6 +30,7 @@ import { useLibrary } from 'pages/library/use-library';
 import { computed, reactive } from 'vue';
 import BtnDialogLibraryRefresh from 'pages/library/BtnLibraryRefresh';
 import BtnDialogMediaServerSubtitleRefresh from 'pages/library/BtnMediaServerSubtitleRefresh';
+import { hasNonDanmakuSub } from 'src/utils/subtitle';
 import ListItemMovie from './ListItemMovie';
 
 const filterForm = reactive({
@@ -45,10 +44,10 @@ const filteredMovies = computed(() => {
   let res = movies.value;
 
   if (filterForm.hasSubtitle === true) {
-    res = movies.value.filter((item) => item.sub_f_path_list.length > 0);
+    res = movies.value.filter((item) => hasNonDanmakuSub(item.sub_f_path_list));
   }
   if (filterForm.hasSubtitle === false) {
-    res = movies.value.filter((item) => item.sub_f_path_list.length === 0);
+    res = movies.value.filter((item) => !hasNonDanmakuSub(item.sub_f_path_list));
   }
 
   if (filterForm.search !== '') {

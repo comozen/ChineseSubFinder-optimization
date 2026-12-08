@@ -12,7 +12,7 @@
                   <img src="icons/logo.png" alt="" class="login-panel__logo" />
                 </div>
                 <div>
-                  <div class="login-panel__eyebrow">ChineseSubFinder</div>
+                  <div class="login-panel__eyebrow">SubHUB</div>
                   <h1 class="login-panel__title">系统登录</h1>
                 </div>
               </div>
@@ -121,10 +121,10 @@ const submit = async () => {
 
 .login-panel {
   padding: 30px;
-  border-radius: 32px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.12);
+  border-radius: var(--csf-radius-lg);
+  border: 1px solid var(--csf-border);
+  background: var(--csf-surface-soft);
+  box-shadow: var(--csf-shadow-dialog);
   backdrop-filter: blur(20px);
 }
 
@@ -144,9 +144,9 @@ const submit = async () => {
   width: 64px;
   height: 64px;
   place-items: center;
-  border-radius: 22px;
-  background: #f4f7fb;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.05);
+  border-radius: var(--csf-radius-md);
+  background: var(--csf-bg);
+  box-shadow: var(--csf-shadow-inset);
 }
 
 .login-panel__logo {
@@ -159,7 +159,7 @@ const submit = async () => {
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  color: #7f8ea3;
+  color: var(--csf-text-subtle);
 }
 
 .login-panel__title {
@@ -167,7 +167,7 @@ const submit = async () => {
   font-size: 32px;
   font-weight: 700;
   line-height: 1.1;
-  color: #142033;
+  color: var(--csf-text);
 }
 
 .login-panel__status {
@@ -178,8 +178,8 @@ const submit = async () => {
   min-height: 40px;
   padding: 0 14px;
   border-radius: 999px;
-  background: #f4f7fb;
-  color: #5a6b83;
+  background: var(--csf-bg);
+  color: var(--csf-text-secondary);
   font-size: 13px;
   font-weight: 600;
 }
@@ -188,8 +188,8 @@ const submit = async () => {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: #2bb673;
-  box-shadow: 0 0 0 6px rgba(43, 182, 115, 0.12);
+  background: var(--csf-success);
+  box-shadow: var(--csf-shadow-success-ring);
 }
 
 .login-panel__form {
@@ -199,16 +199,16 @@ const submit = async () => {
 }
 
 .login-panel__form :deep(.q-field__control) {
-  background: #ffffff !important;
-  color: #142033 !important;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08), 0 10px 26px rgba(15, 23, 42, 0.05) !important;
+  background: var(--csf-bg-elevated) !important;
+  color: var(--csf-text) !important;
+  box-shadow: var(--csf-shadow-field) !important;
 }
 
 .login-panel__form :deep(.q-field__native),
 .login-panel__form :deep(.q-field__input),
 .login-panel__form :deep(.q-field__label),
 .login-panel__form :deep(.q-icon) {
-  color: #142033 !important;
+  color: var(--csf-text) !important;
 }
 
 .login-panel__form :deep(.q-field__label) {
@@ -217,13 +217,13 @@ const submit = async () => {
 
 .login-panel__form :deep(.q-field__native::placeholder),
 .login-panel__form :deep(.q-field__input::placeholder) {
-  color: #7f8ea3 !important;
+  color: var(--csf-text-subtle) !important;
   opacity: 1;
 }
 
 .login-panel__form :deep(.q-field--focused .q-field__label),
 .login-panel__form :deep(.q-field--float .q-field__label) {
-  color: #3f5f8a !important;
+  color: var(--csf-link) !important;
 }
 
 .login-panel__actions {
@@ -238,7 +238,7 @@ const submit = async () => {
 
   .login-panel {
     padding: 22px;
-    border-radius: 28px;
+    border-radius: var(--csf-radius-lg);
   }
 
   .login-panel__title {

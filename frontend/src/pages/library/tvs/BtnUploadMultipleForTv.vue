@@ -216,11 +216,11 @@ const handleBeforeShow = () => {
   width: 100%;
   height: 100%;
   z-index: 999;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: var(--csf-overlay);
 }
 
 .upload-area {
-  border: 2px dashed #ccc;
+  border: 2px dashed var(--csf-text-subtle);
   border-radius: 4px;
 }
 </style>

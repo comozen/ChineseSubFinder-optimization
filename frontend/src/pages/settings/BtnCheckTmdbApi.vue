@@ -1,5 +1,5 @@
 <template>
-  <q-btn label="检测 TMDB API" color="secondary" :loading="loading" @click="check" />
+  <q-btn label="检测 TMDB API" color="primary" :loading="loading" @click="check" />
 </template>
 
 <script setup>

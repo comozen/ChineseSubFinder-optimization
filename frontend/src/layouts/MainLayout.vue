@@ -13,24 +13,12 @@
             @click="leftDrawerOpen = !leftDrawerOpen"
           />
           <div class="app-toolbar__title-group">
-            <div class="app-toolbar__eyebrow">ChineseSubFinder</div>
+            <div class="app-toolbar__eyebrow">SubHUB</div>
             <div class="app-toolbar__title">{{ $route.meta.title }}</div>
           </div>
         </div>
 
         <div class="app-toolbar__right">
-          <version-update-item>
-            <q-item clickable class="app-toolbar__link">
-              <q-item-section class="q-px-sm"> 版本更新 </q-item-section>
-            </q-item>
-          </version-update-item>
-
-          <q-item clickable class="app-toolbar__link" @click="openPage(PROJECT_HELP_URL)">
-            <q-item-section> 帮助文档 </q-item-section>
-          </q-item>
-
-          <BugReportItem />
-
           <q-btn-dropdown
             flat
             no-caps
@@ -59,9 +47,8 @@
             <img src="icons/logo.png" alt="" class="app-brand__logo" />
           </div>
           <div class="app-brand__copy">
-            <div class="app-brand__name">ChineseSubFinder</div>
+            <div class="app-brand__name">SubHUB</div>
             <div class="app-brand__meta">
-              <q-badge v-if="displayVersion" class="app-brand__badge">{{ displayVersion }}</q-badge>
               <span>本地字幕服务</span>
             </div>
           </div>
@@ -70,6 +57,41 @@
         <q-list class="app-drawer__menu">
           <menu-item v-for="route in menus" :menu-info="route" :key="`${route.name}${route.path}`" />
         </q-list>
+
+        <div v-if="systemState.jobStatus" class="app-task">
+          <div class="app-task__head">
+            <span class="app-task__dot" :class="{ 'is-running': isJobRunning }"></span>
+            <span class="app-task__label">任务{{ isJobRunning ? '运行中' : '待命中' }}</span>
+          </div>
+
+          <div v-if="isJobRunning" class="app-task__hint">
+            <q-icon name="warning" size="14px" class="app-task__hint-icon" />
+            <span>任务运行中，配置页为只读状态，可在此停止任务。</span>
+          </div>
+
+          <q-btn
+            v-if="isJobRunning"
+            label="强制停止"
+            color="negative"
+            icon="stop_circle"
+            dense
+            no-caps
+            class="app-task__btn"
+            :loading="submitting"
+            @click="stopJobs"
+          />
+          <q-btn
+            v-else
+            label="立即运行"
+            color="primary"
+            icon="play_circle"
+            dense
+            no-caps
+            class="app-task__btn"
+            :loading="submitting"
+            @click="startJobs"
+          />
+        </div>
       </div>
     </q-drawer>
 
@@ -81,23 +103,56 @@
 
 <script setup>
 import routes from 'src/router/routes';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import MenuItem from 'layouts/MenuItem';
-import { systemState } from 'src/store/systemState';
 import { userState } from 'src/store/userState';
-import { LocalStorage } from 'quasar';
+import { getJobsStatus, isJobRunning, systemState } from 'src/store/systemState';
+import { LocalStorage, useQuasar } from 'quasar';
 import AccessApi from 'src/api/AccessApi';
-import BugReportItem from 'layouts/BugReportItem';
-import VersionUpdateItem from 'components/VersionUpdateItem';
-import { PROJECT_HELP_URL } from 'src/constants/ProjectLinks';
-import { normalizeDisplayVersion } from 'src/utils/version';
+import JobApi from 'src/api/JobApi';
+import { SystemMessage } from 'src/utils/message';
 
+const $q = useQuasar();
 const router = useRouter();
 
 const leftDrawerOpen = ref(false);
+const submitting = ref(false);
 const menus = routes.find((e) => e.path === '/').children;
-const displayVersion = computed(() => normalizeDisplayVersion(systemState.systemInfo?.version));
+
+const startJobs = () => {
+  $q.dialog({
+    title: '是否立即运行？',
+    cancel: true,
+  }).onOk(async () => {
+    submitting.value = true;
+    const [, err] = await JobApi.start();
+    submitting.value = false;
+    if (err !== null) {
+      SystemMessage.error(err.message);
+      return;
+    }
+    getJobsStatus();
+    SystemMessage.success('启动成功');
+  });
+};
+
+const stopJobs = () => {
+  $q.dialog({
+    title: '是否强制停止？',
+    cancel: true,
+  }).onOk(async () => {
+    submitting.value = true;
+    const [, err] = await JobApi.stop();
+    submitting.value = false;
+    if (err !== null) {
+      SystemMessage.error(err.message);
+      return;
+    }
+    getJobsStatus();
+    SystemMessage.success('停止成功');
+  });
+};
 
 const logout = () => {
   userState.username = '';
@@ -105,10 +160,6 @@ const logout = () => {
   LocalStorage.remove('token');
   AccessApi.logout();
   router.push('/access/login');
-};
-
-const openPage = (url) => {
-  window.open(url, '_blank');
 };
 </script>
 
@@ -123,13 +174,17 @@ const openPage = (url) => {
 
 .app-toolbar {
   box-sizing: border-box;
-  margin: 16px 16px 0;
+  /* Quasar 的 .q-toolbar 自带 width: 100%，叠加左右 margin 会溢出父容器
+     （q-header 为 position: fixed; left: <抽屉宽>; right: 0），
+     导致工具栏右侧顶出屏幕并出现横向滚动条。改为 width: auto，让左右 margin 从可用宽度中扣除。 */
+  width: auto;
+  margin: var(--csf-gutter) var(--csf-gutter) 0;
   min-height: 72px;
-  padding: 10px 14px 10px 12px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+  padding: var(--csf-space-2) var(--csf-space-3);
+  border: 1px solid var(--csf-border);
+  border-radius: var(--csf-radius-lg);
+  background: var(--csf-surface-soft);
+  box-shadow: var(--csf-shadow-panel);
   backdrop-filter: blur(18px);
 }
 
@@ -140,19 +195,19 @@ const openPage = (url) => {
 }
 
 .app-toolbar__left {
-  gap: 10px;
+  gap: var(--csf-space-2);
   min-width: 0;
 }
 
 .app-toolbar__right {
   margin-left: auto;
-  gap: 8px;
+  gap: var(--csf-space-2);
   min-width: 0;
 }
 
 .app-toolbar__menu {
-  background: #f3f6fb;
-  color: #142033;
+  background: var(--csf-bg);
+  color: var(--csf-text);
 }
 
 .app-toolbar__title-group {
@@ -164,7 +219,7 @@ const openPage = (url) => {
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
-  color: #7f8ea3;
+  color: var(--csf-text-subtle);
 }
 
 .app-toolbar__title {
@@ -172,26 +227,15 @@ const openPage = (url) => {
   font-size: 21px;
   font-weight: 700;
   line-height: 1.1;
-  color: #142033;
-}
-
-.app-toolbar__link {
-  min-height: 40px;
-  border-radius: 14px;
-  color: #5b6c83;
-}
-
-.app-toolbar__link:hover {
-  background: #f3f6fb;
-  color: #142033;
+  color: var(--csf-text);
 }
 
 .app-toolbar__account {
   min-height: 42px;
-  padding: 0 4px 0 8px;
-  border-radius: 16px;
-  background: #f3f6fb;
-  color: #142033;
+  padding: 0 var(--csf-space-1) 0 var(--csf-space-2);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-bg);
+  color: var(--csf-text);
 }
 
 .app-toolbar__username {
@@ -207,24 +251,23 @@ const openPage = (url) => {
 }
 
 .app-drawer__inner {
-  height: calc(100% - 32px);
-  margin: 16px;
-  padding: 16px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - var(--csf-gutter) * 2);
+  margin: var(--csf-gutter);
+  padding: var(--csf-space-4);
+  border: 1px solid var(--csf-border);
+  border-radius: var(--csf-radius-lg);
+  background: var(--csf-surface);
+  box-shadow: var(--csf-shadow-elevated);
   backdrop-filter: blur(18px);
 }
 
 .app-brand {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, rgba(244, 247, 251, 0.96) 0%, rgba(255, 255, 255, 0.96) 100%);
-  border: 1px solid rgba(22, 119, 255, 0.1);
+  gap: var(--csf-space-3);
+  margin-top: var(--csf-space-2);
 }
 
 .app-brand__logo-wrap {
@@ -232,9 +275,9 @@ const openPage = (url) => {
   width: 52px;
   height: 52px;
   place-items: center;
-  border-radius: 18px;
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.05);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-bg-elevated);
+  box-shadow: var(--csf-shadow-inset);
 }
 
 .app-brand__logo {
@@ -250,34 +293,86 @@ const openPage = (url) => {
 .app-brand__name {
   font-size: 18px;
   font-weight: 700;
-  color: #142033;
+  color: var(--csf-text);
 }
 
 .app-brand__meta {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--csf-space-2);
+  margin-top: var(--csf-space-1);
   font-size: 12px;
-  color: #7f8ea3;
-}
-
-.app-brand__badge {
-  background: rgba(22, 119, 255, 0.12);
-  color: #1677ff;
+  color: var(--csf-text-subtle);
 }
 
 .app-drawer__menu {
-  margin-top: 18px;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: var(--csf-space-8);
+  overflow-y: auto;
 }
 
-.app-page-container {
-  padding-top: 6px;
+.app-task {
+  flex: none;
+  margin-top: var(--csf-space-3);
+  padding: var(--csf-space-3);
+  border: 1px solid var(--csf-border);
+  border-radius: var(--csf-radius-md);
+  background: var(--csf-surface-soft);
+}
+
+.app-task__head {
+  display: flex;
+  align-items: center;
+  gap: var(--csf-space-2);
+}
+
+.app-task__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--csf-text-subtle);
+}
+
+.app-task__dot.is-running {
+  background: var(--csf-success);
+  box-shadow: var(--csf-shadow-success-ring);
+}
+
+.app-task__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--csf-text-secondary);
+}
+
+.app-task__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--csf-space-1);
+  margin-top: var(--csf-space-2);
+  padding: var(--csf-space-2);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-warning-soft);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--csf-text-secondary);
+}
+
+.app-task__hint-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--csf-warning);
+}
+
+.app-task__btn {
+  width: 100%;
+  margin-top: var(--csf-space-3);
 }
 
 @media (max-width: 1023px) {
   .app-toolbar {
-    margin: 12px 12px 0;
+    margin: var(--csf-space-3) var(--csf-space-3) 0;
     min-height: 64px;
   }
 
@@ -286,13 +381,13 @@ const openPage = (url) => {
   }
 
   .app-toolbar__right {
-    gap: 4px;
+    gap: var(--csf-space-1);
   }
 }
 
 @media (max-width: 599px) {
   .app-toolbar {
-    padding: 10px;
+    padding: var(--csf-space-2);
   }
 
   .app-toolbar__left {
@@ -308,19 +403,15 @@ const openPage = (url) => {
   }
 
   .app-toolbar__title {
-    margin-top: 4px;
+    margin-top: var(--csf-space-1);
     font-size: 16px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .app-toolbar__right .app-toolbar__link {
-    display: none;
-  }
-
   .app-toolbar__account {
-    padding: 0 2px 0 6px;
+    padding: 0 var(--csf-space-1) 0 var(--csf-space-2);
   }
 
   .app-toolbar__username {

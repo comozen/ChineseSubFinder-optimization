@@ -1,25 +1,21 @@
 <template>
   <q-btn color="primary" icon="search" size="sm" flat dense v-bind="$attrs" @click="visible = true" title="字幕搜索" />
 
-  <q-dialog v-model="visible" transition-show="slide-up" transition-hide="slide-down" persistent>
-    <q-card style="min-width: 70vw">
-      <q-card-section>
-        <div class="row justify-between items-center">
-          <div class="text-h6 text-grey-8">字幕搜索</div>
-          <q-btn icon="close" flat round dense @click="visible = false" />
+  <q-dialog v-model="visible">
+    <q-card class="sub-search">
+      <q-card-section class="sub-search__header">
+        <div class="sub-search__heading">
+          <div class="sub-search__title">字幕搜索</div>
+          <div class="sub-search__hint">点击关键字，在新标签页打开对应站点的搜索结果</div>
         </div>
-        <div class="text-warning">* 下载字幕包会在浏览器中处理，下载期间不要关闭当前页面</div>
+        <q-btn icon="close" flat round dense v-close-popup title="关闭" />
       </q-card-section>
+
       <q-separator />
 
-      <template v-if="!searchPackage">
+      <q-card-section class="sub-search__body">
         <search-panel-manual :is-movie="isMovie" :path="path" />
-      </template>
-      <template v-else>
-        <q-card-section class="text-grey-7"
-          >整季远端字幕包入口已移除，请按单集手动搜索或直接上传本地字幕。</q-card-section
-        >
-      </template>
+      </q-card-section>
     </q-card>
   </q-dialog>
 </template>
@@ -34,20 +30,46 @@ defineProps({
     type: Boolean,
     default: false,
   },
-  searchPackage: {
-    type: Boolean,
-    default: false,
-  },
-  season: {
-    type: Number,
-  },
-  episode: {
-    type: Number,
-  },
-  packageEpisodes: {
-    type: Array,
-  },
 });
 
 const visible = ref(false);
 </script>
+
+<style scoped lang="scss">
+/* Quasar 给非全屏弹层加了 max-width: 560px（.q-dialog__inner--minimized > div），
+   选择器带上 .q-dialog__inner 才压得过它 */
+.q-dialog__inner .sub-search {
+  width: min(92vw, 720px);
+  max-width: min(92vw, 720px);
+}
+
+.sub-search__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--csf-space-3);
+  padding: var(--csf-space-4) var(--csf-space-5);
+}
+
+.sub-search__heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sub-search__title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--csf-text);
+}
+
+.sub-search__hint {
+  margin-top: var(--csf-space-1);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--csf-text-muted);
+}
+
+.sub-search__body {
+  padding: var(--csf-space-2) var(--csf-space-3) var(--csf-space-3);
+}
+</style>

@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1.7
+
 ARG NODE_IMAGE=node:20-bookworm-slim
 ARG GO_IMAGE=golang:1.22-bookworm
 ARG RUNTIME_IMAGE=debian:bookworm-slim
@@ -16,7 +18,7 @@ ENV http_proxy=${HTTP_PROXY} \
     NPM_CONFIG_REGISTRY=${NPM_CONFIG_REGISTRY}
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ ./
 RUN npm run build
 
@@ -42,10 +44,10 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential ca-certificates git pkg-config \
     && rm -rf /var/lib/apt/lists/*
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
-RUN set -eux; \
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build set -eux; \
     export GOOS="${TARGETOS:-linux}"; \
     export GOARCH="${TARGETARCH:-amd64}"; \
     if [ "${GOARCH}" = "arm" ] && [ -n "${TARGETVARIANT:-}" ]; then export GOARM="${TARGETVARIANT#v}"; fi; \
@@ -66,7 +68,7 @@ ENV TZ=Asia/Shanghai \
     UMASK=022 \
     PS1="\u@\h:\w \$ "
 COPY third_party/subflow /opt/subflow
-RUN apt-get update \
+RUN --mount=type=cache,target=/root/.cache/pip apt-get update \
     && apt-get install -y --no-install-recommends \
         bash \
         ca-certificates \
@@ -100,7 +102,7 @@ RUN apt-get update \
         libxrandr2 \
         xdg-utils; fi \
     && python3 -m venv /opt/csf-ocr \
-    && /opt/csf-ocr/bin/pip install --no-cache-dir ddddocr ffsubsync==0.5.0 -r /opt/subflow/requirements-translate.txt \
+    && /opt/csf-ocr/bin/pip install ddddocr ffsubsync==0.5.0 -r /opt/subflow/requirements-translate.txt \
     && ln -snf /usr/share/zoneinfo/${TZ} /etc/localtime \
     && echo "${TZ}" > /etc/timezone \
     && rm -rf /var/lib/apt/lists/*

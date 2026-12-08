@@ -60,8 +60,6 @@
       </div>
     </div>
 
-    <q-separator class="q-mb-md" />
-
     <q-table
       :columns="columns"
       :rows="filteredData"
@@ -303,11 +301,11 @@ onMounted(() => {
 <style lang="scss">
 .sticky-column-table {
   thead tr:last-child th:last-child {
-    background-color: rgba(244, 247, 251, 0.96);
+    background-color: var(--csf-surface-muted);
   }
 
   td:last-child {
-    background-color: rgba(255, 255, 255, 0.96);
+    background-color: var(--csf-surface-strong);
   }
 
   th:last-child,
@@ -315,7 +313,7 @@ onMounted(() => {
     position: sticky;
     right: 0;
     z-index: 1;
-    box-shadow: -16px 0 30px -22px rgba(15, 23, 42, 0.28);
+    box-shadow: var(--csf-shadow-drawer);
   }
   td:last-child {
     //border-left: 1px solid $grey-3;

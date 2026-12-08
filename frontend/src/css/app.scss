@@ -1,18 +1,105 @@
+/* ==========================================================================
+   设计变量（Design Tokens）
+   --------------------------------------------------------------------------
+   约定：
+   1. 组件 / 页面样式里禁止再写裸色值（#xxx / rgba()），一律引用这里的变量。
+   2. 新增颜色先在这里加语义变量，再在业务样式里引用。
+   3. 变量按「文本 / 背景 / 表面 / 描边 / 主色 / 语义色 / 阴影 / 圆角」分组。
+   ========================================================================== */
 :root {
   color-scheme: light;
+
+  /* 文本层级：主文本 → 次要 → 弱化 → 最弱 */
+  --csf-text: #142033;
+  --csf-text-secondary: #5d6e86;
+  --csf-text-muted: #66768f;
+  --csf-text-subtle: #7f8ea3;
+  --csf-link: #3f5f8a;
+
+  /* 背景层级 */
   --csf-bg: #f4f7fb;
   --csf-bg-elevated: #ffffff;
   --csf-bg-muted: #eef3fb;
+  --csf-bg-sunken: #e5edf8;
+
+  /* 半透明表面（用于卡片、面板、浮层） */
+  --csf-surface-strong: rgba(255, 255, 255, 0.98);
+  --csf-surface: rgba(255, 255, 255, 0.94);
+  --csf-surface-soft: rgba(255, 255, 255, 0.82);
+  --csf-surface-faint: rgba(255, 255, 255, 0.62);
+  --csf-surface-muted: rgba(244, 247, 251, 0.94);
+  --csf-surface-muted-soft: rgba(244, 247, 251, 0.86);
+  --csf-field: rgba(246, 248, 252, 0.96);
+  --csf-overlay: rgba(15, 23, 42, 0.5);
+
+  /* 描边 */
   --csf-border: rgba(15, 23, 42, 0.08);
+  --csf-border-subtle: rgba(15, 23, 42, 0.05);
+  --csf-border-faint: rgba(15, 23, 42, 0.03);
   --csf-border-strong: rgba(22, 119, 255, 0.14);
-  --csf-text: #142033;
-  --csf-text-muted: #66768f;
+
+  /* 主色及其透明度梯度 */
+  --csf-primary: #1677ff;
+  --csf-primary-soft: rgba(22, 119, 255, 0.1);
+  --csf-primary-soft-strong: rgba(22, 119, 255, 0.18);
+  --csf-primary-ring: rgba(22, 119, 255, 0.28);
+  --csf-primary-glow: rgba(22, 119, 255, 0.08);
+  --csf-primary-wash: rgba(22, 119, 255, 0.04);
+  --csf-secondary-soft: rgba(95, 184, 255, 0.3);
+
+  /* 语义色 */
+  --csf-success: #2bb673;
+  --csf-success-soft: rgba(43, 182, 115, 0.12);
+  --csf-success-text: #1f8b59;
+  --csf-negative: #e14f62;
+  --csf-negative-soft: rgba(225, 79, 98, 0.1);
+  --csf-warning: #f4b84a;
+  --csf-warning-soft: rgba(244, 184, 74, 0.14);
+  --csf-info: #3f9cff;
+
+  /* 阴影 */
+  --csf-shadow-xs: 0 8px 24px rgba(15, 23, 42, 0.06);
   --csf-shadow-sm: 0 10px 30px rgba(16, 24, 40, 0.06);
   --csf-shadow-md: 0 24px 60px rgba(16, 24, 40, 0.08);
   --csf-shadow-lg: 0 32px 80px rgba(16, 24, 40, 0.12);
-  --csf-radius-sm: 16px;
-  --csf-radius-md: 22px;
-  --csf-radius-lg: 28px;
+  --csf-shadow-float: 0 24px 80px rgba(15, 23, 42, 0.06);
+  --csf-shadow-panel: 0 18px 48px rgba(15, 23, 42, 0.08);
+  --csf-shadow-elevated: 0 24px 60px rgba(15, 23, 42, 0.08);
+  --csf-shadow-card: 0 24px 50px rgba(15, 23, 42, 0.12);
+  --csf-shadow-dialog: 0 28px 80px rgba(15, 23, 42, 0.12);
+  --csf-shadow-drawer: -16px 0 30px -22px rgba(15, 23, 42, 0.28);
+  --csf-shadow-inset: inset 0 0 0 1px rgba(15, 23, 42, 0.05);
+  --csf-shadow-inset-faint: inset 0 0 0 1px rgba(15, 23, 42, 0.04);
+  --csf-shadow-field: inset 0 0 0 1px rgba(15, 23, 42, 0.08), 0 10px 26px rgba(15, 23, 42, 0.05);
+  --csf-shadow-success-ring: 0 0 0 6px rgba(43, 182, 115, 0.12);
+  --csf-shadow-focus-ring: 0 0 0 1px rgba(22, 119, 255, 0.18);
+
+  /* 圆角（按容器层级递减：外层大、内层小；胶囊/圆点用 999px 或 50%） */
+  --csf-radius-xs: 6px;
+  --csf-radius-sm: 8px;
+  --csf-radius-md: 12px;
+  --csf-radius-lg: 16px;
+
+  /* 间距（4px 基准，所有 padding / margin / gap 一律取自这里） */
+  --csf-space-1: 4px;
+  --csf-space-2: 8px;
+  --csf-space-3: 12px;
+  --csf-space-4: 16px;
+  --csf-space-5: 20px;
+  --csf-space-6: 24px;
+  --csf-space-8: 32px;
+
+  /* 布局语义间距 */
+  --csf-gutter: var(--csf-space-4);
+  --csf-page-padding: var(--csf-space-4);
+  --csf-section-gap: var(--csf-space-4);
+
+  /* 表单行（设置页等「标签 + 控件」场景统一取用）
+     标签列定宽、控件列弹性；窄屏自动堆叠。 */
+  --csf-field-label-width: 168px;
+  --csf-field-control-width: 360px;
+  --csf-field-gap: var(--csf-space-4);
+  --csf-field-row-padding: var(--csf-space-4) var(--csf-space-5);
 }
 
 html,
@@ -23,8 +110,7 @@ body,
 
 body {
   margin: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 247, 251, 0.96) 100%);
+  background: linear-gradient(180deg, var(--csf-surface-strong) 0%, var(--csf-surface-muted) 100%);
   color: var(--csf-text);
   font-family:
     Inter,
@@ -57,13 +143,13 @@ a {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(22, 119, 255, 0.04) 0%, rgba(255, 255, 255, 0) 18%),
+    linear-gradient(180deg, var(--csf-primary-wash) 0%, transparent 18%),
     repeating-linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0) 0,
-      rgba(255, 255, 255, 0) 118px,
-      rgba(15, 23, 42, 0.02) 118px,
-      rgba(15, 23, 42, 0.02) 119px
+      transparent 0,
+      transparent 118px,
+      var(--csf-border-faint) 118px,
+      var(--csf-border-faint) 119px
     );
   z-index: 0;
 }
@@ -75,7 +161,7 @@ a {
 
 .page-shell {
   min-width: 0;
-  padding: 24px;
+  padding: var(--csf-page-padding);
 }
 
 .page-toolbar,
@@ -83,7 +169,7 @@ a {
 .app-surface-soft {
   box-sizing: border-box;
   border: 1px solid var(--csf-border);
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--csf-surface);
   box-shadow: var(--csf-shadow-sm);
   backdrop-filter: blur(18px);
 }
@@ -94,23 +180,23 @@ a {
 
 .app-surface-soft {
   border-radius: var(--csf-radius-sm);
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--csf-surface-soft);
 }
 
 .page-toolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 20px;
-  margin-bottom: 18px;
+  gap: var(--csf-space-3);
+  padding: var(--csf-space-3) var(--csf-space-4);
+  border-radius: var(--csf-radius-md);
+  margin-bottom: var(--csf-section-gap);
 }
 
 .page-toolbar__group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--csf-space-3);
 }
 
 .page-toolbar__spacer {
@@ -119,7 +205,7 @@ a {
 
 .section-stack {
   display: grid;
-  gap: 18px;
+  gap: var(--csf-section-gap);
   min-width: 0;
 }
 
@@ -138,36 +224,6 @@ a {
   color: var(--csf-text-muted);
 }
 
-.metric-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.metric-card {
-  padding: 18px 20px;
-}
-
-.metric-card__label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--csf-text-muted);
-}
-
-.metric-card__value {
-  margin-top: 10px;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--csf-text);
-}
-
-.metric-card__hint {
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--csf-text-muted);
-}
-
 .q-card {
   border-radius: var(--csf-radius-md);
   box-shadow: var(--csf-shadow-sm);
@@ -183,7 +239,7 @@ a {
 
 .q-btn:not(.q-btn--round) {
   min-height: 40px;
-  border-radius: 16px;
+  border-radius: var(--csf-radius-sm);
   padding-left: 14px;
   padding-right: 14px;
   box-shadow: none;
@@ -202,10 +258,10 @@ a {
 .q-field--outlined .q-field__control,
 .q-field--standout .q-field__control,
 .q-field--filled .q-field__control {
-  border-radius: 16px !important;
-  background: rgba(246, 248, 252, 0.96) !important;
+  border-radius: var(--csf-radius-sm) !important;
+  background: var(--csf-field) !important;
   color: var(--csf-text);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 0 0 1px var(--csf-surface-soft);
 }
 
 .q-field--outlined .q-field__control::before,
@@ -217,8 +273,18 @@ a {
 .q-field--focused .q-field__control,
 .q-field--highlighted .q-field__control {
   box-shadow:
-    inset 0 0 0 1px rgba(22, 119, 255, 0.28),
-    0 0 0 4px rgba(22, 119, 255, 0.08) !important;
+    inset 0 0 0 1px var(--csf-primary-ring),
+    0 0 0 4px var(--csf-primary-glow) !important;
+}
+
+/* standout 聚焦时 Quasar 会把控件文字刷成白色，但底色已被统一成浅色，这里把文字拉回深色 */
+.q-field--standout.q-field--highlighted .q-field__native,
+.q-field--standout.q-field--highlighted .q-field__prefix,
+.q-field--standout.q-field--highlighted .q-field__suffix,
+.q-field--standout.q-field--highlighted .q-field__prepend,
+.q-field--standout.q-field--highlighted .q-field__append,
+.q-field--standout.q-field--highlighted .q-field__input {
+  color: var(--csf-text) !important;
 }
 
 .q-field__native,
@@ -230,26 +296,26 @@ a {
 }
 
 .q-item {
-  border-radius: 16px;
+  border-radius: var(--csf-radius-sm);
 }
 
 .q-separator {
-  background: rgba(15, 23, 42, 0.06);
+  background: var(--csf-border-subtle);
 }
 
 .q-table {
   overflow: hidden;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.94);
+  border-radius: var(--csf-radius-md);
+  background: var(--csf-surface);
   box-shadow: var(--csf-shadow-sm);
 }
 
 .q-table thead tr {
-  background: rgba(244, 247, 251, 0.94);
+  background: var(--csf-surface-muted);
 }
 
 .q-table th {
-  color: #5f7088;
+  color: var(--csf-text-secondary);
   font-size: 12px;
   font-weight: 700;
 }
@@ -265,7 +331,7 @@ a {
 
 .q-dialog__inner > div,
 .q-menu {
-  border-radius: 22px;
+  border-radius: var(--csf-radius-md);
   box-shadow: var(--csf-shadow-md);
   overflow: hidden;
 }
@@ -278,24 +344,231 @@ a {
   color: var(--csf-text-muted);
 }
 
-@media (max-width: 1023px) {
-  .metric-grid {
-    grid-template-columns: 1fr;
+/* ==========================================================
+   设置页共享布局规范
+   ----------------------------------------------------------
+   全局类，供 settings 下所有面板共用，避免各面板各写一套。
+   结构约定（每行一个 .csf-field-row）：
+
+     <div class="csf-field-row">
+       <div class="csf-field-row__label">
+         <div class="csf-field-row__title">标题</div>
+         <div class="csf-field-row__hint">说明文字</div>
+       </div>
+       <div class="csf-field-row__control">控件</div>
+     </div>
+
+   层级只有两层：行（row）→ 标签 / 控件（label / control）。
+   不要再往下嵌套 .csf-field-row。
+   ========================================================== */
+
+/* 分组：多个行卡片叠成一个区块 */
+.csf-field-group {
+  display: grid;
+  gap: var(--csf-space-3);
+  min-width: 0;
+}
+
+/* 行卡片：统一描边、圆角、内边距 */
+.csf-field-row {
+  display: grid;
+  grid-template-columns: var(--csf-field-label-width) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--csf-field-gap);
+  min-width: 0;
+  padding: var(--csf-field-row-padding);
+  border: 1px solid var(--csf-border-subtle);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-surface-soft);
+}
+
+/* 标签列：定宽，文字过长自动换行 */
+.csf-field-row__label {
+  min-width: 0;
+}
+
+.csf-field-row__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--csf-text);
+}
+
+.csf-field-row__hint {
+  margin-top: var(--csf-space-1);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--csf-text-muted);
+}
+
+/* 控件列：弹性，但有上限，避免宽屏下输入框被拉得过宽 */
+.csf-field-row__control {
+  display: grid;
+  gap: var(--csf-space-2);
+  min-width: 0;
+  width: 100%;
+  max-width: var(--csf-field-control-width);
+  justify-self: start;
+}
+
+/* 控件列内的字段一律占满可用宽度 */
+.csf-field-row__control > .q-field,
+.csf-field-row__control > .q-select,
+.csf-field-row__control > .q-input,
+.csf-field-row__control .q-field {
+  width: 100%;
+}
+
+/* 开关类控件靠左对齐，不撑满 */
+.csf-field-row__control--inline {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--csf-space-3);
+  width: auto;
+  max-width: none;
+}
+
+/* 多控件横排（如「数值 + 单位」） */
+.csf-field-row__control--split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--csf-space-2);
+  width: 100%;
+  max-width: var(--csf-field-control-width);
+}
+
+/* 整行堆叠：控件放到标签下方（长说明、列表型配置） */
+.csf-field-row--stacked {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.csf-field-row--stacked .csf-field-row__control {
+  max-width: none;
+  justify-self: stretch;
+}
+
+/* 开关行：标签在左、开关靠右铺满整行，消除中间的空白断层。
+   只用于「一行 = 一个开关」的纯开关行，带条件展开内容的行仍用 --stacked。 */
+.csf-field-row--toggle {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.csf-field-row--toggle .csf-field-row__control,
+.csf-field-row--toggle .csf-field-row__control--inline {
+  width: auto;
+  max-width: none;
+  justify-self: end;
+  justify-content: flex-end;
+}
+
+/* 提示条：统一用 q-banner + csf-banner，行内的注意事项只有这一种写法 */
+.csf-banner {
+  min-height: 0;
+  padding: var(--csf-space-3) var(--csf-space-4);
+  border-color: transparent;
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-surface-muted);
+  color: var(--csf-text-muted);
+}
+
+.csf-banner .q-banner__content {
+  font-size: 12px;
+  line-height: 1.6;
+  color: inherit;
+}
+
+.csf-banner--warning {
+  background: var(--csf-warning-soft);
+  color: var(--csf-text-secondary);
+}
+
+.csf-banner--danger {
+  background: var(--csf-negative-soft);
+  color: var(--csf-text-secondary);
+}
+
+/* 单选/多选组：q-option-group 的间距统一到 spacing scale */
+.csf-option-group.q-option-group.q-option-group--inline {
+  margin-left: 0;
+}
+
+.csf-option-group.q-option-group.q-option-group--inline > div {
+  margin-left: 0;
+  padding-right: var(--csf-space-4);
+}
+
+/* 表单网格：抵消 q-col-gutter 的左侧负边距，保持左右对称 */
+.csf-grid-row {
+  margin-right: calc(var(--csf-space-4) * -1);
+}
+
+/* 分段按钮：灰色轨道 + 选中项主色填充；未选中项透明露出轨道，文字不折行 */
+.csf-seg-toggle {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--csf-space-1);
+  padding: var(--csf-space-1);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-surface-muted);
+  box-shadow: inset 0 0 0 1px var(--csf-border);
+}
+
+.csf-seg-toggle.q-btn-group > .q-btn {
+  border-radius: var(--csf-radius-sm);
+  white-space: nowrap;
+}
+
+/* 未选中项：透明底 + 次要文字色，选中项保留 toggle-color 的主色填充 */
+.csf-seg-toggle .q-btn:not(.bg-primary) {
+  background: transparent !important;
+  color: var(--csf-text-secondary) !important;
+}
+
+/* 子区块：行内的二级分组（如供应商卡片内部） */
+.csf-field-sub {
+  display: grid;
+  gap: var(--csf-space-3);
+  min-width: 0;
+  padding: var(--csf-space-4);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-surface-muted);
+}
+
+@media (max-width: 768px) {
+  .csf-field-row,
+  .csf-field-row--stacked {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: var(--csf-space-3);
+    padding: var(--csf-space-4);
+  }
+
+  .csf-field-row__control,
+  .csf-field-row__control--split {
+    max-width: none;
+    justify-self: stretch;
   }
 }
 
 @media (max-width: 599px) {
   .page-shell {
-    padding: 16px;
+    padding: var(--csf-space-4);
   }
 
   .page-toolbar {
-    padding: 12px;
-    gap: 8px;
+    padding: var(--csf-space-3);
+    gap: var(--csf-space-2);
   }
 
   .page-toolbar__group {
     width: 100%;
+  }
+
+  .csf-field-row__control--split {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

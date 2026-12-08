@@ -1,124 +1,155 @@
 <template>
-  <div>
-    <q-list class="settings-panel-list" dense>
-      <q-item class="basic-settings__scan-item">
-        <q-item-section>
-          <q-item-label>字幕扫描时机</q-item-label>
-          <div class="scan-mode-list">
-            <div class="scan-mode-row">
-              <div class="scan-mode-row__radio">
-                <q-radio v-model="scanType" :val="0" />
-              </div>
-              <div class="scan-mode-row__content">
-                <div class="scan-mode-row__title">扫描的间隔</div>
-                <div class="scan-mode-row__caption">间隔小时数</div>
-              </div>
-              <div class="scan-mode-row__control">
-                <q-select
-                  v-model="scanCronString0"
-                  :options="scanIntervalOptions"
-                  standout
-                  dense
-                  class="scan-mode-row__field"
-                  :rules="[(val) => !!val || '不能为空']"
-                  emit-value
-                  map-options
-                  :disable="scanType !== 0"
-                  @update:model-value="handleScanIntervalChange"
-                />
-              </div>
+  <div class="csf-field-group">
+    <!-- 扫描时机：4 个互斥模式，每行一个卡片 -->
+    <div class="csf-field-row csf-field-row--stacked">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">字幕扫描时机</div>
+        <div class="csf-field-row__hint">选择扫描方式，四选一。</div>
+      </div>
+      <div class="csf-field-row__control">
+        <div class="scan-mode-list">
+          <div class="scan-mode-row">
+            <div class="scan-mode-row__radio">
+              <q-radio v-model="scanType" :val="0" />
             </div>
-
-            <div class="scan-mode-row">
-              <div class="scan-mode-row__radio">
-                <q-radio v-model="scanType" :val="1" />
-              </div>
-              <div class="scan-mode-row__content">
-                <div class="scan-mode-row__title">指定扫描时间</div>
-                <div class="scan-mode-row__caption">选择每天固定时间点</div>
-              </div>
-              <div class="scan-mode-row__control">
-                <q-select
-                  v-model="scanCronString1"
-                  :options="scanSpecTimeOptions"
-                  standout
-                  dense
-                  class="scan-mode-row__field"
-                  :rules="[
-                    (val) => !!val || !!val?.length || '不能为空',
-                    (val) => val.length <= 4 || '最多选择4个时间点',
-                  ]"
-                  emit-value
-                  map-options
-                  :disable="scanType !== 1"
-                  @update:model-value="handleScanSpecTimeChange"
-                  multiple
-                />
-              </div>
+            <div class="scan-mode-row__content">
+              <div class="scan-mode-row__title">扫描的间隔</div>
+              <div class="scan-mode-row__caption">间隔小时数</div>
             </div>
-
-            <div class="scan-mode-row">
-              <div class="scan-mode-row__radio">
-                <q-radio v-model="scanType" :val="2" />
-              </div>
-              <div class="scan-mode-row__content">
-                <div class="scan-mode-row__title">自定义规则</div>
-                <div class="scan-mode-row__caption">
-                  详细规则参考
-                  <a href="https://pkg.go.dev/github.com/robfig/cron/v3" target="_blank" class="text-primary"
-                    >robfig/cron 文档</a
-                  >
-                </div>
-              </div>
-              <div class="scan-mode-row__control">
-                <q-input
-                  v-model="scanCronString2"
-                  standout
-                  dense
-                  class="scan-mode-row__field"
-                  :rules="[(val) => !!val || '不能为空', validateCronTime]"
-                  @update:model-value="handleScanCustomChange"
-                  :disable="scanType !== 2"
-                />
-              </div>
-            </div>
-
-            <div class="scan-mode-row scan-mode-row--compact">
-              <div class="scan-mode-row__radio">
-                <q-radio v-model="scanType" :val="3" @update:model-value="handleScanNoScanChange" />
-              </div>
-              <div class="scan-mode-row__content">
-                <div class="scan-mode-row__title">不扫描</div>
-              </div>
+            <div class="scan-mode-row__control">
+              <q-select
+                v-model="scanCronString0"
+                :options="scanIntervalOptions"
+                standout
+                dense
+                class="scan-mode-row__field"
+                :rules="[(val) => !!val || '不能为空']"
+                emit-value
+                map-options
+                :disable="scanType !== 0"
+                @update:model-value="handleScanIntervalChange"
+              />
             </div>
           </div>
-        </q-item-section>
-      </q-item>
 
-      <q-separator spaced inset />
-
-      <q-item class="basic-settings__performance-item">
-        <q-item-section class="basic-settings__performance-label">
-          <q-item-label>运行性能档位</q-item-label>
-        </q-item-section>
-        <q-item-section class="basic-settings__performance-options">
-          <div class="basic-settings__performance-group">
-            <q-radio v-model="form.threads" :val="1" label="低占用（1 线程）" />
-            <q-radio v-model="form.threads" :val="3" label="标准（3 线程）" />
-            <q-radio v-model="form.threads" :val="6" label="高性能（6 线程）" />
+          <div class="scan-mode-row">
+            <div class="scan-mode-row__radio">
+              <q-radio v-model="scanType" :val="1" />
+            </div>
+            <div class="scan-mode-row__content">
+              <div class="scan-mode-row__title">指定扫描时间</div>
+              <div class="scan-mode-row__caption">选择每天固定时间点</div>
+            </div>
+            <div class="scan-mode-row__control">
+              <q-select
+                v-model="scanCronString1"
+                :options="scanSpecTimeOptions"
+                standout
+                dense
+                class="scan-mode-row__field"
+                :rules="[
+                  (val) => !!val || !!val?.length || '不能为空',
+                  (val) => val.length <= 4 || '最多选择4个时间点',
+                ]"
+                emit-value
+                map-options
+                :disable="scanType !== 1"
+                @update:model-value="handleScanSpecTimeChange"
+                multiple
+              />
+            </div>
           </div>
-        </q-item-section>
-      </q-item>
 
-      <q-separator spaced inset />
+          <div class="scan-mode-row">
+            <div class="scan-mode-row__radio">
+              <q-radio v-model="scanType" :val="2" />
+            </div>
+            <div class="scan-mode-row__content">
+              <div class="scan-mode-row__title">自定义规则</div>
+              <div class="scan-mode-row__caption">
+                详细规则参考
+                <a href="https://pkg.go.dev/github.com/robfig/cron/v3" target="_blank" class="text-primary"
+                  >robfig/cron 文档</a
+                >
+              </div>
+            </div>
+            <div class="scan-mode-row__control">
+              <q-input
+                v-model="scanCronString2"
+                standout
+                dense
+                class="scan-mode-row__field"
+                :rules="[(val) => !!val || '不能为空', validateCronTime]"
+                @update:model-value="handleScanCustomChange"
+                :disable="scanType !== 2"
+              />
+            </div>
+          </div>
 
-      <q-item class="basic-settings__path-item">
-        <q-item-section class="items-start basic-settings__path-label" top>
-          <q-item-label>电影目录</q-item-label>
-        </q-item-section>
-        <q-item-section class="basic-settings__path-editor-section">
-          <div v-if="!form.movie_paths?.length" class="path-editor path-editor--empty">
+          <div class="scan-mode-row scan-mode-row--compact">
+            <div class="scan-mode-row__radio">
+              <q-radio v-model="scanType" :val="3" @update:model-value="handleScanNoScanChange" />
+            </div>
+            <div class="scan-mode-row__content">
+              <div class="scan-mode-row__title">不扫描</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="csf-field-row">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">运行性能档位</div>
+        <div class="csf-field-row__hint">线程数越高扫描越快，资源占用也越大。</div>
+      </div>
+      <div class="csf-field-row__control threads-control">
+        <q-btn-toggle
+          v-model="form.threads"
+          :options="threadOptions"
+          unelevated
+          rounded
+          dense
+          no-caps
+          color="white"
+          text-color="grey-8"
+          toggle-color="primary"
+          toggle-text-color="white"
+          class="csf-seg-toggle"
+        />
+      </div>
+    </div>
+
+    <div class="csf-field-row">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">电影目录</div>
+        <div class="csf-field-row__hint">Docker 部署时需位于 /media 下。</div>
+      </div>
+      <div class="csf-field-row__control">
+        <div v-if="!form.movie_paths?.length" class="path-editor path-editor--empty">
+          <q-btn
+            icon="add"
+            color="primary"
+            dense
+            rounded
+            size="xs"
+            title="新增"
+            @click="form.movie_paths.push('')"
+          ></q-btn>
+        </div>
+        <div v-else class="path-editor">
+          <div v-for="(item, i) in form.movie_paths" :key="`movie-${i}`" class="path-editor__row">
+            <q-input
+              v-model="form.movie_paths[i]"
+              class="path-editor__input"
+              placeholder="/media/电影"
+              standout
+              dense
+              lazy-rules
+              :rules="[(val) => !!val || '不能为空', validateRemotePath]"
+            />
             <q-btn
+              v-if="i === 0"
               icon="add"
               color="primary"
               dense
@@ -127,52 +158,50 @@
               title="新增"
               @click="form.movie_paths.push('')"
             ></q-btn>
-          </div>
-          <div v-else class="path-editor">
-            <div v-for="(item, i) in form.movie_paths" :key="`movie-${i}`" class="path-editor__row">
-              <q-input
-                v-model="form.movie_paths[i]"
-                class="path-editor__input"
-                placeholder="/media/电影"
-                standout
-                dense
-                lazy-rules
-                :rules="[(val) => !!val || '不能为空', validateRemotePath]"
-              />
-              <q-btn
-                v-if="i === 0"
-                icon="add"
-                color="primary"
-                dense
-                rounded
-                size="xs"
-                title="新增"
-                @click="form.movie_paths.push('')"
-              ></q-btn>
-              <q-btn
-                v-else
-                icon="remove"
-                color="negative"
-                dense
-                rounded
-                size="xs"
-                title="删除"
-                @click="form.movie_paths.splice(i, 1)"
-              ></q-btn>
-            </div>
-          </div>
-        </q-item-section>
-      </q-item>
-
-      <q-separator spaced inset />
-
-      <q-item class="basic-settings__path-item">
-        <q-item-section class="items-start basic-settings__path-label" top>
-          <q-item-label>剧集目录</q-item-label>
-        </q-item-section>
-        <q-item-section class="basic-settings__path-editor-section">
-          <div v-if="!form.series_paths?.length" class="path-editor path-editor--empty">
             <q-btn
+              v-else
+              icon="remove"
+              color="negative"
+              dense
+              rounded
+              size="xs"
+              title="删除"
+              @click="form.movie_paths.splice(i, 1)"
+            ></q-btn>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="csf-field-row">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">剧集目录</div>
+        <div class="csf-field-row__hint">Docker 部署时需位于 /media 下。</div>
+      </div>
+      <div class="csf-field-row__control">
+        <div v-if="!form.series_paths?.length" class="path-editor path-editor--empty">
+          <q-btn
+            icon="add"
+            color="primary"
+            dense
+            rounded
+            size="xs"
+            title="新增"
+            @click="form.series_paths.push('')"
+          ></q-btn>
+        </div>
+        <div v-else class="path-editor">
+          <div v-for="(item, i) in form.series_paths" :key="`series-${i}`" class="path-editor__row">
+            <q-input
+              v-model="form.series_paths[i]"
+              class="path-editor__input"
+              placeholder="/media/连续剧"
+              standout
+              dense
+              :rules="[(val) => !!val || '不能为空', validateRemotePath]"
+            />
+            <q-btn
+              v-if="i === 0"
               icon="add"
               color="primary"
               dense
@@ -181,42 +210,20 @@
               title="新增"
               @click="form.series_paths.push('')"
             ></q-btn>
+            <q-btn
+              v-else
+              icon="remove"
+              color="negative"
+              dense
+              rounded
+              size="xs"
+              title="删除"
+              @click="form.series_paths.splice(i, 1)"
+            ></q-btn>
           </div>
-          <div v-else class="path-editor">
-            <div v-for="(item, i) in form.series_paths" :key="`series-${i}`" class="path-editor__row">
-              <q-input
-                v-model="form.series_paths[i]"
-                class="path-editor__input"
-                placeholder="/media/连续剧"
-                standout
-                dense
-                :rules="[(val) => !!val || '不能为空', validateRemotePath]"
-              />
-              <q-btn
-                v-if="i === 0"
-                icon="add"
-                color="primary"
-                dense
-                rounded
-                size="xs"
-                title="新增"
-                @click="form.series_paths.push('')"
-              ></q-btn>
-              <q-btn
-                v-else
-                icon="remove"
-                color="negative"
-                dense
-                rounded
-                size="xs"
-                title="删除"
-                @click="form.series_paths.splice(i, 1)"
-              ></q-btn>
-            </div>
-          </div>
-        </q-item-section>
-      </q-item>
-    </q-list>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -247,6 +254,13 @@ if (form.value.scan_interval === NO_SCAN_CRON_RULE) {
   scanType.value = 2;
   scanCronString2.value = form.value.scan_interval;
 }
+
+// 性能档位：互斥三选一，走 q-btn-toggle
+const threadOptions = [
+  { label: '低占用（1 线程）', value: 1 },
+  { label: '标准（3 线程）', value: 3 },
+  { label: '高性能（6 线程）', value: 6 },
+];
 
 const scanIntervalOptions = [
   { label: '每4小时', value: '4h' },
@@ -314,43 +328,28 @@ watch(
 </script>
 
 <style scoped lang="scss">
-.basic-settings__performance-item,
-.basic-settings__path-item {
-  gap: 16px;
+/* 档位切换整组按内容宽度排布，不受 360px 控件列上限约束 */
+.threads-control {
+  max-width: none;
+  justify-items: start;
 }
 
-.basic-settings__performance-label,
-.basic-settings__path-label {
-  flex: 0 0 132px;
-}
-
-.basic-settings__performance-options,
-.basic-settings__path-editor-section {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.basic-settings__performance-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-}
-
+/* 扫描模式：行内嵌的二级选择行，用分隔线代替逐行描边 */
 .scan-mode-list {
   display: grid;
-  gap: 8px;
-  margin-top: 8px;
+  width: 100%;
 }
 
 .scan-mode-row {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) minmax(160px, 200px);
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid rgba(15, 23, 42, 0.04);
-  border-radius: 18px;
-  background: rgba(244, 247, 251, 0.86);
+  gap: var(--csf-space-3);
+  padding: var(--csf-space-3) 0;
+}
+
+.scan-mode-row + .scan-mode-row {
+  border-top: 1px solid var(--csf-border-faint);
 }
 
 .scan-mode-row--compact {
@@ -368,27 +367,28 @@ watch(
 }
 
 .scan-mode-row__title {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
-  color: #142033;
+  color: var(--csf-text);
 }
 
 .scan-mode-row__caption {
-  margin-top: 4px;
-  font-size: 13px;
+  margin-top: var(--csf-space-1);
+  font-size: 12px;
   line-height: 1.5;
-  color: #66768f;
+  color: var(--csf-text-muted);
 }
 
 .scan-mode-row__field {
   width: 100%;
 }
 
+/* 路径编辑器 */
 .path-editor {
   display: grid;
-  gap: 12px;
-  width: min(100%, 520px);
+  gap: var(--csf-space-2);
+  width: 100%;
 }
 
 .path-editor--empty {
@@ -398,8 +398,17 @@ watch(
 .path-editor__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
+  /* 输入框底部预留了校验提示的空间，整格居中会让按钮比可见输入框低一截 */
+  align-items: start;
+  gap: var(--csf-space-3);
+}
+
+/* 按钮和 40px 高的 dense 输入框对齐成同尺寸方块 */
+.path-editor__row :deep(.q-btn) {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
 }
 
 .path-editor__input {
@@ -409,38 +418,11 @@ watch(
 @media (max-width: 768px) {
   .scan-mode-row {
     grid-template-columns: 28px minmax(0, 1fr);
-    gap: 10px 12px;
+    gap: var(--csf-space-2) var(--csf-space-3);
   }
 
   .scan-mode-row__control {
     grid-column: 2 / -1;
-  }
-
-  .scan-mode-row__title {
-    font-size: 14px;
-  }
-
-  .basic-settings__performance-item,
-  .basic-settings__path-item {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  .basic-settings__performance-label,
-  .basic-settings__path-label,
-  .basic-settings__performance-options,
-  .basic-settings__path-editor-section {
-    flex-basis: 100%;
-  }
-
-  .basic-settings__performance-group {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .path-editor {
-    width: 100%;
   }
 }
 </style>

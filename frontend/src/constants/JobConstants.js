@@ -15,12 +15,12 @@ export const JOB_STATUS_MAP = {
 };
 
 export const JOB_STATUS_COLOR_MAP = {
-  [JOB_STATUS_PENDING]: '#bbb',
-  [JOB_STATUS_IN_PROGRESS]: '#3874CB',
-  [JOB_STATUS_COMPLETED]: '#59B755',
-  [JOB_STATUS_FAILED]: '#EB5451',
-  [JOB_STATUS_DOWNLOADING]: '#3874CB',
-  [JOB_STATUS_IGNORE]: '#F5DA5F',
+  [JOB_STATUS_PENDING]: 'var(--csf-text-subtle)',
+  [JOB_STATUS_IN_PROGRESS]: 'var(--csf-primary)',
+  [JOB_STATUS_COMPLETED]: 'var(--csf-success)',
+  [JOB_STATUS_FAILED]: 'var(--csf-negative)',
+  [JOB_STATUS_DOWNLOADING]: 'var(--csf-primary)',
+  [JOB_STATUS_IGNORE]: 'var(--csf-warning)',
 };
 
 export const JOB_STATUS_OPTIONS = Object.keys(JOB_STATUS_MAP).map((k) => ({

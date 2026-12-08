@@ -9,28 +9,17 @@
       <div class="tv-card__title text-ellipsis-line-2" :title="data.name">{{ data.name }}</div>
 
       <div class="tv-card__footer">
-        <dialog-t-v-detail :data="detailInfo">
-          <q-btn
-            v-if="hasSubtitleVideoCount > 0"
-            color="primary"
-            flat
-            dense
-            icon="closed_caption"
-            :label="`${hasSubtitleVideoCount}/${detailInfo.one_video_info.length}`"
-            title="已有字幕"
-          />
-          <q-btn v-else color="grey-5" round flat dense icon="closed_caption" title="没有字幕" />
-        </dialog-t-v-detail>
+        <div class="tv-card__detail-trigger" title="点击查看剧集与字幕">
+          <dialog-t-v-detail :data="detailInfo">
+            <div class="tv-card__count" :class="{ 'has-subtitle': hasSubtitleVideoCount > 0 }">
+              <q-icon :name="hasSubtitleVideoCount > 0 ? 'subtitles' : 'subtitles_off'" size="16px" />
+              <span class="tv-card__count-text">{{ hasSubtitleVideoCount }}/{{ totalVideoCount }}</span>
+            </div>
+          </dialog-t-v-detail>
+        </div>
 
-        <div class="tv-card__status-row">
-          <div class="tv-card__count" :class="{ 'has-subtitle': hasSubtitleVideoCount > 0 }">
-            <q-icon :name="hasSubtitleVideoCount > 0 ? 'subtitles' : 'subtitles_off'" size="16px" />
-            <span class="tv-card__count-text">{{ hasSubtitleVideoCount }}/{{ totalVideoCount }}</span>
-          </div>
-
-          <div class="tv-card__status" :class="{ 'has-subtitle': hasSubtitleVideoCount > 0 }">
-            <span>{{ coverageText }}</span>
-          </div>
+        <div class="tv-card__upload" @click.stop>
+          <btn-upload-multiple-for-tv :items="detailInfo?.one_video_info ?? []" />
         </div>
       </div>
     </div>
@@ -40,8 +29,10 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import DialogTVDetail from 'pages/library/tvs/DialogTVDetail';
+import BtnUploadMultipleForTv from 'pages/library/tvs/BtnUploadMultipleForTv';
 import LibraryApi from 'src/api/LibraryApi';
 import { getUrl, subtitleUploadList } from 'pages/library/use-library';
+import { hasNonDanmakuSub } from 'src/utils/subtitle';
 
 const props = defineProps({
   data: Object,
@@ -69,23 +60,10 @@ const getDetailInfo = async () => {
 };
 
 const hasSubtitleVideoCount = computed(
-  () => detailInfo.value?.one_video_info.filter((e) => e.sub_f_path_list.length > 0).length
+  () => detailInfo.value?.one_video_info.filter((e) => hasNonDanmakuSub(e.sub_f_path_list)).length
 );
 
 const totalVideoCount = computed(() => detailInfo.value?.one_video_info?.length ?? 0);
-
-const coverageText = computed(() => {
-  const total = detailInfo.value?.one_video_info?.length ?? 0;
-  const covered = hasSubtitleVideoCount.value ?? 0;
-
-  if (covered === 0 || total === 0) {
-    return '待补字幕';
-  }
-  if (covered >= total) {
-    return '已全部覆盖';
-  }
-  return '已覆盖部分剧集';
-});
 
 watch(subtitleUploadList, (val, oldValue) => {
   if (
@@ -108,15 +86,14 @@ onMounted(() => {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border-radius: 24px;
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  background: rgba(255, 255, 255, 0.94);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border-radius: var(--csf-radius-md);
+  border: 1px solid var(--csf-border-subtle);
+  background: var(--csf-surface);
+  transition: border-color 0.2s ease;
 }
 
 .tv-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 24px 50px rgba(15, 23, 42, 0.12);
+  border-color: var(--csf-primary-ring);
 }
 
 .tv-card__cover {
@@ -127,12 +104,13 @@ onMounted(() => {
 .tv-card__image {
   width: 100%;
   height: 240px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #f0f4fa 0%, #e5edf8 100%);
+  border-radius: var(--csf-radius-sm);
+  background: linear-gradient(180deg, var(--csf-bg-muted) 0%, var(--csf-bg-sunken) 100%);
 }
 
 .tv-card__body {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
   flex: 1 1 auto;
   padding: 0 10px 12px;
@@ -143,19 +121,26 @@ onMounted(() => {
   font-size: 15px;
   font-weight: 700;
   line-height: 1.4;
-  color: #142033;
+  color: var(--csf-text);
 }
 
 .tv-card__footer {
   display: grid;
   gap: 8px;
+  margin-top: auto;
 }
 
-.tv-card__status-row {
+/* 状态胶囊本身就是入口：点击打开剧集详情 */
+.tv-card__detail-trigger {
+  cursor: pointer;
+}
+
+.tv-card__detail-trigger :deep(> span) {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+}
+
+.tv-card__detail-trigger:hover .tv-card__count {
+  box-shadow: var(--csf-shadow-focus-ring);
 }
 
 .tv-card__count {
@@ -165,8 +150,8 @@ onMounted(() => {
   min-height: 30px;
   padding: 0 10px;
   border-radius: 999px;
-  background: #f4f7fb;
-  color: #64748b;
+  background: var(--csf-bg);
+  color: var(--csf-text-subtle);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -174,30 +159,29 @@ onMounted(() => {
 }
 
 .tv-card__count.has-subtitle {
-  background: rgba(43, 182, 115, 0.12);
-  color: #1f8b59;
+  background: var(--csf-success-soft);
+  color: var(--csf-success-text);
 }
 
 .tv-card__count-text {
   white-space: nowrap;
 }
 
-.tv-card__status {
-  display: inline-flex;
-  align-items: center;
-  min-height: 30px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: #f4f7fb;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
+/* 上传单独一行放最底部：浅主色底 + 撑满，和上面的图标行区分开 */
+.tv-card__upload {
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-primary-soft);
 }
 
-.tv-card__status.has-subtitle {
-  background: rgba(43, 182, 115, 0.12);
-  color: #1f8b59;
+.tv-card__upload :deep(.q-btn) {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--csf-space-3);
+  font-size: 14px;
+}
+
+.tv-card__upload :deep(.q-icon) {
+  font-size: 18px;
 }
 
 .text-ellipsis-line-2 {

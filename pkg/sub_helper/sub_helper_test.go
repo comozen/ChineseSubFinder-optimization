@@ -240,6 +240,29 @@ func TestOrganizeDlSubFilesMapsEpisodeOnlyArchiveEntries(t *testing.T) {
 	}
 }
 
+func TestIsDanmakuSub(t *testing.T) {
+	tests := []struct {
+		name string
+		path string
+		want bool
+	}{
+		{name: "普通字幕", path: "希望.WEB-DL.2160p.DDP 5.1 Atmos.zh.ass", want: false},
+		{name: "芒果弹幕", path: "希望.WEB-DL.2160p.DDP 5.1 Atmos.chs[MgtvID_danmu].ass", want: true},
+		{name: "腾讯弹幕大小写混合", path: "希望.WEB-DL.chs[TencentID_DanMu].ass", want: true},
+		{name: "带目录", path: "/media/tv/希望/希望.WEB-DL.chs[MgtvID_danmu].ass", want: true},
+		{name: "Windows 路径", path: `C:\Media\希望.WEB-DL.chs[MgtvID_danmu].ass`, want: true},
+		{name: "目录名带 danmu 但文件名没有", path: "/media/danmu/希望.WEB-DL.zh.ass", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsDanmakuSub(tt.path); got != tt.want {
+				t.Fatalf("IsDanmakuSub(%q) = %v, want %v", tt.path, got, tt.want)
+			}
+		})
+	}
+}
+
 func buildTestZip(files map[string]string) ([]byte, error) {
 	var buffer bytes.Buffer
 	writer := zip.NewWriter(&buffer)

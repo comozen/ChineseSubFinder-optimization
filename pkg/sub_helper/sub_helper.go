@@ -354,6 +354,15 @@ func SearchMatchedSubFileByDir(log *logrus.Logger, dir string) ([]string, error)
 	return fileFullPathList, nil
 }
 
+// IsDanmakuSub 弹幕字幕的文件名带 danmu 标记，如 xxx[MgtvID_danmu].ass，与前端 isDanmakuSub 同口径
+func IsDanmakuSub(pathOrName string) bool {
+	base := pathOrName
+	if i := strings.LastIndexAny(base, `/\`); i >= 0 {
+		base = base[i+1:]
+	}
+	return strings.Contains(strings.ToLower(base), "danmu")
+}
+
 // SearchMatchedSubFileByOneVideo 搜索这个视频当前目录下匹配的字幕
 func SearchMatchedSubFileByOneVideo(l *logrus.Logger, oneVideoFullPath string) ([]string, error) {
 	dir := filepath.Dir(oneVideoFullPath)

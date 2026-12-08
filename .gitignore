@@ -26,3 +26,5 @@ TestData/*
 /tmp/
 **/__pycache__/
 *.pyc
+/.workbuddy/
+.DS_Store

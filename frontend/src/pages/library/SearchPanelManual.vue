@@ -1,34 +1,41 @@
 <template>
-  <div style="min-height: 300px">
-    <div class="text-grey">点击关键字跳转到网站搜索</div>
-    <q-list separator>
-      <q-item v-for="url in searchInfo?.search_url" :key="url">
-        <q-item-section top side style="width: 200px" class="text-bold text-black">
-          {{ getDomain(url) }}
+  <div class="sub-search-panel">
+    <q-inner-loading :showing="loading">
+      <q-spinner size="42px" color="primary" />
+    </q-inner-loading>
+
+    <div v-if="error" class="sub-search-panel__empty text-negative">{{ error }}</div>
+    <div v-else-if="!loading && sites.length === 0" class="sub-search-panel__empty text-muted">{{ emptyText }}</div>
+
+    <q-list v-else separator>
+      <q-item v-for="site in sites" :key="site.url">
+        <q-item-section class="sub-search-panel__site">
+          <div class="sub-search-panel__site-name">{{ site.domain }}</div>
         </q-item-section>
+
         <q-item-section>
-          <div class="row q-gutter-sm">
+          <div class="sub-search-panel__keywords">
             <a
-              v-for="item in searchInfo?.key_words"
-              :key="item"
-              :href="getSearchUrl(url, item)"
+              v-for="keyword in keyWords"
+              :key="keyword"
+              class="sub-search-panel__keyword"
+              :href="getSearchUrl(site.url, keyword)"
+              :title="`在 ${site.domain} 搜索「${keyword}」`"
               target="_blank"
-              style="text-decoration: none"
+              rel="noopener noreferrer"
             >
-              <q-badge class="cursor-pointer" color="secondary" title="点击跳转到网站搜索">{{ item }}</q-badge>
+              <span>{{ keyword }}</span>
+              <q-icon name="open_in_new" size="14px" />
             </a>
           </div>
         </q-item-section>
       </q-item>
     </q-list>
-    <q-inner-loading :showing="!searchInfo">
-      <q-spinner size="50px" color="primary" />
-    </q-inner-loading>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import LibraryApi from 'src/api/LibraryApi';
 import { SystemMessage } from 'src/utils/message';
 
@@ -41,22 +48,12 @@ const props = defineProps({
 });
 
 const searchInfo = ref(null);
-
-const getSearchInfo = async () => {
-  const [data, err] = await LibraryApi.getSearchSubtitleInfo({
-    video_f_path: props.path,
-    is_movie: props.isMovie,
-  });
-  if (err !== null) {
-    SystemMessage.error(err.message);
-  }
-  searchInfo.value = data;
-};
+const loading = ref(true);
+const error = ref('');
 
 const getDomain = (url) => {
-  const reg = /https?:\/\/([^/]+)/;
-  const result = reg.exec(url);
-  return result[1];
+  const result = /https?:\/\/([^/]+)/.exec(url);
+  return result ? result[1] : url;
 };
 
 const getSearchUrl = (url, keyword) => {
@@ -66,7 +63,112 @@ const getSearchUrl = (url, keyword) => {
   return url + encodeURIComponent(keyword);
 };
 
+const sites = computed(() => (searchInfo.value?.search_url ?? []).map((url) => ({ url, domain: getDomain(url) })));
+const keyWords = computed(() => (searchInfo.value?.key_words ?? []).filter((item) => item?.trim()));
+const emptyText = computed(() => searchInfo.value?.message || '没有可用的搜索站点');
+
+const getSearchInfo = async () => {
+  loading.value = true;
+  error.value = '';
+
+  const [data, err] = await LibraryApi.getSearchSubtitleInfo({
+    video_f_path: props.path,
+    is_movie: props.isMovie,
+  });
+
+  if (err !== null) {
+    error.value = `获取搜索信息失败：${err.message}`;
+    SystemMessage.error(err.message);
+  } else {
+    searchInfo.value = data;
+  }
+
+  loading.value = false;
+};
+
 onMounted(() => {
   getSearchInfo();
 });
 </script>
+
+<style scoped lang="scss">
+.sub-search-panel {
+  position: relative;
+  min-height: 220px;
+}
+
+.sub-search-panel__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: var(--csf-space-5);
+  font-size: 13px;
+  text-align: center;
+}
+
+.sub-search-panel__site {
+  flex: 0 0 168px;
+  width: 168px;
+}
+
+.sub-search-panel__site-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--csf-text-secondary);
+  word-break: break-all;
+}
+
+.sub-search-panel__keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--csf-space-2);
+}
+
+/* 关键字统一成同尺寸胶囊：浅主色底 + 主色字，悬停/聚焦同一套描边反馈 */
+.sub-search-panel__keyword {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--csf-space-1);
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 var(--csf-space-3);
+  border-radius: 999px;
+  background: var(--csf-primary-soft);
+  color: var(--csf-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sub-search-panel__keyword:hover {
+  background: var(--csf-primary-soft-strong);
+  box-shadow: var(--csf-shadow-focus-ring);
+}
+
+.sub-search-panel__keyword:focus-visible {
+  outline: none;
+  box-shadow: var(--csf-shadow-focus-ring);
+}
+
+.sub-search-panel__keyword span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  .sub-search-panel__site {
+    flex: 0 0 auto;
+    width: auto;
+    padding-bottom: var(--csf-space-1);
+  }
+
+  .sub-search-panel :deep(.q-item) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+</style>

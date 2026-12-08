@@ -19,13 +19,21 @@ import { isJobRunning } from 'src/store/systemState';
 
 <style scoped lang="scss">
 .submit-bar {
+  position: sticky;
+  bottom: var(--csf-space-2);
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 4px 4px;
-  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  margin-top: var(--csf-space-2);
+  padding: var(--csf-space-3) var(--csf-space-4);
+  border: 1px solid var(--csf-border);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-surface-strong);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--csf-shadow-sm);
 }
 
 .submit-bar__group {

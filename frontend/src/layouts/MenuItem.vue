@@ -1,27 +1,6 @@
 <template>
   <div v-if="menuInfo.meta && menuInfo.meta.title" class="menu-block">
-    <q-expansion-item
-      v-if="menuInfo.children && menuInfo.children.length"
-      :label="menuInfo.meta.title"
-      :icon="menuInfo.meta.icon"
-      :default-opened="defaultOpened"
-      class="menu-expansion"
-      expand-icon-class="menu-expansion__arrow"
-      header-class="menu-expansion__header"
-    >
-      <div class="menu-expansion__children">
-        <menu-item v-for="subMenu in menuInfo.children" :menu-info="subMenu" :key="subMenu.name" />
-      </div>
-    </q-expansion-item>
-
-    <q-item
-      v-else
-      :to="{ name: menuInfo.name }"
-      :active="$route.name === menuInfo.name"
-      clickable
-      v-ripple
-      class="menu-link"
-    >
+    <q-item :to="{ name: menuInfo.name }" :active="$route.name === menuInfo.name" clickable v-ripple class="menu-link">
       <q-item-section v-if="menuInfo.meta.icon" avatar class="menu-link__avatar">
         <q-icon :name="menuInfo.meta.icon" />
       </q-item-section>
@@ -41,61 +20,37 @@ export default defineComponent({
       required: true,
     },
   },
-  computed: {
-    defaultOpened() {
-      return this.$route.matched.some((e) => e.name === this.menuInfo.name);
-    },
-  },
 });
 </script>
 
 <style scoped lang="scss">
 .menu-block + .menu-block {
-  margin-top: 6px;
+  margin-top: var(--csf-space-2);
 }
 
-.menu-link,
-:deep(.menu-expansion__header) {
+.menu-link {
   min-height: 48px;
-  border-radius: 16px;
-  color: #566781;
+  border-radius: var(--csf-radius-sm);
+  color: var(--csf-text-secondary);
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
-.menu-link:hover,
-:deep(.menu-expansion__header:hover) {
-  background: #f3f6fb;
-  color: #142033;
+.menu-link:hover {
+  background: var(--csf-bg);
+  color: var(--csf-text);
 }
 
-.menu-link.q-router-link--active,
-:deep(.q-expansion-item--expanded > .menu-expansion__header) {
-  background: rgba(22, 119, 255, 0.1);
-  color: #1677ff;
+.menu-link.q-router-link--active {
+  background: var(--csf-primary-soft);
+  color: var(--csf-primary);
 }
 
-.menu-link__avatar,
-:deep(.menu-expansion__header .q-item__section--avatar) {
+.menu-link__avatar {
   min-width: 36px;
   color: inherit;
 }
 
-.menu-link__label,
-:deep(.menu-expansion__header .q-item__label) {
+.menu-link__label {
   font-weight: 600;
-}
-
-.menu-expansion {
-  border-radius: 18px;
-}
-
-.menu-expansion__children {
-  display: grid;
-  gap: 4px;
-  padding: 6px 0 0 8px;
-}
-
-:deep(.menu-expansion__arrow) {
-  color: inherit;
 }
 </style>

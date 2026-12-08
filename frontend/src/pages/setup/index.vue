@@ -1,6 +1,6 @@
 <template>
   <login-bg-area />
-  <header class="text-h4 q-pa-md text-center text-bold text-white">欢迎使用 ChineseSubFinder！</header>
+  <header class="text-h4 q-pa-md text-center text-bold text-white">欢迎使用 SubHUB！</header>
   <q-separator />
   <main class="flex justify-center items-center q-pa-md q-mt-lg">
     <div style="width: 800px">

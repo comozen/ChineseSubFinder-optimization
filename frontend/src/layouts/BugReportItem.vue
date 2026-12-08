@@ -16,12 +16,12 @@ import { gotoGithubIssuePage } from 'src/utils/common';
 <style scoped lang="scss">
 .app-toolbar-bug {
   min-height: 40px;
-  border-radius: 14px;
-  color: #5b6c83;
+  border-radius: var(--csf-radius-sm);
+  color: var(--csf-text-secondary);
 }
 
 .app-toolbar-bug:hover {
-  background: #f3f6fb;
-  color: #142033;
+  background: var(--csf-bg);
+  color: var(--csf-text);
 }
 </style>

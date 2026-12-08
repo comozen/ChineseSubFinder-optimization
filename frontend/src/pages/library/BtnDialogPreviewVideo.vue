@@ -1,37 +1,47 @@
 <template>
   <q-btn color="primary" icon="smart_display" flat dense v-bind="$attrs" @click="handleBtnClick" title="预览" />
 
-  <q-dialog
-    v-model="visible"
-    persistent
-    transition-show="slide-up"
-    transition-hide="slide-down"
-    maximized
-    @before-show="handleBeforeShow"
-    @before-hide="handleBeforeHide"
-  >
-    <q-card class="column">
-      <q-bar>
-        <div class="text-bold">{{ path.split(/\/|\\/).pop() }}</div>
-        <q-space />
-        <q-btn dense flat icon="close" v-close-popup title="关闭" />
-      </q-bar>
+  <q-dialog v-model="visible" transition-show="slide-up" transition-hide="slide-down" @before-show="handleBeforeShow">
+    <q-card class="preview-dialog">
+      <q-card-section class="preview-dialog__header">
+        <div class="preview-dialog__heading">
+          <div class="preview-dialog__title">{{ fileName }}</div>
 
-      <q-card-section class="col column items-center justify-center no-wrap" v-if="checkResult">
-        <div class="q-pa-md justify-center" v-if="checkResult.message === undefined">
-          <div class="text-bold q-mb-sm cursor-pointer" @click="showSelectSubtitleDialog">
-            字幕：{{ selectedSub?.split(/\/|\\/).pop() }}
+          <div v-if="subtitleUrlList.length" class="preview-dialog__sub">
+            <span class="preview-dialog__sub-name" title="点击切换字幕" @click="showSelectSubtitleDialog">
+              字幕：{{ selectedSubName }}
+            </span>
+
+            <q-btn flat dense round icon="remove" title="缩小字幕" @click="stepSubFontSize(-1)" />
+            <span class="preview-dialog__sub-size">{{ subFontSize }}px</span>
+            <q-btn flat dense round icon="add" title="放大字幕" @click="stepSubFontSize(1)" />
+
+            <span v-if="subLoadError" class="text-negative">{{ subLoadError }}</span>
           </div>
-          <artplayer
-            :option="artOption"
-            style="height: 80vh; width: calc(1920 / 1080 * 80vh)"
-            @get-instance="handleGetArtInstance"
-          ></artplayer>
         </div>
 
-        <div class="row items-center" v-else>
-          <q-icon name="error" size="4rem" color="red" />
-          <div class="text-h6 text-red">{{ checkResult.message }}</div>
+        <q-btn icon="close" flat round dense v-close-popup title="关闭" />
+      </q-card-section>
+
+      <q-separator />
+
+      <q-card-section class="preview-dialog__body">
+        <div v-if="playError" class="preview-dialog__error">
+          <q-icon name="error_outline" size="3rem" color="negative" />
+          <div class="text-body1">当前浏览器无法直接播放这个文件</div>
+          <div class="text-muted">{{ playError }}</div>
+        </div>
+
+        <div v-else class="preview-dialog__stage">
+          <artplayer
+            class="preview-dialog__player"
+            :option="artOption"
+            @get-instance="handleGetArtInstance"
+          ></artplayer>
+
+          <div v-if="activeTexts.length" class="preview-dialog__subtitle" :style="{ fontSize: `${subFontSize}px` }">
+            <p v-for="(text, index) in activeTexts" :key="index">{{ text }}</p>
+          </div>
         </div>
       </q-card-section>
     </q-card>
@@ -40,33 +50,122 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import Hls from 'hls.js';
-import { encode } from 'js-base64';
-import LibraryApi from 'src/api/LibraryApi';
+import { LocalStorage, useQuasar } from 'quasar';
 import Artplayer from 'components/Artplayer';
-import config from 'src/config';
-import { useQuasar } from 'quasar';
 import { getUrl } from 'pages/library/use-library';
-import { userState } from 'src/store/userState';
+import { decodeSubtitle, parseSubtitle, subTimeToSeconds } from 'src/utils/subtitle';
 
 const $q = useQuasar();
 
 const props = defineProps({
   path: String,
+  videoUrl: String,
   onBtnClick: Function,
   subtitleUrlList: {
     type: Array,
     default: () => [],
   },
-  subtitleType: String,
 });
+
+const SUB_FONT_SIZES = [20, 24, 28, 32, 38, 44];
 
 const visible = ref(false);
 const artInstance = ref(null);
-const selectedSub = ref(null);
-const checkResult = ref(null);
+const selectedSub = ref('');
+const playError = ref('');
+const subLoadError = ref('');
+const cues = ref([]);
+const activeTexts = ref([]);
+const subFontSize = ref(Number(LocalStorage.getItem('previewSubFontSize')) || 28);
 
-const handleBtnClick = async () => {
+const fileName = computed(() => (props.path ?? '').split(/\/|\\/).pop());
+const selectedSubName = computed(() => (selectedSub.value ?? '').split(/\/|\\/).pop());
+
+const updateActiveTexts = () => {
+  const time = artInstance.value?.video?.currentTime ?? 0;
+  activeTexts.value = cues.value
+    .filter((cue) => cue.start <= time && time < cue.end)
+    .map((cue) => cue.text)
+    .filter((text) => text !== '');
+};
+
+const loadSubtitle = async (url) => {
+  subLoadError.value = '';
+  activeTexts.value = [];
+
+  if (!url) {
+    cues.value = [];
+    return;
+  }
+
+  try {
+    const res = await fetch(getUrl(url));
+    if (res.ok === false) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const name = url.split(/\/|\\/).pop();
+    cues.value = parseSubtitle(decodeSubtitle(await res.arrayBuffer()), name).map((cue) => ({
+      start: subTimeToSeconds(cue.start),
+      end: subTimeToSeconds(cue.end),
+      text: cue.text,
+    }));
+
+    if (cues.value.length === 0) {
+      subLoadError.value = '没有解析到字幕内容';
+    }
+  } catch (e) {
+    cues.value = [];
+    subLoadError.value = `字幕加载失败：${e.message}`;
+  }
+
+  updateActiveTexts();
+};
+
+const showSelectSubtitleDialog = () => {
+  $q.dialog({
+    title: '选择字幕',
+    style: 'width: 800px',
+    options: {
+      type: 'radio',
+      model: selectedSub.value,
+      items: props.subtitleUrlList.map((e) => ({ label: e.split(/\/|\\/).pop(), value: e })),
+    },
+    cancel: true,
+    persistent: true,
+  }).onOk((data) => {
+    if (data === selectedSub.value) {
+      return;
+    }
+    selectedSub.value = data;
+    loadSubtitle(data);
+  });
+};
+
+// 字幕由组件自己解析并按 currentTime 叠加渲染，不走 Artplayer 的 track 管线
+const artOption = computed(() => ({
+  autoplay: true,
+  autoSize: true,
+  url: getUrl(props.videoUrl),
+  controls:
+    props.subtitleUrlList.length === 0
+      ? []
+      : [
+          {
+            disable: false,
+            name: 'button',
+            index: 10,
+            position: 'right',
+            html: '选择字幕',
+            tooltip: '选择字幕',
+            style: { color: 'var(--csf-primary)' },
+            click() {
+              showSelectSubtitleDialog();
+            },
+          },
+        ],
+}));
+
+const handleBtnClick = () => {
   if (props.onBtnClick) {
     props.onBtnClick((flag) => {
       if (flag) {
@@ -78,90 +177,146 @@ const handleBtnClick = async () => {
   }
 };
 
+const describeMediaError = (error) => {
+  switch (error?.code) {
+    case 1:
+      return '播放被中止';
+    case 2:
+      return '读取视频文件失败';
+    case 3:
+      return '解码失败，浏览器不支持该编码';
+    case 4:
+      return '浏览器不支持该封装或编码（常见于 MKV、HEVC、杜比音轨）';
+    default:
+      return '未知错误';
+  }
+};
+
+const stepSubFontSize = (step) => {
+  const index = Math.max(SUB_FONT_SIZES.indexOf(subFontSize.value), 0);
+  const next = SUB_FONT_SIZES[Math.min(Math.max(index + step, 0), SUB_FONT_SIZES.length - 1)];
+  if (next === subFontSize.value) {
+    return;
+  }
+
+  subFontSize.value = next;
+  LocalStorage.set('previewSubFontSize', next);
+};
+
 const handleGetArtInstance = (instance) => {
   artInstance.value = instance;
-};
 
-const showSelectSubtitleDialog = () => {
-  $q.dialog({
-    title: '选择字幕',
-    style: 'width: 800px',
-    options: {
-      type: 'radio',
-      model: selectedSub.value,
-      items: props.subtitleUrlList.map((e) => ({ label: e, value: e })),
-    },
-    cancel: true,
-    persistent: true,
-  }).onOk(async (data) => {
-    selectedSub.value = data;
-    artInstance.value.subtitle.switch(getUrl(data));
+  instance.video?.addEventListener('error', () => {
+    playError.value = describeMediaError(instance.video.error);
   });
+  instance.video?.addEventListener('timeupdate', updateActiveTexts);
+  instance.video?.addEventListener('seeked', updateActiveTexts);
+
+  updateActiveTexts();
 };
 
-const artOption = computed(() => {
-  const options = {
-    autoplay: true,
-    autoSize: true,
-    url: `${config.BACKEND_URL}/v1/preview/playlist/${encode(encodeURIComponent(props.path))}`,
-    subtitle: {
-      url: selectedSub.value.startsWith('blob') ? selectedSub.value : getUrl(selectedSub.value),
-    },
-    type: 'm3u8',
-    customType: {
-      m3u8(video, url) {
-        if (Hls.isSupported()) {
-          const hls = new Hls();
-          hls.config.xhrSetup = (xhr) => {
-            const { accessToken } = userState;
-            xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
-          };
-          hls.loadSource(url);
-          hls.attachMedia(video);
-        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-          video.src = url;
-        } else {
-          // art.notice.show = '不支持播放格式：m3u8';
-        }
-      },
-    },
-    controls:
-      props.subtitleUrlList.length === 0
-        ? []
-        : [
-            {
-              disable: false,
-              name: 'button',
-              index: 10,
-              position: 'right',
-              html: '选择字幕',
-              tooltip: '选择字幕',
-              style: {
-                color: 'red',
-              },
-              click() {
-                showSelectSubtitleDialog();
-              },
-              mounted() {
-                // console.log('自定义按钮挂载完成1');
-              },
-            },
-          ],
-  };
-  if (props.subtitleType) {
-    options.subtitle.type = props.subtitleType;
-  }
-  return options;
-});
-
-const handleBeforeShow = async () => {
-  selectedSub.value = props.subtitleUrlList?.[0];
-  const [res, err] = await LibraryApi.getVideoM3u8(props.path);
-  checkResult.value = res || err;
-};
-
-const handleBeforeHide = () => {
-  checkResult.value = null;
-  LibraryApi.cleanAllPreviewJobData();
+const handleBeforeShow = () => {
+  playError.value = props.videoUrl ? '' : '没有拿到视频直链，媒体目录可能没有挂载到静态路由';
+  selectedSub.value = props.subtitleUrlList?.[0] ?? '';
+  loadSubtitle(selectedSub.value);
 };
 </script>
+
+<style scoped lang="scss">
+/* Quasar 给非全屏弹层加了 max-width: 560px（.q-dialog__inner--minimized > div），
+   选择器带上 .q-dialog__inner 才压得过它 */
+.q-dialog__inner .preview-dialog {
+  width: min(94vw, 1280px);
+  max-width: min(94vw, 1280px);
+}
+
+.preview-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--csf-space-3);
+  padding: var(--csf-space-4) var(--csf-space-5);
+}
+
+.preview-dialog__heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.preview-dialog__title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--csf-text);
+}
+
+.preview-dialog__sub {
+  display: flex;
+  align-items: center;
+  gap: var(--csf-space-1);
+  margin-top: var(--csf-space-1);
+  font-size: 12px;
+  color: var(--csf-text-muted);
+}
+
+.preview-dialog__sub-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.preview-dialog__sub-name:hover {
+  color: var(--csf-primary);
+}
+
+.preview-dialog__sub-size {
+  min-width: 40px;
+  text-align: center;
+}
+
+.preview-dialog__body {
+  padding: var(--csf-space-3) var(--csf-space-5) var(--csf-space-5);
+}
+
+.preview-dialog__stage {
+  position: relative;
+}
+
+/* 播放器宽度跟随弹层，高度按 16:9 预留，实际比例由 Artplayer 的 autoSize 在容器内对齐 */
+.preview-dialog__player {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+}
+
+/* Artplayer 根节点是 z-index: 20 的层叠上下文，字幕层作为兄弟节点必须高于它才不会被盖住 */
+.preview-dialog__subtitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 64px;
+  z-index: 30;
+  padding: 0 var(--csf-space-5);
+  color: #fff;
+  line-height: 1.3;
+  text-align: center;
+  text-shadow: #000 1px 0 1px, #000 0 1px 1px, #000 -1px 0 1px, #000 0 -1px 1px;
+  pointer-events: none;
+}
+
+.preview-dialog__subtitle p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.preview-dialog__error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--csf-space-2);
+  padding: var(--csf-space-8) 0;
+  text-align: center;
+}
+</style>

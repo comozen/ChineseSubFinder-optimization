@@ -1,7 +1,9 @@
 // Quasar SCSS (& Sass) Variables
 // --------------------------------------------------
-// To customize the look and feel of this app, you can override
-// the Sass/SCSS variables found in Quasar's source Sass/SCSS files.
+// 注意：这里是编译期 SCSS 变量，Quasar 需要用它们生成调色板类（如 text-primary）。
+// 运行时样式请统一使用 app.scss 里的 --csf-* 变量。
+// 改动这里的品牌色时，必须同步修改 app.scss 中对应的 --csf-* 变量，
+// 否则 Quasar 组件类与自定义样式会出现两套色值。
 
 // Check documentation for full list of Quasar variables
 

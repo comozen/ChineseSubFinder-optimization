@@ -149,9 +149,9 @@ module.exports = configure((ctx) => ({
     },
 
     manifest: {
-      name: `ChineseSubFinder Panel`,
+      name: `SubHUB`,
       short_name: `CSF Panel`,
-      description: `ChineseSubFinder Panel`,
+      description: `SubHUB`,
       display: 'standalone',
       orientation: 'portrait',
       background_color: '#ffffff',

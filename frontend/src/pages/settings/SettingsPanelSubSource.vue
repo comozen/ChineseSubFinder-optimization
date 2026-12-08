@@ -1,178 +1,76 @@
 <template>
-  <div class="sub-source-panel">
-    <section class="sub-source-section">
-      <div class="sub-source-section__header">
-        <h3 class="sub-source-section__title">字幕源地址与限额</h3>
-        <p class="sub-source-section__subtitle">统一维护各字幕源的根地址和每日限额。</p>
+  <div class="csf-field-group">
+    <!-- 字幕源地址与限额 -->
+    <div class="csf-field-row csf-field-row--stacked">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">字幕源地址与限额</div>
+        <div class="csf-field-row__hint">统一维护各字幕源的根地址和每日限额。</div>
       </div>
-
-      <div class="sub-source-provider-list">
-        <div v-for="item in visibleSuppliers" :key="item.name" class="sub-source-provider-row">
-          <div class="sub-source-provider-row__meta">
-            <div class="sub-source-provider-row__name">{{ item.name }}</div>
-            <div class="sub-source-provider-row__url">{{ item.root_url }}</div>
-            <div v-if="item.name !== 'csf'" class="sub-source-provider-row__limit">
-              每日下载限制：{{ item.daily_download_limit }}
+      <div class="csf-field-row__control">
+        <div class="provider-list">
+          <div v-for="item in visibleSuppliers" :key="item.name" class="provider-row">
+            <div class="provider-row__meta">
+              <div class="provider-row__name">{{ item.name }}</div>
+              <div class="provider-row__url">{{ item.root_url }}</div>
+              <div v-if="item.name !== 'csf'" class="provider-row__limit">
+                每日下载限制：{{ item.daily_download_limit }}
+              </div>
             </div>
+            <edit-sub-source-btn-dialog :data="item" @update="(data) => handleSubSourceUpdate(item, data)" />
           </div>
-          <edit-sub-source-btn-dialog :data="item" @update="(data) => handleSubSourceUpdate(item, data)" />
         </div>
       </div>
-    </section>
+    </div>
 
-    <section class="sub-source-section">
-      <div class="sub-source-section__header">
-        <h3 class="sub-source-section__title">供应商配置</h3>
-        <p class="sub-source-section__subtitle">每个源在同一块里完成启用和凭据填写。</p>
+    <!-- 供应商配置 -->
+    <div class="csf-field-row csf-field-row--stacked">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">供应商配置</div>
+        <div class="csf-field-row__hint">每个源在同一块里完成启用和凭据填写。</div>
       </div>
-
-      <div class="supplier-card-list">
-        <article class="supplier-card">
-          <div class="supplier-card__top">
-            <div class="supplier-card__heading">
-              <div class="supplier-card__title-row">
-                <h4 class="supplier-card__title">Assrt</h4>
-                <span class="supplier-card__link">https://assrt.net/api/doc</span>
+      <div class="csf-field-row__control">
+        <div class="supplier-list">
+          <div v-for="supplier in visibleSupplierCards" :key="supplier.key" class="supplier-card">
+            <div class="supplier-card__head">
+              <div class="supplier-card__heading">
+                <div class="supplier-card__title-row">
+                  <div class="supplier-card__title">{{ supplier.title }}</div>
+                  <span v-if="supplier.link" class="supplier-card__link">{{ supplier.link }}</span>
+                </div>
+                <div v-if="supplier.caption" class="supplier-card__caption">{{ supplier.caption }}</div>
               </div>
-              <p class="supplier-card__caption">
-                注册：https://assrt.net/user/register.xml，用户面板：https://assrt.net/usercp.php
-              </p>
+              <q-toggle v-if="supplier.enabledKey" v-model="form[supplier.key].enabled" color="primary" />
             </div>
-            <q-toggle v-model="form.assrt_settings.enabled" color="primary" />
-          </div>
 
-          <ul class="supplier-card__tips">
-            <li>普通用户接口频率较低，建议按需开启。</li>
-            <li>保存后立即生效，无需重启程序或容器。</li>
-            <li>不使用时直接关闭即可。</li>
-          </ul>
+            <ul v-if="supplier.tips?.length" class="supplier-card__tips">
+              <li v-for="(tip, i) in supplier.tips" :key="i">{{ tip }}</li>
+            </ul>
 
-          <q-input
-            v-model="form.assrt_settings.token"
-            :disable="!form.assrt_settings.enabled"
-            standout
-            dense
-            stack-label
-            label="Assrt API Token"
-          />
-        </article>
+            <div v-if="supplier.fields?.length" class="supplier-card__fields">
+              <q-input
+                v-for="field in supplier.fields"
+                :key="field.key"
+                v-model="form[supplier.key][field.key]"
+                :disable="field.dependsOnEnabled && !form[supplier.key].enabled"
+                :type="field.type || 'text'"
+                standout
+                dense
+                stack-label
+                :label="field.label"
+              />
+            </div>
 
-        <article v-if="form.subdl_settings" class="supplier-card">
-          <div class="supplier-card__top">
-            <div class="supplier-card__heading">
-              <div class="supplier-card__title-row">
-                <h4 class="supplier-card__title">SubDL</h4>
-                <span class="supplier-card__link">https://subdl.com/api-doc</span>
+            <div v-if="supplier.inlineToggle" class="supplier-card__inline">
+              <div class="supplier-card__inline-copy">
+                <div class="supplier-card__inline-title">{{ supplier.inlineToggle.title }}</div>
+                <div class="supplier-card__inline-caption">{{ supplier.inlineToggle.caption }}</div>
               </div>
-              <p class="supplier-card__caption">默认关闭，启用后按现有逻辑参与字幕检索。</p>
-            </div>
-            <q-toggle v-model="form.subdl_settings.enabled" color="primary" />
-          </div>
-
-          <q-input
-            v-model="form.subdl_settings.key"
-            :disable="!form.subdl_settings.enabled"
-            standout
-            dense
-            stack-label
-            label="SubDL ApiKey"
-          />
-        </article>
-
-        <article v-if="form.opensubtitles_settings" class="supplier-card">
-          <div class="supplier-card__top">
-            <div class="supplier-card__heading">
-              <div class="supplier-card__title-row">
-                <h4 class="supplier-card__title">OpenSubtitles</h4>
-              </div>
-              <p class="supplier-card__caption">同一块内配置启用状态、API key、用户名和密码。</p>
-            </div>
-            <q-toggle v-model="form.opensubtitles_settings.enabled" color="primary" />
-          </div>
-
-          <div class="supplier-card__fields supplier-card__fields--double">
-            <q-input
-              v-model="form.opensubtitles_settings.api_key"
-              :disable="!form.opensubtitles_settings.enabled"
-              standout
-              dense
-              stack-label
-              label="API key"
-            />
-            <q-input
-              v-model="form.opensubtitles_settings.username"
-              :disable="!form.opensubtitles_settings.enabled"
-              standout
-              dense
-              stack-label
-              label="用户名"
-            />
-            <q-input
-              v-model="form.opensubtitles_settings.password"
-              :disable="!form.opensubtitles_settings.enabled"
-              standout
-              dense
-              type="password"
-              stack-label
-              label="密码"
-            />
-          </div>
-        </article>
-
-        <article v-if="form.tvsubtitles_settings" class="supplier-card supplier-card--compact">
-          <div class="supplier-card__top">
-            <div class="supplier-card__heading">
-              <div class="supplier-card__title-row">
-                <h4 class="supplier-card__title">TVsubtitles</h4>
-              </div>
-            </div>
-            <q-toggle v-model="form.tvsubtitles_settings.enabled" color="primary" />
-          </div>
-        </article>
-
-        <article v-if="form.moviesubtitles_settings" class="supplier-card supplier-card--compact">
-          <div class="supplier-card__top">
-            <div class="supplier-card__heading">
-              <div class="supplier-card__title-row">
-                <h4 class="supplier-card__title">Moviesubtitles</h4>
-              </div>
-              <p class="supplier-card__caption">当前仍建议按需启用。</p>
-            </div>
-            <q-toggle v-model="form.moviesubtitles_settings.enabled" color="primary" />
-          </div>
-        </article>
-
-        <article v-if="form.subhd_settings" class="supplier-card supplier-card--compact">
-          <div class="supplier-card__top">
-            <div class="supplier-card__heading">
-              <div class="supplier-card__title-row">
-                <h4 class="supplier-card__title">SubHD</h4>
-              </div>
-            </div>
-            <q-toggle v-model="form.subhd_settings.enabled" color="primary" />
-          </div>
-        </article>
-
-        <article v-if="form.subtitlecat_settings" class="supplier-card">
-          <div class="supplier-card__top">
-            <div class="supplier-card__heading">
-              <div class="supplier-card__title-row">
-                <h4 class="supplier-card__title">SubtitleCat</h4>
-              </div>
-              <p class="supplier-card__caption">英文字幕下载回退默认保留；这里仅控制中文字幕远端翻译回退。</p>
+              <q-toggle v-model="form[supplier.key][supplier.inlineToggle.key]" color="primary" />
             </div>
           </div>
-
-          <div class="supplier-card__inline-toggle">
-            <div class="supplier-card__inline-copy">
-              <div class="supplier-card__inline-title">中文字幕远端翻译回退</div>
-              <div class="supplier-card__inline-caption">默认关闭，需要用户显式确认后再启用。</div>
-            </div>
-            <q-toggle v-model="form.subtitlecat_settings.enable_translated_chinese_fallback" color="primary" />
-          </div>
-        </article>
+        </div>
       </div>
-    </section>
+    </div>
   </div>
 </template>
 
@@ -191,6 +89,66 @@ const visibleSuppliers = computed(() =>
   )
 );
 
+// 供应商卡片：统一描述，避免 7 段重复模板
+const supplierCards = [
+  {
+    key: 'assrt_settings',
+    title: 'Assrt',
+    link: 'https://assrt.net/api/doc',
+    caption: '注册：https://assrt.net/user/register.xml，用户面板：https://assrt.net/usercp.php',
+    enabledKey: 'enabled',
+    tips: ['普通用户接口频率较低，建议按需开启。', '保存后立即生效，无需重启程序或容器。', '不使用时直接关闭即可。'],
+    fields: [{ key: 'token', label: 'Assrt API Token', dependsOnEnabled: true }],
+  },
+  {
+    key: 'subdl_settings',
+    title: 'SubDL',
+    link: 'https://subdl.com/api-doc',
+    caption: '默认关闭，启用后按现有逻辑参与字幕检索。',
+    enabledKey: 'enabled',
+    fields: [{ key: 'key', label: 'SubDL ApiKey', dependsOnEnabled: true }],
+  },
+  {
+    key: 'opensubtitles_settings',
+    title: 'OpenSubtitles',
+    caption: '同一块内配置启用状态、API key、用户名和密码。',
+    enabledKey: 'enabled',
+    fields: [
+      { key: 'api_key', label: 'API key', dependsOnEnabled: true },
+      { key: 'username', label: '用户名', dependsOnEnabled: true },
+      { key: 'password', label: '密码', type: 'password', dependsOnEnabled: true },
+    ],
+  },
+  {
+    key: 'tvsubtitles_settings',
+    title: 'TVsubtitles',
+    enabledKey: 'enabled',
+  },
+  {
+    key: 'moviesubtitles_settings',
+    title: 'Moviesubtitles',
+    caption: '当前仍建议按需启用。',
+    enabledKey: 'enabled',
+  },
+  {
+    key: 'subhd_settings',
+    title: 'SubHD',
+    enabledKey: 'enabled',
+  },
+  {
+    key: 'subtitlecat_settings',
+    title: 'SubtitleCat',
+    caption: '英文字幕下载回退默认保留；这里仅控制中文字幕远端翻译回退。',
+    inlineToggle: {
+      key: 'enable_translated_chinese_fallback',
+      title: '中文字幕远端翻译回退',
+      caption: '默认关闭，需要用户显式确认后再启用。',
+    },
+  },
+];
+
+const visibleSupplierCards = computed(() => supplierCards.filter((item) => form.value?.[item.key]));
+
 const handleSubSourceUpdate = (item, data) => {
   formModel.advanced_settings.suppliers_settings[item.name].root_url = data.url;
   formModel.advanced_settings.suppliers_settings[item.name].daily_download_limit = data.dailyLimit;
@@ -198,188 +156,153 @@ const handleSubSourceUpdate = (item, data) => {
 </script>
 
 <style scoped lang="scss">
-.sub-source-panel {
+/* 字幕源列表 */
+.provider-list,
+.supplier-list {
   display: grid;
-  gap: 18px;
+  gap: var(--csf-space-3);
+  width: 100%;
 }
 
-.sub-source-section {
-  border: 1px solid rgba(15, 23, 42, 0.05);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.72);
-  overflow: hidden;
-}
-
-.sub-source-section__header {
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.05);
-  background: rgba(248, 250, 253, 0.85);
-}
-
-.sub-source-section__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #122033;
-}
-
-.sub-source-section__subtitle {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: #6a7b91;
-}
-
-.sub-source-provider-list,
-.supplier-card-list {
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-}
-
-.sub-source-provider-row {
+.provider-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 16px;
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.9);
+  gap: var(--csf-space-4);
+  padding: var(--csf-space-3) var(--csf-space-4);
+  border: 1px solid var(--csf-border-faint);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-surface);
 }
 
-.sub-source-provider-row__meta {
+.provider-row__meta {
   min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: var(--csf-space-1);
 }
 
-.sub-source-provider-row__name {
+.provider-row__name {
   font-size: 14px;
   font-weight: 600;
-  color: #122033;
+  color: var(--csf-text);
 }
 
-.sub-source-provider-row__url,
-.sub-source-provider-row__limit {
+.provider-row__url,
+.provider-row__limit {
   font-size: 12px;
-  color: #6a7b91;
+  color: var(--csf-text-muted);
   word-break: break-all;
 }
 
+/* 供应商卡片 */
 .supplier-card {
   display: grid;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.92);
+  gap: var(--csf-space-3);
+  padding: var(--csf-space-4);
+  border: 1px solid var(--csf-border-faint);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-surface);
 }
 
-.supplier-card--compact {
-  gap: 0;
-}
-
-.supplier-card__top {
+.supplier-card__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--csf-space-4);
 }
 
 .supplier-card__heading {
   min-width: 0;
   display: grid;
-  gap: 6px;
+  gap: var(--csf-space-1);
 }
 
 .supplier-card__title-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--csf-space-2);
   align-items: center;
 }
 
 .supplier-card__title {
-  margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  color: #122033;
+  color: var(--csf-text);
 }
 
 .supplier-card__link {
   font-size: 12px;
-  color: #74859b;
+  color: var(--csf-text-subtle);
   word-break: break-all;
 }
 
 .supplier-card__caption {
-  margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.5;
-  color: #66768c;
+  color: var(--csf-text-muted);
 }
 
 .supplier-card__tips {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--csf-space-5);
   display: grid;
-  gap: 4px;
-  color: #66768c;
-  font-size: 13px;
+  gap: var(--csf-space-1);
+  color: var(--csf-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .supplier-card__fields {
   display: grid;
-  gap: 12px;
-}
-
-.supplier-card__fields--double {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--csf-space-3);
 }
 
-.supplier-card__fields--double :deep(.q-field):last-child {
+/* 三个字段时，最后一个独占整行 */
+.supplier-card__fields > :nth-child(odd):last-child {
   grid-column: 1 / -1;
 }
 
-.supplier-card__inline-toggle {
+.supplier-card__inline {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(244, 247, 251, 0.95);
+  gap: var(--csf-space-4);
+  padding: var(--csf-space-3) var(--csf-space-4);
+  border-radius: var(--csf-radius-xs);
+  background: var(--csf-surface-muted);
 }
 
 .supplier-card__inline-copy {
   display: grid;
-  gap: 4px;
+  gap: var(--csf-space-1);
+  min-width: 0;
 }
 
 .supplier-card__inline-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: #122033;
+  color: var(--csf-text);
 }
 
 .supplier-card__inline-caption {
   font-size: 12px;
-  color: #6a7b91;
+  color: var(--csf-text-muted);
 }
 
 @media (max-width: 768px) {
-  .sub-source-provider-row,
-  .supplier-card__top,
-  .supplier-card__inline-toggle {
+  .provider-row,
+  .supplier-card__head,
+  .supplier-card__inline {
     flex-direction: column;
     align-items: flex-start;
   }
 
-  .supplier-card__fields--double {
-    grid-template-columns: 1fr;
+  .supplier-card__fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .supplier-card__fields--double :deep(.q-field):last-child {
+  .supplier-card__fields > :nth-child(odd):last-child {
     grid-column: auto;
   }
 }

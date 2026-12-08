@@ -95,6 +95,10 @@ func MovieHasChineseSub(logger *logrus.Logger, videoFilePath string) (bool, []st
 			continue
 		} else {
 			// 文件
+			// 弹幕不是对白字幕，不参与「已有中文字幕」判定
+			if sub_helper.IsDanmakuSub(curFile.Name()) == true {
+				continue
+			}
 			if sub_parser_hub.IsSubExtWanted(curFile.Name()) == false {
 				continue
 			}
