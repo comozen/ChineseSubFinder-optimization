@@ -599,10 +599,6 @@ const (
 	VideoAndSubPreviewCacheFolder = "CSF-VideoAndSubPreviewCache" // 视频和字幕的预览缓存
 )
 
-const (
-	Plugin_Adblock = "adblock"
-)
-
 // 配置文件的位置信息，这个会根据系统版本做区分
 const (
 	configDirRootFPathWindows = "."                         // Windows 就是在当前的程序目录

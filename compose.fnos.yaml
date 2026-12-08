@@ -6,7 +6,6 @@ services:
       - ./config:/config
       - movies_bridge:/media/movies
       - series_bridge:/media/series
-      - ./browser:/root/.cache/rod/browser
 
 volumes:
   movies_bridge:

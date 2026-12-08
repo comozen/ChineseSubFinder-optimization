@@ -27,7 +27,6 @@ func (cb *ControllerBase) CheckEmbySettingsHandler(c *gin.Context) {
 		AddressUrl:            checkEmbyApi.AddressUrl,
 		APIKey:                checkEmbyApi.APIKey,
 		MaxRequestVideoNumber: 2000,
-		SkipWatched:           false,
 		MoviePathsMapping:     make(map[string]string, 0),
 		SeriesPathsMapping:    make(map[string]string, 0),
 	}

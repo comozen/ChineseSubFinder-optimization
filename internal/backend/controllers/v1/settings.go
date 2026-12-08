@@ -8,13 +8,10 @@ import (
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/local_http_proxy_server"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/video_scan_and_refresh_helper"
 	"github.com/gin-gonic/gin"
-	"github.com/sirupsen/logrus"
 )
 
 func (cb *ControllerBase) SettingsHandler(c *gin.Context) {
@@ -56,25 +53,16 @@ func (cb *ControllerBase) SettingsHandler(c *gin.Context) {
 				common.SetApiToken("")
 			}
 			// ----------------------------------------
-			err = syncDebugMode(cb.cronHelper.Logger)
-			if err != nil {
-				return
-			}
 			// ----------------------------------------
 			err = local_http_proxy_server.SetProxyInfo(settings.Get().AdvancedSettings.ProxySettings.GetInfos())
 			if err != nil {
 				return
 			}
-			err = cb.cronHelper.ReloadSettings()
+			err = cb.downloader.ReloadSettings(
+				sub_formatter.GetSubFormatter(cb.log, settings.Get().AdvancedSettings.SubNameFormatter))
 			if err != nil {
 				return
 			}
-			if cb.videoScanAndRefreshHelper != nil {
-				cb.videoScanAndRefreshHelper.Cancel()
-			}
-			cb.videoScanAndRefreshHelper = video_scan_and_refresh_helper.NewVideoScanAndRefreshHelper(
-				sub_formatter.GetSubFormatter(cb.cronHelper.Logger, settings.Get().AdvancedSettings.SubNameFormatter),
-				cb.cronHelper.FileDownloader, nil)
 			c.JSON(http.StatusOK, backend.ReplyCommon{Message: "Settings Save Success"})
 			if needRestart {
 				// 仅当路由层依赖的设置变更时才重启 HTTP server
@@ -84,20 +72,4 @@ func (cb *ControllerBase) SettingsHandler(c *gin.Context) {
 	default:
 		c.JSON(http.StatusNoContent, backend.ReplyCommon{Message: "Settings Request.Method Error"})
 	}
-}
-
-func syncDebugMode(logger *logrus.Logger) error {
-	if settings.Get().AdvancedSettings.DebugMode == true {
-		if err := log_helper.WriteDebugFile(); err != nil {
-			return err
-		}
-		logger.SetLevel(logrus.DebugLevel)
-		return nil
-	}
-
-	if err := log_helper.DeleteDebugFile(); err != nil {
-		return err
-	}
-	logger.SetLevel(logrus.InfoLevel)
-	return nil
 }

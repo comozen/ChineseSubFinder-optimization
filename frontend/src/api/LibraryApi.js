@@ -10,15 +10,9 @@ class LibraryApi extends BaseApi {
 
   getImdbId = (data) => this.http('/v1/preview/video_f_path_2_imdb_info', data, 'POST');
 
-  downloadSubtitle = (data) => this.http(`/v1/video/list/add`, data, 'POST');
-
   getMoviePoster = (data) => this.http(`/v1/video/list/movie_poster`, data, 'POST');
 
   getTvPoster = (data) => this.http(`/v1/video/list/series_poster`, data, 'POST');
-
-  getSkipInfo = (data) => this.http(`/v1/video/list/scan_skip_info`, data, 'POST');
-
-  setSkipInfo = (data) => this.http(`/v1/video/list/scan_skip_info`, data, 'PUT');
 
   getMovieDetail = (data) => this.http(`/v1/video/list/one_movie_subs`, data, 'POST');
 
@@ -34,6 +28,8 @@ class LibraryApi extends BaseApi {
     });
 
   fixSubtitleTimeline = (data) => this.http(`/v1/subtitles/fix_timeline`, data, 'POST');
+
+  deleteSubtitle = (data) => this.http(`/v1/subtitles/delete_one`, data, 'POST');
 
   getManualSubtitleResult = (data) => this.http(`/v1/subtitles/manual_upload_result`, data, 'POST');
 

@@ -28,7 +28,6 @@ ARG HTTPS_PROXY
 ARG NO_PROXY
 ARG GOPROXY=https://proxy.golang.org,direct
 ARG APP_VERSION=dev
-ARG LITE_MODE=true
 ARG TARGETOS
 ARG TARGETARCH
 ARG TARGETVARIANT
@@ -52,22 +51,17 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     export GOARCH="${TARGETARCH:-amd64}"; \
     if [ "${GOARCH}" = "arm" ] && [ -n "${TARGETVARIANT:-}" ]; then export GOARM="${TARGETVARIANT#v}"; fi; \
     CGO_ENABLED=1 go build \
-      -ldflags="-s -w -X main.AppVersion=${APP_VERSION} -X main.LiteMode=${LITE_MODE}" \
+      -ldflags="-s -w -X main.AppVersion=${APP_VERSION}" \
       -o /out/chinesesubfinder \
       ./cmd/chinesesubfinder
 
 FROM ${RUNTIME_IMAGE}
-ARG INSTALL_BROWSER=true
 ENV TZ=Asia/Shanghai \
     PERMS=true \
     PUID=1026 \
     PGID=100 \
-    CSF_DDDDOCR_PYTHON=/opt/csf-ocr/bin/python3 \
-    CSF_LLM_SUBTITLE_FALLBACK_PYTHON=/opt/csf-ocr/bin/python3 \
-    CSF_LLM_SUBTITLE_FALLBACK_SUBFLOW_ROOT=/opt/subflow \
     UMASK=022 \
     PS1="\u@\h:\w \$ "
-COPY third_party/subflow /opt/subflow
 RUN --mount=type=cache,target=/root/.cache/pip apt-get update \
     && apt-get install -y --no-install-recommends \
         bash \
@@ -79,30 +73,8 @@ RUN --mount=type=cache,target=/root/.cache/pip apt-get update \
         python3-venv \
         tini \
         tzdata \
-    && if [ "${INSTALL_BROWSER}" = "true" ]; then apt-get install -y --no-install-recommends \
-        chromium \
-        fonts-liberation \
-        libasound2 \
-        libatk-bridge2.0-0 \
-        libatk1.0-0 \
-        libcups2 \
-        libdbus-1-3 \
-        libdrm2 \
-        libgbm1 \
-        libgtk-3-0 \
-        libnspr4 \
-        libnss3 \
-        libu2f-udev \
-        libvulkan1 \
-        libx11-xcb1 \
-        libxcomposite1 \
-        libxdamage1 \
-        libxfixes3 \
-        libxkbcommon0 \
-        libxrandr2 \
-        xdg-utils; fi \
     && python3 -m venv /opt/csf-ocr \
-    && /opt/csf-ocr/bin/pip install ddddocr ffsubsync==0.5.0 -r /opt/subflow/requirements-translate.txt \
+    && /opt/csf-ocr/bin/pip install ffsubsync==0.5.0 \
     && ln -snf /usr/share/zoneinfo/${TZ} /etc/localtime \
     && echo "${TZ}" > /etc/timezone \
     && rm -rf /var/lib/apt/lists/*

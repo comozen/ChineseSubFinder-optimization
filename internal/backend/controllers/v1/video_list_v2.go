@@ -6,15 +6,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
-
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/search"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/path_helper"
 	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
-	vsh "github.com/ChineseSubFinder/ChineseSubFinder/pkg/video_scan_and_refresh_helper"
 	"github.com/gin-gonic/gin"
 )
 
@@ -58,14 +55,14 @@ func (cb *ControllerBase) RefreshMainList(c *gin.Context) {
 
 		var err2 error
 		cb.videoScanAndRefreshHelperErrMessage = ""
-		var mainList *vsh.NormalScanVideoResult
+		var mainList *backend2.NormalScanVideoResult
 		mainList, err2 = cb.videoListHelper.RefreshMainList()
 		if err2 != nil {
 			cb.log.Errorln("RefreshMainList", err2)
 			cb.videoScanAndRefreshHelperErrMessage = err2.Error()
 			return
 		}
-		err2 = cb.cronHelper.Downloader.SetMovieAndSeasonInfoV2(mainList)
+		err2 = cb.downloader.SetMovieAndSeasonInfoV2(mainList)
 		if err2 != nil {
 			cb.log.Errorln("SetMovieAndSeasonInfoV2", err2)
 			cb.videoScanAndRefreshHelperErrMessage = err2.Error()
@@ -86,7 +83,7 @@ func (cb *ControllerBase) VideoMainList(c *gin.Context) {
 		// 统一的异常处理
 		cb.ErrorProcess(c, "MoviePoster", err)
 	}()
-	outMovieInfos, outSeasonInfo, err := cb.cronHelper.Downloader.GetMovieInfoAndSeasonInfoV2()
+	outMovieInfos, outSeasonInfo, err := cb.downloader.GetMovieInfoAndSeasonInfoV2()
 	if err != nil {
 		cb.log.Errorln("GetMovieInfoAndSeasonInfoV2", err)
 		return
@@ -256,64 +253,4 @@ func findSharePrefixPath(pathURLMap map[string]string, mediaRootPath string) (st
 	}
 
 	return "", false
-}
-
-// ScanSkipInfo 设置或者获取跳过扫描信息的状态
-func (cb *ControllerBase) ScanSkipInfo(c *gin.Context) {
-	var err error
-	defer func() {
-		// 统一的异常处理
-		cb.ErrorProcess(c, "ScanSkipInfo", err)
-	}()
-
-	switch c.Request.Method {
-	case "POST":
-		{
-			// 查询
-			videoSkipInfos := backend2.ReqVideoSkipInfos{}
-			err = c.ShouldBindJSON(&videoSkipInfos)
-			if err != nil {
-				return
-			}
-
-			isSkips := make([]bool, 0)
-			for _, videoSkipInfo := range videoSkipInfos.VideoSkipInfos {
-				isSkip := cb.cronHelper.Downloader.ScanLogic.Get(videoSkipInfo.VideoType, videoSkipInfo.PhysicalVideoFileFullPath)
-				isSkips = append(isSkips, isSkip)
-			}
-			c.JSON(http.StatusOK, backend2.ReplyVideoSkipInfo{
-				IsSkips: isSkips,
-			})
-			return
-		}
-	case "PUT":
-		{
-			// 设置
-			videoSkipInfos := backend2.ReqVideoSkipInfos{}
-			err = c.ShouldBindJSON(&videoSkipInfos)
-			if err != nil {
-				return
-			}
-
-			for _, videoSkipInfo := range videoSkipInfos.VideoSkipInfos {
-
-				var skipInfo *models.SkipScanInfo
-				if videoSkipInfo.VideoType == 0 {
-					// 电影
-					skipInfo = models.NewSkipScanInfoByMovie(videoSkipInfo.PhysicalVideoFileFullPath, videoSkipInfo.IsSkip)
-				} else {
-					// 电视剧
-					skipInfo = models.NewSkipScanInfoBySeriesEx(videoSkipInfo.PhysicalVideoFileFullPath, videoSkipInfo.IsSkip)
-				}
-
-				cb.cronHelper.Downloader.ScanLogic.Set(skipInfo)
-			}
-
-			c.JSON(http.StatusOK, backend2.ReplyCommon{
-				Message: "ok"})
-			return
-		}
-	default:
-		c.JSON(http.StatusNoContent, backend2.ReplyCommon{Message: "ScanSkipInfo Request.Method Error"})
-	}
 }

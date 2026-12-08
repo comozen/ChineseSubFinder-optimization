@@ -22,7 +22,6 @@ func UpdateInfo(version string, settings *settings.Settings) *models.Info {
 			Id:           pkg.RandStringBytesMaskImprSrcSB(64),
 			MediaServer:  mediaServerName,
 			Version:      version,
-			EnableShare:  settings.ExperimentalFunction.ShareSubSettings.ShareSubEnabled,
 			EnableApiKey: settings.ExperimentalFunction.ApiKeySettings.Enabled,
 		}
 		GetDb().Save(saveInfo)
@@ -32,7 +31,6 @@ func UpdateInfo(version string, settings *settings.Settings) *models.Info {
 		// 存在则更新
 		infos[0].Version = version
 		infos[0].MediaServer = mediaServerName
-		infos[0].EnableShare = settings.ExperimentalFunction.ShareSubSettings.ShareSubEnabled
 		infos[0].EnableApiKey = settings.ExperimentalFunction.ApiKeySettings.Enabled
 		GetDb().Save(&infos[0])
 		return &infos[0]

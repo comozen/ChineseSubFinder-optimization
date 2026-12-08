@@ -5,37 +5,13 @@ ARG S6_OVERLAY_VERSION=3.2.3.0
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
        ca-certificates \
-       dbus-x11 \
        dumb-init \
        ffmpeg \
-       fonts-liberation \
-       fonts-noto-cjk \
-       fonts-noto-color-emoji \
-       gtk2-engines-pixbuf \
-       imagemagick \
-       libasound2 \
-       tesseract-ocr \
-       tesseract-ocr-chi-sim \
-       tesseract-ocr-eng \
-       libgbm1 \
        libgcc-9-dev \
-       libgtk-3-0 \
-       libnss3 \
        libstdc++6 \
-       libxss1 \
-       libxtst6 \
        tzdata \
        wget \
-       x11-apps \
-       xfonts-100dpi \
-       xfonts-75dpi \
-       xfonts-base \
-       xfonts-cyrillic \
-       xfonts-scalable \
-       xorg \
        xz-utils \
-       xvfb \
-       yasm \
     && case "${TARGETARCH}" in \
          amd64) s6_arch=x86_64 ;; \
          arm64) s6_arch=aarch64 ;; \

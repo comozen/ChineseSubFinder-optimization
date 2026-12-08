@@ -31,8 +31,8 @@ func NewEmbyApi(log *logrus.Logger) *EmbyApi {
 }
 
 // RefreshRecentlyVideoInfo 字幕下载完毕一次，就可以触发一次这个。并发 6 线程去刷新
-func (em *EmbyApi) RefreshRecentlyVideoInfo(embySettings *settings.EmbySettings, SkipWatched bool, maxRequestVideoNumber int) error {
-	items, err := em.GetRecentlyItems(embySettings, SkipWatched, maxRequestVideoNumber)
+func (em *EmbyApi) RefreshRecentlyVideoInfo(embySettings *settings.EmbySettings, maxRequestVideoNumber int) error {
+	items, err := em.GetRecentlyItems(embySettings, maxRequestVideoNumber)
 	if err != nil {
 		return err
 	}
@@ -119,84 +119,30 @@ func (em *EmbyApi) GetRecentItemsByUserID(embySettings *settings.EmbySettings, u
 	return tmpRecItems, nil
 }
 
-// GetRecentlyItems 获取近期的视频(根据 SkipWatched 的情况，如果不跳过，那么就是获取所有用户的列表，如果是跳过，那么就会单独读取每个用户的再交叉判断)
+// GetRecentlyItems 获取近期的视频
 // 在 API 调试界面 -- ItemsService
-func (em *EmbyApi) GetRecentlyItems(embySettings *settings.EmbySettings, SkipWatched bool, maxRequestVideoNumber int) (emby.EmbyRecentlyItems, error) {
+func (em *EmbyApi) GetRecentlyItems(embySettings *settings.EmbySettings, maxRequestVideoNumber int) (emby.EmbyRecentlyItems, error) {
 
 	var recItems emby.EmbyRecentlyItems
 	recItems.Items = make([]emby.EmbyRecentlyItem, 0)
-	var recItemMap = make(map[string]emby.EmbyRecentlyItem)
-	var recItemExsitMap = make(map[string]emby.EmbyRecentlyItem)
-	var err error
-	if SkipWatched == false {
-		em.log.Debugln("Emby Setting SkipWatched = false")
 
-		// 默认是不指定某一个User的视频列表
-		_, err = em.createClient().R().
-			SetQueryParams(map[string]string{
-				"api_key":          embySettings.APIKey,
-				"IsUnaired":        "false",
-				"Limit":            fmt.Sprintf("%d", maxRequestVideoNumber),
-				"Recursive":        "true",
-				"SortOrder":        "Descending",
-				"IncludeItemTypes": "Episode,Movie",
-				"Filters":          "IsNotFolder",
-				"SortBy":           "DateCreated",
-			}).
-			SetResult(&recItems).
-			Get(embySettings.AddressUrl + "/emby/Items")
+	// 默认是不指定某一个User的视频列表
+	_, err := em.createClient().R().
+		SetQueryParams(map[string]string{
+			"api_key":          embySettings.APIKey,
+			"IsUnaired":        "false",
+			"Limit":            fmt.Sprintf("%d", maxRequestVideoNumber),
+			"Recursive":        "true",
+			"SortOrder":        "Descending",
+			"IncludeItemTypes": "Episode,Movie",
+			"Filters":          "IsNotFolder",
+			"SortBy":           "DateCreated",
+		}).
+		SetResult(&recItems).
+		Get(embySettings.AddressUrl + "/emby/Items")
 
-		if err != nil {
-			return emby.EmbyRecentlyItems{}, err
-		}
-	} else {
-		em.log.Debugln("Emby Setting SkipWatched = true")
-
-		var userIds emby.EmbyUsers
-		userIds, err = em.GetUserIdList(embySettings)
-		if err != nil {
-			return emby.EmbyRecentlyItems{}, err
-		}
-
-		for _, item := range userIds.Items {
-
-			tmpRecItems, err := em.GetRecentItemsByUserID(embySettings, item.Id, maxRequestVideoNumber)
-			if err != nil {
-				return emby.EmbyRecentlyItems{}, err
-			}
-			// 相同的视频项目，需要判断是否已经看过了，看过的需要排除
-			// 项目是否相同可以通过 Id 判断
-			for _, recentlyItem := range tmpRecItems.Items {
-				// 这个视频是否已经插入过了，可能会进行删除
-				_, bFound := recItemMap[recentlyItem.Id]
-				if bFound == false {
-					// map 中不存在
-					// 如果没有播放过，则插入
-					if recentlyItem.UserData.Played == false {
-						recItemMap[recentlyItem.Id] = recentlyItem
-					}
-				} else {
-					// map 中存在
-					// 既然存在，则可以理解为其他人是没有看过的，但是，如果当前的用户看过了，那么就要删除这一条
-					if recentlyItem.UserData.Played == true {
-						// 先记录下来，然后再删除这一条
-						recItemExsitMap[recentlyItem.Id] = recentlyItem
-					}
-				}
-				recItemMap[recentlyItem.Id] = recentlyItem
-			}
-		}
-
-		for id := range recItemExsitMap {
-			em.log.Debugln("Skip Watched Video:", recItemMap[id].Type, recItemMap[id].Name)
-			delete(recItemMap, id)
-		}
-
-		for _, item := range recItemMap {
-			recItems.Items = append(recItems.Items, item)
-		}
-
-		recItems.TotalRecordCount = len(recItemMap)
+	if err != nil {
+		return emby.EmbyRecentlyItems{}, err
 	}
 
 	return recItems, nil

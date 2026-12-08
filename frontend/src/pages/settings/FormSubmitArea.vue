@@ -1,8 +1,8 @@
 <template>
   <div class="submit-bar">
     <div class="submit-bar__group">
-      <q-btn :disable="isJobRunning" label="保存" color="primary" type="submit" :loading="submitting" icon="save" />
-      <q-btn :disable="isJobRunning" label="重置" outline color="primary" @click="resetForm" icon="restart_alt" />
+      <q-btn label="保存" color="primary" type="submit" :loading="submitting" icon="save" />
+      <q-btn label="重置" outline color="primary" @click="resetForm" icon="restart_alt" />
     </div>
 
     <div class="submit-bar__group submit-bar__group--right">
@@ -14,7 +14,6 @@
 <script setup>
 import { resetForm, submitting } from 'pages/settings/use-settings';
 import ExportSettingBtnDialog from 'pages/settings/BtnDialogExportSetting';
-import { isJobRunning } from 'src/store/systemState';
 </script>
 
 <style scoped lang="scss">

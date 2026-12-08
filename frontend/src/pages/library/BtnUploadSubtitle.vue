@@ -1,19 +1,21 @@
 <template>
-  <div v-if="isInQueue" class="row items-center q-gutter-xs">
-    <q-spinner-hourglass color="primary" size="22px" />
-    <div v-if="!dense" style="font-size: 90%">字幕处理中</div>
-  </div>
   <q-btn
-    v-else
+    :class="dense ? '' : 'csf-btn-soft'"
     color="primary"
     flat
     dense
     icon="upload"
     v-bind="$attrs"
+    :loading="isInQueue"
     :label="dense ? '' : '上传本地字幕'"
+    :title="isInQueue ? '字幕处理中' : '上传本地字幕'"
     @click="handleUploadClick"
-    title="上传本地字幕"
-  />
+  >
+    <template v-slot:loading>
+      <q-spinner-hourglass :class="dense ? '' : 'on-left'" />
+      <template v-if="!dense">字幕处理中</template>
+    </template>
+  </q-btn>
 
   <q-input v-show="false" type="file" ref="qFile" v-model="uploadFile" accept=".srt,.ass,.ssa,.sbv,.webvtt" />
 </template>

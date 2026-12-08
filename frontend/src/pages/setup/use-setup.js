@@ -15,7 +15,6 @@ export const setupState = reactive({
       url: '',
       apiKey: '',
       limitCount: 3000,
-      skipWatched: true,
       autoOrManual: true,
       movieFolderMap: {},
       seriesFolderMap: {},

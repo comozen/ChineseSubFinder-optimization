@@ -2,13 +2,14 @@ package v1
 
 import (
 	"fmt"
+	"net/http"
+	"strconv"
+
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/mix_media_info"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	"github.com/Tnze/go.num/v2/zh"
 	"github.com/jinzhu/now"
 	PTN "github.com/middelink/go-parse-torrent-name"
-	"net/http"
-	"strconv"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/decode"
 
@@ -46,7 +47,7 @@ func (cb *ControllerBase) PreviewAdd(c *gin.Context) {
 		}
 	}
 
-	cb.cronHelper.Downloader.PreviewQueue.Add(&job)
+	cb.downloader.PreviewQueue.Add(&job)
 	c.JSON(http.StatusOK, backend2.ReplyCommon{Message: "ok"})
 	return
 }
@@ -60,7 +61,7 @@ func (cb *ControllerBase) PreviewList(c *gin.Context) {
 		cb.ErrorProcess(c, "PreviewList", err)
 	}()
 
-	listJob := cb.cronHelper.Downloader.PreviewQueue.ListJob()
+	listJob := cb.downloader.PreviewQueue.ListJob()
 	c.JSON(http.StatusOK, preview_queue.Reply{
 		Jobs: listJob,
 	})
@@ -80,7 +81,7 @@ func (cb *ControllerBase) PreviewIsJobInQueue(c *gin.Context) {
 		return
 	}
 
-	found := cb.cronHelper.Downloader.PreviewQueue.IsJobInQueue(&preview_queue.Job{
+	found := cb.downloader.PreviewQueue.IsJobInQueue(&preview_queue.Job{
 		VideoFPath: job.VideoFPath,
 	})
 
@@ -102,7 +103,7 @@ func (cb *ControllerBase) PreviewJobResult(c *gin.Context) {
 		return
 	}
 
-	result := cb.cronHelper.Downloader.PreviewQueue.JobResult(&preview_queue.Job{
+	result := cb.downloader.PreviewQueue.JobResult(&preview_queue.Job{
 		VideoFPath: job.VideoFPath,
 	})
 
@@ -124,7 +125,7 @@ func (cb *ControllerBase) PreviewGetExportInfo(c *gin.Context) {
 		return
 	}
 
-	m3u8, subPaths, err := cb.cronHelper.Downloader.PreviewQueue.GetVideoHLSAndSubByTimeRangeExportPathInfo(job.VideoFPath, job.SubFPaths, job.StartTime, job.EndTime)
+	m3u8, subPaths, err := cb.downloader.PreviewQueue.GetVideoHLSAndSubByTimeRangeExportPathInfo(job.VideoFPath, job.SubFPaths, job.StartTime, job.EndTime)
 	if err != nil {
 		return
 	}
@@ -143,7 +144,7 @@ func (cb *ControllerBase) PreviewCleanUp(c *gin.Context) {
 		cb.ErrorProcess(c, "PreviewCleanUp", err)
 	}()
 
-	if len(cb.cronHelper.Downloader.PreviewQueue.ListJob()) > 0 {
+	if len(cb.downloader.PreviewQueue.ListJob()) > 0 {
 		c.JSON(http.StatusOK, backend2.ReplyCommon{Message: "false"})
 		return
 	}
@@ -174,16 +175,21 @@ func (cb *ControllerBase) PreviewSearchOtherWeb(c *gin.Context) {
 		return
 	}
 
-	mixMediaInfo, err := mix_media_info.GetMixMediaInfo(cb.cronHelper.FileDownloader.MediaInfoDealers,
+	mixMediaInfo, err := mix_media_info.GetMixMediaInfo(cb.fileDownloader.MediaInfoDealers,
 		searchOtherWeb.VideoFPath, searchOtherWeb.IsMovie)
 	if err != nil {
 		return
 	}
-	// 搜索网站的地址
+
+	// 搜索网站的地址模板，关键词用 %s 占位，由用户在设置中自行填写
 	searchOtherWebReply := SearchOtherWebReply{}
 	searchOtherWebReply.SearchUrls = make([]string, 0)
-	searchOtherWebReply.SearchUrls = append(searchOtherWebReply.SearchUrls, settings.Get().AdvancedSettings.SuppliersSettings.Zimuku.GetSearchUrl())
-	searchOtherWebReply.SearchUrls = append(searchOtherWebReply.SearchUrls, settings.Get().AdvancedSettings.SuppliersSettings.SubHD.GetSearchUrl())
+	for _, site := range settings.Get().AdvancedSettings.SubtitleSearchSites {
+		if site == "" {
+			continue
+		}
+		searchOtherWebReply.SearchUrls = append(searchOtherWebReply.SearchUrls, site)
+	}
 
 	year, err := now.Parse(mixMediaInfo.Year)
 	if err != nil {
@@ -245,7 +251,7 @@ func (cb *ControllerBase) PreviewVideoFPath2IMDBInfo(c *gin.Context) {
 		cb.ErrorProcess(c, "PreviewVideoFPath2IMDBInfo", err)
 	}()
 
-	searchOtherWeb := SearchOtherWebReq{}
+	searchOtherWeb := VideoFPath2IMDBInfoReq{}
 	err = c.ShouldBindJSON(&searchOtherWeb)
 	if err != nil {
 		return
@@ -256,7 +262,7 @@ func (cb *ControllerBase) PreviewVideoFPath2IMDBInfo(c *gin.Context) {
 		return
 	}
 
-	mixMediaInfo, err := mix_media_info.GetMixMediaInfo(cb.cronHelper.FileDownloader.MediaInfoDealers,
+	mixMediaInfo, err := mix_media_info.GetMixMediaInfo(cb.fileDownloader.MediaInfoDealers,
 		searchOtherWeb.VideoFPath, searchOtherWeb.IsMovie)
 	if err != nil {
 		return
@@ -273,4 +279,9 @@ type SearchOtherWebReq struct {
 type SearchOtherWebReply struct {
 	KeyWords   []string `json:"key_words"`
 	SearchUrls []string `json:"search_url"`
+}
+
+type VideoFPath2IMDBInfoReq struct {
+	VideoFPath string `json:"video_f_path"`
+	IsMovie    bool   `json:"is_movie"`
 }

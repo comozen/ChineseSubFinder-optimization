@@ -44,94 +44,10 @@ func NewEmbyHelper(dealers *media_info_dealers.Dealers) *EmbyHelper {
 	return &em
 }
 
-// GetRecentlyAddVideoListWithNoChineseSubtitle 获取最近新添加的视频，且没有中文字幕的
-func (em *EmbyHelper) GetRecentlyAddVideoListWithNoChineseSubtitle(embySettings *settings.EmbySettings, needForcedScanAndDownSub ...bool) ([]emby2.EmbyMixInfo, map[string][]emby2.EmbyMixInfo, error) {
-
-	skip := embySettings.SkipWatched
-	maxRequestVideoNumber := embySettings.MaxRequestVideoNumber
-	if len(needForcedScanAndDownSub) > 0 && needForcedScanAndDownSub[0] == true {
-		// 强制扫描，无需过滤
-		skip = false
-		maxRequestVideoNumber = common.EmbyApiGetItemsLimitMax
-	}
-
-	filterMovieList, filterSeriesList, err := em.GetRecentlyAddVideoList(embySettings, skip, maxRequestVideoNumber)
-	if err != nil {
-		return nil, nil, err
-	}
-	var noSubMovieList, noSubSeriesList []emby2.EmbyMixInfo
-	var seriesMap = make(map[string][]emby2.EmbyMixInfo)
-
-	if len(needForcedScanAndDownSub) > 0 && needForcedScanAndDownSub[0] == true {
-		// 强制扫描，无需过滤
-		// 输出调试信息
-		em.log.Debugln("-----------------")
-		em.log.Debugln("GetRecentlyAddVideoList movie", len(filterMovieList))
-		for index, info := range filterMovieList {
-			em.log.Debugln(index, info.VideoFileName)
-		}
-		em.log.Debugln("-----------------")
-		em.log.Debugln("GetRecentlyAddVideoList series", len(filterSeriesList))
-		for index, info := range filterSeriesList {
-			em.log.Debugln(index, info.VideoFileName)
-		}
-		em.log.Debugln("-----------------")
-
-		// 需要将连续剧零散的每一集，进行合并到一个连续剧下面，也就是这个连续剧有那些需要更新的
-		for _, info := range filterSeriesList {
-			_, ok := seriesMap[info.VideoFolderName]
-			if ok == false {
-				// 不存在则新建初始化
-				seriesMap[info.VideoFolderName] = make([]emby2.EmbyMixInfo, 0)
-			}
-			seriesMap[info.VideoFolderName] = append(seriesMap[info.VideoFolderName], info)
-		}
-
-		return filterMovieList, seriesMap, nil
-
-	} else {
-		// 将没有字幕的找出来
-		noSubMovieList, err = em.filterNoChineseSubVideoList(filterMovieList)
-		if err != nil {
-			return nil, nil, err
-		}
-		em.log.Debugln("-----------------")
-		noSubSeriesList, err = em.filterNoChineseSubVideoList(filterSeriesList)
-		if err != nil {
-			return nil, nil, err
-		}
-		// 输出调试信息
-		em.log.Debugln("-----------------")
-		em.log.Debugln("filterNoChineseSubVideoList found no chinese movie", len(noSubMovieList))
-		for index, info := range noSubMovieList {
-			em.log.Debugln(index, info.VideoFileName)
-		}
-		em.log.Debugln("-----------------")
-		em.log.Debugln("filterNoChineseSubVideoList found no chinese series", len(noSubSeriesList))
-		for index, info := range noSubSeriesList {
-			em.log.Debugln(index, info.VideoFileName)
-		}
-		em.log.Debugln("-----------------")
-
-		// 需要将连续剧零散的每一集，进行合并到一个连续剧下面，也就是这个连续剧有那些需要更新的
-		for _, info := range noSubSeriesList {
-			_, ok := seriesMap[info.VideoFolderName]
-			if ok == false {
-				// 不存在则新建初始化
-				seriesMap[info.VideoFolderName] = make([]emby2.EmbyMixInfo, 0)
-			}
-			seriesMap[info.VideoFolderName] = append(seriesMap[info.VideoFolderName], info)
-		}
-
-		return noSubMovieList, seriesMap, nil
-	}
-
-}
-
 // GetRecentlyAddVideoList 获取最近新添加的视频
-func (em *EmbyHelper) GetRecentlyAddVideoList(embySettings *settings.EmbySettings, SkipWatched bool, maxRequestVideoNumber int) ([]emby2.EmbyMixInfo, []emby2.EmbyMixInfo, error) {
+func (em *EmbyHelper) GetRecentlyAddVideoList(embySettings *settings.EmbySettings, maxRequestVideoNumber int) ([]emby2.EmbyMixInfo, []emby2.EmbyMixInfo, error) {
 	// 获取最近的影片列表
-	items, err := em.EmbyApi.GetRecentlyItems(embySettings, SkipWatched, maxRequestVideoNumber)
+	items, err := em.EmbyApi.GetRecentlyItems(embySettings, maxRequestVideoNumber)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -333,12 +249,41 @@ func (em *EmbyHelper) GetPlayedItemsSubtitle(embySettings *settings.EmbySettings
 	return moviePhyFPathMap, seriesPhyFPathMap, nil
 }
 
+// RefreshOneVideoSubListByPhysicalPath 按物理路径反查 Emby 内部的视频 ID，然后只刷新这一个视频的字幕列表
+// 返回是否命中，未命中（不在最近新增的列表里）时不会调用 Emby
+func (em *EmbyHelper) RefreshOneVideoSubListByPhysicalPath(embySettings *settings.EmbySettings, videoFPath string) (bool, error) {
+	if em == nil || em.EmbyApi == nil || embySettings == nil || embySettings.Enable == false {
+		return false, nil
+	}
+
+	movieList, seriesList, err := em.GetRecentlyAddVideoList(embySettings, embySettings.MaxRequestVideoNumber)
+	if err != nil {
+		return false, err
+	}
+
+	wantFPath := filepath.Clean(videoFPath)
+	for _, info := range append(movieList, seriesList...) {
+		if info.PhysicalVideoFileFullPath == "" {
+			continue
+		}
+		if filepath.Clean(info.PhysicalVideoFileFullPath) != wantFPath {
+			continue
+		}
+		if err := em.EmbyApi.UpdateVideoSubList(embySettings, info.VideoInfo.Id); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
+
+	return false, nil
+}
+
 // RefreshEmbySubList 字幕下载完毕一次，就可以触发一次这个。并发 6 线程去刷新
-func (em *EmbyHelper) RefreshEmbySubList(embySettings *settings.EmbySettings, SkipWatched bool, maxRequestVideoNumber int) (bool, error) {
+func (em *EmbyHelper) RefreshEmbySubList(embySettings *settings.EmbySettings, maxRequestVideoNumber int) (bool, error) {
 	if em.EmbyApi == nil {
 		return false, nil
 	}
-	err := em.EmbyApi.RefreshRecentlyVideoInfo(embySettings, SkipWatched, maxRequestVideoNumber)
+	err := em.EmbyApi.RefreshRecentlyVideoInfo(embySettings, maxRequestVideoNumber)
 	if err != nil {
 		return false, err
 	}
@@ -815,78 +760,6 @@ func (em *EmbyHelper) getMoreVideoInfoList(embySettings *settings.EmbySettings, 
 	return filterVideoEmbyInfo, nil
 }
 
-// filterNoChineseSubVideoList 将没有中文字幕的视频找出来
-func (em *EmbyHelper) filterNoChineseSubVideoList(videoList []emby2.EmbyMixInfo) ([]emby2.EmbyMixInfo, error) {
-	currentTime := time.Now()
-
-	var noSubVideoList = make([]emby2.EmbyMixInfo, 0)
-	// TODO 这里有一种情况需要考虑的，如果内置有中文的字幕，那么是否需要跳过，目前暂定的一定要有外置的字幕
-	for _, info := range videoList {
-
-		needDlSub3Month := false
-		// 3个月内，或者没有字幕都要进行下载
-		if info.VideoInfo.PremiereDate.AddDate(0, 0, settings.Get().AdvancedSettings.TaskQueue.ExpirationTime).After(currentTime) == true {
-			// 需要下载的
-			needDlSub3Month = true
-		}
-		// 这个影片只要有一个符合字幕要求的，就可以跳过
-		// 外置中文字幕
-		haveExternalChineseSub := false
-		for _, stream := range info.VideoInfo.MediaStreams {
-			// 首先找到外置的字幕文件
-			if stream.IsExternal == true && stream.IsTextSubtitleStream == true && stream.SupportsExternalStream == true {
-				// 然后字幕的格式以及语言命名要符合本程序的定义，有字幕
-				if sub_parser_hub.IsEmbySubCodecWanted(stream.Codec) == true &&
-					sub_parser_hub.IsEmbySubChineseLangStringWanted(stream.Language) == true {
-
-					haveExternalChineseSub = true
-					break
-				} else {
-					continue
-				}
-			}
-		}
-		// 内置中文字幕
-		haveInsideChineseSub := false
-		for _, stream := range info.VideoInfo.MediaStreams {
-			if stream.IsExternal == false &&
-				sub_parser_hub.IsEmbySubChineseLangStringWanted(stream.Language) {
-
-				haveInsideChineseSub = true
-				break
-			}
-		}
-		// 比如，创建的时间在3个月内，然后没有额外下载的中文字幕，都符合要求
-		if haveExternalChineseSub == false {
-			// 没有外置字幕
-			// 如果创建了7天，且有内置的中文字幕，那么也不进行下载了
-			if info.VideoInfo.DateCreated.AddDate(0, 0, settings.Get().AdvancedSettings.TaskQueue.DownloadSubDuringXDays).After(currentTime) == false && haveInsideChineseSub == true {
-				em.log.Debugln("Create Over 7 Days, And It Has Inside ChineseSub, Than Skip", info.VideoFileName)
-				continue
-			}
-			//// 如果创建了三个月，还是没有字幕，那么也不进行下载了
-			//if info.VideoInfo.DateCreated.Add(dayRange3Months).After(currentTime) == false {
-			//	continue
-			//}
-			// 没有中文字幕就加入下载列表
-			noSubVideoList = append(noSubVideoList, info)
-		} else {
-			// 有外置字幕
-			// 如果视频发布时间超过两年了，有字幕就直接跳过了，一般字幕稳定了
-			if currentTime.Year()-2 > info.VideoInfo.PremiereDate.Year() {
-				em.log.Debugln("Create Over 2 Years, And It Has External ChineseSub, Than Skip", info.VideoFileName)
-				continue
-			}
-			// 有中文字幕，且如果在三个月内，则需要继续下载字幕`
-			if needDlSub3Month == true {
-				noSubVideoList = append(noSubVideoList, info)
-			}
-		}
-	}
-
-	return noSubVideoList, nil
-}
-
 // GetInternalEngSubAndExChineseEnglishSub 获取对应 videoId 的内置英文字幕，外置中文字幕（只要是带有中文的都算，简体、繁体、简英、繁英，需要后续额外的判断）字幕
 func (em *EmbyHelper) GetInternalEngSubAndExChineseEnglishSub(embySettings *settings.EmbySettings, videoId string) (bool, []emby2.SubInfo, []emby2.SubInfo, error) {
 
@@ -1012,7 +885,7 @@ func (em *EmbyHelper) GetInternalEngSubAndExChineseEnglishSub(embySettings *sett
 func (em *EmbyHelper) CheckPath(embySettings *settings.EmbySettings, pathType string, maxRequestVideoNumber int) ([]string, error) {
 
 	// 获取最近的影片列表
-	items, err := em.EmbyApi.GetRecentlyItems(embySettings, false, maxRequestVideoNumber)
+	items, err := em.EmbyApi.GetRecentlyItems(embySettings, maxRequestVideoNumber)
 	if err != nil {
 		return nil, err
 	}

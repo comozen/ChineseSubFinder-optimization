@@ -45,139 +45,86 @@
       </div>
     </div>
 
-    <!-- 远程 Chrome -->
-    <div class="csf-field-row csf-field-row--toggle">
+    <!-- 扩展名 -->
+    <div class="csf-field-row">
       <div class="csf-field-row__label">
-        <div class="csf-field-row__title">远程 Chrome</div>
-        <div class="csf-field-row__hint">
-          只在你明确需要把浏览器抓取放到另一台机器执行时才启用。默认字幕链路不依赖这组配置。
-        </div>
+        <div class="csf-field-row__title">自定义视频扩展名</div>
+        <div class="csf-field-row__hint">原生支持 mp4、mkv、rmvb、iso。</div>
       </div>
-      <div class="csf-field-row__control csf-field-row__control--inline">
-        <q-toggle v-model="form.remote_chrome_settings.enable" />
-      </div>
-    </div>
-
-    <template v-if="form.remote_chrome_settings.enable">
-      <div class="csf-field-row">
-        <div class="csf-field-row__label">
-          <div class="csf-field-row__title">远程 Chrome DevTools 地址</div>
-        </div>
-        <div class="csf-field-row__control">
-          <q-input
-            v-model="form.remote_chrome_settings.remote_docker_url"
-            placeholder="ws://192.168.xx.xx:9222"
-            standout
-            dense
-            :rules="[(val) => (form.remote_chrome_settings.enable && !!val) || '不能为空']"
-          />
-        </div>
-      </div>
-
-      <div class="csf-field-row">
-        <div class="csf-field-row__label">
-          <div class="csf-field-row__title">远程用户数据目录</div>
-        </div>
-        <div class="csf-field-row__control">
-          <q-input
-            v-model="form.remote_chrome_settings.remote_user_data_dir"
-            placeholder="/mnt/share/tmp"
-            standout
-            dense
-          />
-        </div>
-      </div>
-    </template>
-
-    <!-- 本地 Chrome -->
-    <div class="csf-field-row csf-field-row--toggle">
-      <div class="csf-field-row__label">
-        <div class="csf-field-row__title">{{ localChromeLabel }}</div>
-        <div class="csf-field-row__hint">{{ localChromeCaption }}</div>
-      </div>
-      <div class="csf-field-row__control csf-field-row__control--inline">
-        <q-toggle v-model="form.local_chrome_settings.enabled" />
-      </div>
-    </div>
-
-    <q-banner v-if="form.local_chrome_settings.enabled" dense class="csf-banner">
-      {{ localChromeEnabledNote }}
-    </q-banner>
-
-    <!-- LLM 回退 -->
-    <div class="csf-field-row csf-field-row--toggle">
-      <div class="csf-field-row__label">
-        <div class="csf-field-row__title">LLM 英文转中文字幕回退链</div>
-        <div class="csf-field-row__hint">只在原生中文字幕失败后触发。启用后以下 6 项必填。</div>
-      </div>
-      <div class="csf-field-row__control csf-field-row__control--inline">
-        <q-toggle v-model="form.llm_subtitle_fallback.enable" />
-      </div>
-    </div>
-
-    <template v-if="form.llm_subtitle_fallback.enable">
-      <q-banner v-if="isRunningInDocker" dense class="csf-banner">
-        Docker 默认使用内置 Python、ddddocr 和 Subflow，无需填写运行时路径。
-      </q-banner>
-
-      <div v-for="field in llmRequiredFields" :key="field.key" class="csf-field-row">
-        <div class="csf-field-row__label">
-          <div class="csf-field-row__title">{{ field.label }}</div>
-          <div class="csf-field-row__hint">{{ field.hint }}</div>
-        </div>
-        <div class="csf-field-row__control">
-          <q-input
-            v-model="form.llm_subtitle_fallback[field.key]"
-            :type="field.type || 'text'"
-            :placeholder="field.placeholder"
-            standout
-            dense
-            :rules="[llmRequiredRule(field.label)]"
-          />
-        </div>
-      </div>
-
-      <template v-if="showLLMRuntimeInputs">
-        <div v-for="field in llmRuntimeFields" :key="field.key" class="csf-field-row">
-          <div class="csf-field-row__label">
-            <div class="csf-field-row__title">{{ field.label }}</div>
-            <div class="csf-field-row__hint">{{ field.hint }}</div>
+      <div class="csf-field-row__control">
+        <div class="csf-list-editor">
+          <div v-for="(item, i) in advanced.custom_video_exts" :key="`ext-${i}`" class="csf-list-editor__row">
+            <q-input
+              v-model="advanced.custom_video_exts[i]"
+              class="csf-list-editor__input"
+              standout
+              dense
+              lazy-rules
+              :rules="[(val) => !!val || '不能为空']"
+            />
+            <q-btn
+              icon="remove"
+              color="negative"
+              dense
+              rounded
+              size="xs"
+              title="删除"
+              @click="advanced.custom_video_exts.splice(i, 1)"
+            ></q-btn>
           </div>
-          <div class="csf-field-row__control">
-            <q-input v-model="form.llm_subtitle_fallback[field.key]" :placeholder="field.placeholder" standout dense />
+          <q-btn
+            class="csf-list-editor__add csf-btn-soft"
+            icon="add"
+            label="添加一行"
+            color="primary"
+            dense
+            flat
+            @click="advanced.custom_video_exts.push('')"
+          ></q-btn>
+        </div>
+      </div>
+    </div>
+
+    <!-- 字幕搜索站点 -->
+    <div class="csf-field-row">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">字幕搜索站点</div>
+        <div class="csf-field-row__hint">关键词用 %s 占位，留空则不显示搜索入口。</div>
+      </div>
+      <div class="csf-field-row__control">
+        <div class="csf-list-editor">
+          <div v-for="(item, i) in advanced.subtitle_search_sites" :key="`site-${i}`" class="csf-list-editor__row">
+            <q-input
+              v-model="advanced.subtitle_search_sites[i]"
+              class="csf-list-editor__input"
+              placeholder="https://example.com/search?q=%s"
+              standout
+              dense
+              lazy-rules
+              :rules="[(val) => !!val || '不能为空']"
+            />
+            <q-btn
+              icon="remove"
+              color="negative"
+              dense
+              rounded
+              size="xs"
+              title="删除"
+              @click="advanced.subtitle_search_sites.splice(i, 1)"
+            ></q-btn>
           </div>
-        </div>
-      </template>
-
-      <div class="csf-field-row">
-        <div class="csf-field-row__label">
-          <div class="csf-field-row__title">翻译风格</div>
-          <div class="csf-field-row__hint">可选，留空则只使用内置固定提示词。</div>
-        </div>
-        <div class="csf-field-row__control">
-          <q-input v-model="form.llm_subtitle_fallback.translate_style" standout dense />
-        </div>
-      </div>
-
-      <div class="csf-field-row csf-field-row--toggle">
-        <div class="csf-field-row__label">
-          <div class="csf-field-row__title">仅在无中文候选时触发</div>
-          <div class="csf-field-row__hint">默认就是这个策略，这里保留显式开关。</div>
-        </div>
-        <div class="csf-field-row__control csf-field-row__control--inline">
-          <q-toggle v-model="form.llm_subtitle_fallback.only_when_no_chinese_candidate" />
+          <q-btn
+            class="csf-list-editor__add csf-btn-soft"
+            icon="add"
+            label="添加一行"
+            color="primary"
+            dense
+            flat
+            @click="advanced.subtitle_search_sites.push('')"
+          ></q-btn>
         </div>
       </div>
-
-      <div class="csf-field-row csf-field-row--toggle">
-        <div class="csf-field-row__label">
-          <div class="csf-field-row__title">保留英文源字幕副本</div>
-        </div>
-        <div class="csf-field-row__control csf-field-row__control--inline">
-          <q-toggle v-model="form.llm_subtitle_fallback.keep_english_source_copy" />
-        </div>
-      </div>
-    </template>
+    </div>
 
     <!-- API key -->
     <div class="csf-field-row csf-field-row--toggle">
@@ -224,9 +171,8 @@ import {
   DESC_ENCODE_TYPE_NAME_MAP,
   DESC_ENCODE_TYPE_UTF8,
 } from 'src/constants/SettingConstants';
-import { isRunningInDocker } from 'src/store/systemState';
 
-const { experimental_function: form } = toRefs(formModel);
+const { experimental_function: form, advanced_settings: advanced } = toRefs(formModel);
 
 const isChsChtChangerEnable = computed(
   () =>
@@ -244,49 +190,6 @@ const convertLangOptions = Object.keys(AUTO_CONVERT_LANG_NAME_MAP).map((k) => ({
   label: AUTO_CONVERT_LANG_NAME_MAP[k],
   value: Number(k),
 }));
-
-const showLLMRuntimeInputs = computed(() => !isRunningInDocker.value);
-const localChromeLabel = computed(() => (isRunningInDocker.value ? '内置 Chrome' : '本地 Chrome'));
-const localChromeCaption = computed(() =>
-  isRunningInDocker.value
-    ? 'Docker 一键部署默认直接启动镜像内置 Chrome。'
-    : '开启后使用本机可用的 Chrome 处理依赖浏览器的流程。'
-);
-const localChromeEnabledNote = computed(() =>
-  isRunningInDocker.value ? '当前环境不需要额外安装浏览器，也不需要填写路径。' : '当前环境会直接使用本机可用的 Chrome。'
-);
-
-// LLM 必填字段：统一描述，避免 6 段重复模板
-const llmRequiredFields = [
-  { key: 'provider', label: '服务提供方', hint: '供应商标识', placeholder: 'gemini' },
-  { key: 'base_url', label: '接口地址', hint: 'Gemini 兼容地址', placeholder: 'https://api.deepseek.com' },
-  { key: 'api_key', label: 'API key', hint: '访问密钥', placeholder: 'sk-...', type: 'password' },
-  { key: 'model', label: '模型', hint: '模型名', placeholder: 'gemini-2.5-flash' },
-  { key: 'source_language', label: '源语言', hint: '输入语言' },
-  { key: 'target_language', label: '目标语言', hint: '输出语言' },
-];
-
-// 仅本地源码运行时需要
-const llmRuntimeFields = [
-  {
-    key: 'python_executable',
-    label: 'Python 可执行文件',
-    hint: '本地源码运行时才需要；Docker 一键部署下不会用到这个输入框。',
-    placeholder: '留空则自动探测 Python',
-  },
-  {
-    key: 'subflow_root_dir',
-    label: 'Subflow 根目录',
-    hint: '本地源码运行时才需要；Docker 一键部署默认直接使用镜像内置的 bundled Subflow。',
-    placeholder: '留空则自动探测 bundled subflow',
-  },
-  {
-    key: 'log_dir',
-    label: '日志目录',
-    hint: 'LLM 翻译任务的临时日志和输出会写到这里。',
-    placeholder: '留空则使用默认日志目录',
-  },
-];
 
 const apiKeyDocUrl = [
   'https://github.com/ChineseSubFinder/ChineseSubFinder/blob/docs/DesignFile/',
@@ -306,11 +209,6 @@ const generateApiKey = () => {
   const uuid = generateUuid();
   formModel.experimental_function.api_key_settings.key = uuid;
 };
-
-const llmRequiredRule = (label) => (value) =>
-  !formModel.experimental_function?.llm_subtitle_fallback?.enable ||
-  String(value ?? '').trim().length > 0 ||
-  `${label}必填`;
 </script>
 
 <style scoped lang="scss">

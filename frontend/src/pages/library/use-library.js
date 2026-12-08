@@ -210,10 +210,3 @@ export const doFixSubtitleTimeline = async ({ videoPath, subPath }) => {
     timeout: 3000,
   });
 };
-
-export const checkIsVideoLocked = async (videoInfo) => {
-  const [res] = await LibraryApi.getSkipInfo({
-    video_skip_infos: [videoInfo],
-  });
-  return !!res.is_skips?.[0];
-};

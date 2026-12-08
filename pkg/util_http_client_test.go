@@ -19,17 +19,3 @@ func TestNewHttpClientUsesDefaultTimeoutAndRetry(t *testing.T) {
 		t.Fatalf("NewHttpClient retry count = %d, want 1", got)
 	}
 }
-
-func TestNewSubtitleDownloadHTTPClientUsesExtendedTimeoutAndRetry(t *testing.T) {
-	client, err := newSubtitleDownloadHTTPClient()
-	if err != nil {
-		t.Fatalf("newSubtitleDownloadHTTPClient() error = %v", err)
-	}
-
-	if got := client.GetClient().Timeout; got != subtitleDownloadTimeout {
-		t.Fatalf("download client timeout = %v, want %v", got, subtitleDownloadTimeout)
-	}
-	if got := client.RetryCount; got != subtitleDownloadRetryCount {
-		t.Fatalf("download client retry count = %d, want %d", got, subtitleDownloadRetryCount)
-	}
-}

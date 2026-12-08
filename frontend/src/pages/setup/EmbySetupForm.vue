@@ -38,15 +38,6 @@
           />
         </q-item-section>
       </q-item>
-      <q-item tag="label" v-ripple>
-        <q-item-section>
-          <q-item-label>是否跳过已观看的</q-item-label>
-        </q-item-section>
-        <q-item-section>
-          <q-toggle v-model="setupState.form.emby.skipWatched" />
-        </q-item-section>
-      </q-item>
-
       <q-item :class="{ disabled: setupState.form.emby.autoOrManual }" tag="label" v-ripple>
         <q-item-section>
           <q-item-label>自动匹配IMDB ID</q-item-label>

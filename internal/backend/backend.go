@@ -11,8 +11,9 @@ import (
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/frontend/dist"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/downloader"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/local_http_proxy_server"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/cron_helper"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/file_downloader"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/pre_job"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	"github.com/gin-contrib/cors"
@@ -22,7 +23,8 @@ import (
 
 type BackEnd struct {
 	logger        *logrus.Logger
-	cronHelper    *cron_helper.CronHelper
+	fileDownloader *file_downloader.FileDownloader
+	downloader     *downloader.Downloader
 	httpPort      int
 	running       bool
 	srv           *http.Server
@@ -33,15 +35,17 @@ type BackEnd struct {
 
 func NewBackEnd(
 	logger *logrus.Logger,
-	cronHelper *cron_helper.CronHelper,
+	fileDownloader *file_downloader.FileDownloader,
+	downloader *downloader.Downloader,
 	httpPort int,
 	restartSignal chan interface{},
 ) *BackEnd {
 	return &BackEnd{
-		logger:        logger,
-		cronHelper:    cronHelper,
-		httpPort:      httpPort,
-		restartSignal: restartSignal,
+		logger:         logger,
+		fileDownloader: fileDownloader,
+		downloader:     downloader,
+		httpPort:       httpPort,
+		restartSignal:  restartSignal,
 	}
 }
 
@@ -67,7 +71,7 @@ func (b *BackEnd) start() {
 	engine.Use(cors.Default())
 
 	b.preJob = pre_job.NewPreJob(b.logger)
-	cbBase, v1Router := InitRouter(engine, b.cronHelper, b.restartSignal, b.preJob)
+	cbBase, v1Router := InitRouter(engine, b.fileDownloader, b.downloader, b.restartSignal, b.preJob)
 
 	engine.GET("/", func(c *gin.Context) {
 		c.Header("content-type", "text/html;charset=utf-8")
@@ -97,7 +101,6 @@ func (b *BackEnd) start() {
 
 	go func() {
 		b.doPreJob()
-		b.doCornJob()
 	}()
 
 	go func() {
@@ -172,16 +175,5 @@ func (b *BackEnd) doPreJob() {
 	err := b.preJob.HotFix().ChangeSubNameFormat().Wait()
 	if err != nil {
 		b.logger.Errorln("pre_job", err)
-	}
-}
-
-func (b *BackEnd) doCornJob() {
-	if settings.Get().UserInfo.Username == "" || settings.Get().UserInfo.Password == "" {
-		b.logger.Infoln("Need do Setup, then do CornJob")
-	} else {
-		go func() {
-			b.logger.Infoln("Setup is Done")
-			b.cronHelper.Start(false)
-		}()
 	}
 }

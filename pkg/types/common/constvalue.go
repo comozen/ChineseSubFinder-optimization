@@ -14,21 +14,6 @@ const EmbyApiGetItemsLimitMin = 50
 const EmbyApiGetItemsLimitMax = 1000000
 
 const (
-	SubSiteChineseSubFinder = "csf"
-	SubSiteZiMuKu           = "zimuku"
-	SubSiteSubHd            = "subhd"
-	SubSiteShooter          = "shooter"
-	SubSiteXunLei           = "xunlei"
-	SubSiteAssrt            = "assrt"
-	SubSiteSubDL            = "subdl"
-	SubSiteOpenSubtitles    = "opensubtitles"
-	SubSiteTVSubtitles      = "tvsubtitles"
-	SubSiteMovieSubtitles   = "moviesubtitles"
-	SubSiteSubtitleCat      = "subtitlecat"
-	SubSiteSubtitleCatTrans = "subtitlecat_translated"
-)
-
-const (
 	VideoExtMp4  = ".mp4"
 	VideoExtMkv  = ".mkv"
 	VideoExtRmvb = ".rmvb"

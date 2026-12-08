@@ -6,7 +6,7 @@ import (
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/search"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	vsh "github.com/ChineseSubFinder/ChineseSubFinder/pkg/video_scan_and_refresh_helper"
+	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
 
 	seriesHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/series_helper"
 	"github.com/sirupsen/logrus"
@@ -24,7 +24,7 @@ func NewVideoListHelper(log *logrus.Logger) *VideoListHelper {
 
 // RefreshMainList 获取到电影、连续剧一级目录信息，不包含 Season 及其以下信息
 // 只给出 Movie 的FullPath，Series 的 RootDirPath
-func (v *VideoListHelper) RefreshMainList() (*vsh.NormalScanVideoResult, error) {
+func (v *VideoListHelper) RefreshMainList() (*backend2.NormalScanVideoResult, error) {
 
 	defer func() {
 		v.log.Infoln("ScanNormalMovieAndSeries End")
@@ -33,7 +33,7 @@ func (v *VideoListHelper) RefreshMainList() (*vsh.NormalScanVideoResult, error) 
 
 	// ------------------------------------------------------------------------------
 	// 由于需要进行视频信息的缓存，用于后续的逻辑，那么本地视频的扫描默认都会进行
-	normalScanResult := vsh.NormalScanVideoResult{}
+	normalScanResult := backend2.NormalScanVideoResult{}
 	// 直接由本程序自己去扫描视频视频有哪些
 	// 全扫描
 	wg := sync.WaitGroup{}

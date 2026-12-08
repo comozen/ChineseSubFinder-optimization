@@ -16,4 +16,3 @@ services:
     volumes:
       - ${CSF_CONFIG_DIR:-./config}:/config
       - ${CSF_MEDIA_DIR:-./media}:/media
-      - ${CSF_BROWSER_DIR:-./browser}:/root/.cache/rod/browser

@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/extend_log"
@@ -49,42 +47,6 @@ func NewLogHelper(appName string, logStorePath string, level logrus.Level, maxAg
 	return Logger
 }
 
-func isFile(filePath string) bool {
-	s, err := os.Stat(filePath)
-	if err != nil {
-		return false
-	}
-	return !s.IsDir()
-}
-
-// WriteDebugFile 写入开启 Debug 级别日志记录的特殊文件，注意这个最好是在主程序中调用，这样就跟主程序在一个目录下生成，log 去检测是否存在才有意义
-func WriteDebugFile() error {
-	if isFile(filepath.Join(pkg.ConfigRootDirFPath(), DebugFileName)) == true {
-		return nil
-	}
-	f, err := os.Create(filepath.Join(pkg.ConfigRootDirFPath(), DebugFileName))
-	defer func() {
-		_ = f.Close()
-	}()
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-// DeleteDebugFile 删除开启 Debug 级别日志记录的特殊文件
-func DeleteDebugFile() error {
-
-	if isFile(filepath.Join(pkg.ConfigRootDirFPath(), DebugFileName)) == false {
-		return nil
-	}
-	err := os.Remove(filepath.Join(pkg.ConfigRootDirFPath(), DebugFileName))
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
 func GetLogger4Tester() *logrus.Logger {
 	if logger4Tester == nil {
 		logger4Tester = NewLogHelper(LogNameChineseSubFinder, os.TempDir(), logrus.DebugLevel, time.Duration(7*24)*time.Hour, time.Duration(24)*time.Hour)
@@ -92,8 +54,6 @@ func GetLogger4Tester() *logrus.Logger {
 	}
 	return logger4Tester
 }
-
-const DebugFileName = "opendebuglog"
 
 const (
 	LogNameChineseSubFinder    = "ChineseSubFinder"

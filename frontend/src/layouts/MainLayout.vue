@@ -57,41 +57,6 @@
         <q-list class="app-drawer__menu">
           <menu-item v-for="route in menus" :menu-info="route" :key="`${route.name}${route.path}`" />
         </q-list>
-
-        <div v-if="systemState.jobStatus" class="app-task">
-          <div class="app-task__head">
-            <span class="app-task__dot" :class="{ 'is-running': isJobRunning }"></span>
-            <span class="app-task__label">任务{{ isJobRunning ? '运行中' : '待命中' }}</span>
-          </div>
-
-          <div v-if="isJobRunning" class="app-task__hint">
-            <q-icon name="warning" size="14px" class="app-task__hint-icon" />
-            <span>任务运行中，配置页为只读状态，可在此停止任务。</span>
-          </div>
-
-          <q-btn
-            v-if="isJobRunning"
-            label="强制停止"
-            color="negative"
-            icon="stop_circle"
-            dense
-            no-caps
-            class="app-task__btn"
-            :loading="submitting"
-            @click="stopJobs"
-          />
-          <q-btn
-            v-else
-            label="立即运行"
-            color="primary"
-            icon="play_circle"
-            dense
-            no-caps
-            class="app-task__btn"
-            :loading="submitting"
-            @click="startJobs"
-          />
-        </div>
       </div>
     </q-drawer>
 
@@ -107,52 +72,13 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import MenuItem from 'layouts/MenuItem';
 import { userState } from 'src/store/userState';
-import { getJobsStatus, isJobRunning, systemState } from 'src/store/systemState';
-import { LocalStorage, useQuasar } from 'quasar';
+import { LocalStorage } from 'quasar';
 import AccessApi from 'src/api/AccessApi';
-import JobApi from 'src/api/JobApi';
-import { SystemMessage } from 'src/utils/message';
 
-const $q = useQuasar();
 const router = useRouter();
 
 const leftDrawerOpen = ref(false);
-const submitting = ref(false);
 const menus = routes.find((e) => e.path === '/').children;
-
-const startJobs = () => {
-  $q.dialog({
-    title: '是否立即运行？',
-    cancel: true,
-  }).onOk(async () => {
-    submitting.value = true;
-    const [, err] = await JobApi.start();
-    submitting.value = false;
-    if (err !== null) {
-      SystemMessage.error(err.message);
-      return;
-    }
-    getJobsStatus();
-    SystemMessage.success('启动成功');
-  });
-};
-
-const stopJobs = () => {
-  $q.dialog({
-    title: '是否强制停止？',
-    cancel: true,
-  }).onOk(async () => {
-    submitting.value = true;
-    const [, err] = await JobApi.stop();
-    submitting.value = false;
-    if (err !== null) {
-      SystemMessage.error(err.message);
-      return;
-    }
-    getJobsStatus();
-    SystemMessage.success('停止成功');
-  });
-};
 
 const logout = () => {
   userState.username = '';
@@ -310,64 +236,6 @@ const logout = () => {
   min-height: 0;
   margin-top: var(--csf-space-8);
   overflow-y: auto;
-}
-
-.app-task {
-  flex: none;
-  margin-top: var(--csf-space-3);
-  padding: var(--csf-space-3);
-  border: 1px solid var(--csf-border);
-  border-radius: var(--csf-radius-md);
-  background: var(--csf-surface-soft);
-}
-
-.app-task__head {
-  display: flex;
-  align-items: center;
-  gap: var(--csf-space-2);
-}
-
-.app-task__dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--csf-text-subtle);
-}
-
-.app-task__dot.is-running {
-  background: var(--csf-success);
-  box-shadow: var(--csf-shadow-success-ring);
-}
-
-.app-task__label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--csf-text-secondary);
-}
-
-.app-task__hint {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--csf-space-1);
-  margin-top: var(--csf-space-2);
-  padding: var(--csf-space-2);
-  border-radius: var(--csf-radius-sm);
-  background: var(--csf-warning-soft);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--csf-text-secondary);
-}
-
-.app-task__hint-icon {
-  flex: none;
-  margin-top: 2px;
-  color: var(--csf-warning);
-}
-
-.app-task__btn {
-  width: 100%;
-  margin-top: var(--csf-space-3);
 }
 
 @media (max-width: 1023px) {

@@ -10,7 +10,7 @@
 
       <div class="tv-card__footer">
         <div class="tv-card__detail-trigger" title="点击查看剧集与字幕">
-          <dialog-t-v-detail :data="detailInfo">
+          <dialog-t-v-detail :data="detailInfo" @changed="getDetailInfo">
             <div class="tv-card__count" :class="{ 'has-subtitle': hasSubtitleVideoCount > 0 }">
               <q-icon :name="hasSubtitleVideoCount > 0 ? 'subtitles' : 'subtitles_off'" size="16px" />
               <span class="tv-card__count-text">{{ hasSubtitleVideoCount }}/{{ totalVideoCount }}</span>

@@ -55,7 +55,6 @@ func (cb *ControllerBase) CheckEmbyPathHandler(c *gin.Context) {
 		AddressUrl:            reqCheckPath.AddressUrl,
 		APIKey:                reqCheckPath.APIKey,
 		MaxRequestVideoNumber: 2000,
-		SkipWatched:           false,
 		MoviePathsMapping:     make(map[string]string, 0),
 		SeriesPathsMapping:    make(map[string]string, 0),
 	}

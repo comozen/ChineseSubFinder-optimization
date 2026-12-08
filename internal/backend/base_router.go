@@ -4,12 +4,11 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/arl/statsviz"
-
 	"github.com/ChineseSubFinder/ChineseSubFinder/internal/backend/controllers/base"
 	v1 "github.com/ChineseSubFinder/ChineseSubFinder/internal/backend/controllers/v1"
 	"github.com/ChineseSubFinder/ChineseSubFinder/internal/backend/middle"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/cron_helper"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/downloader"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/file_downloader"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/pre_job"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/tmdb_api"
@@ -18,7 +17,8 @@ import (
 
 func InitRouter(
 	router *gin.Engine,
-	cronHelper *cron_helper.CronHelper,
+	fileDownloader *file_downloader.FileDownloader,
+	downloader *downloader.Downloader,
 	restartSignal chan interface{},
 	preJob *pre_job.PreJob,
 ) (*base.ControllerBase, *v1.ControllerBase) {
@@ -30,16 +30,16 @@ func InitRouter(
 	if settings.Get().AdvancedSettings.TmdbApiSettings.Enable == true &&
 		settings.Get().AdvancedSettings.TmdbApiSettings.ApiKey != "" {
 
-		tmdbApi, err = tmdb_api.NewTmdbHelper(cronHelper.Logger, settings.Get().AdvancedSettings.TmdbApiSettings.ApiKey, settings.Get().AdvancedSettings.TmdbApiSettings.UseAlternateBaseURL)
+		tmdbApi, err = tmdb_api.NewTmdbHelper(fileDownloader.Log, settings.Get().AdvancedSettings.TmdbApiSettings.ApiKey, settings.Get().AdvancedSettings.TmdbApiSettings.UseAlternateBaseURL)
 		if err != nil {
-			cronHelper.Logger.Panicln("NewTmdbHelper", err)
+			fileDownloader.Log.Panicln("NewTmdbHelper", err)
 		}
 	}
-	cronHelper.FileDownloader.MediaInfoDealers.SetTmdbHelperInstance(tmdbApi)
+	fileDownloader.MediaInfoDealers.SetTmdbHelperInstance(tmdbApi)
 	// ----------------------------------------------
 
-	cbBase := base.NewControllerBase(cronHelper.FileDownloader, restartSignal, preJob)
-	cbV1 := v1.NewControllerBase(cronHelper, restartSignal)
+	cbBase := base.NewControllerBase(fileDownloader, restartSignal, preJob)
+	cbV1 := v1.NewControllerBase(fileDownloader, downloader, restartSignal)
 
 	// --------------------------------------------------
 	// 静态文件服务器
@@ -54,19 +54,6 @@ func InitRouter(
 		nowUrl := "/series_dir_" + fmt.Sprintf("%d", i)
 		cbV1.SetPathUrlMapItem(path, nowUrl)
 		router.StaticFS(nowUrl, http.Dir(path))
-	}
-
-	// --------------------------------------------------
-	// 性能监视
-	if settings.Get().AdvancedSettings.DebugMode == true {
-		// 如果是 DebugMode 那么开启性能监控
-		router.GET("/debug/statsviz/*filepath", func(context *gin.Context) {
-			if context.Param("filepath") == "/ws" {
-				statsviz.Ws(context.Writer, context.Request)
-				return
-			}
-			statsviz.IndexAtRoot("/debug/statsviz").ServeHTTP(context.Writer, context.Request)
-		})
 	}
 
 	// --------------------------------------------------
@@ -86,8 +73,6 @@ func InitRouter(
 
 	router.POST("/check-emby-path", cbBase.CheckEmbyPathHandler)
 
-	router.POST("/check-proxy", cbBase.CheckProxyHandler)
-
 	router.POST("/check-cron", cbBase.CheckCronHandler)
 
 	router.GET("/def-settings", cbBase.DefSettingsHandler)
@@ -103,20 +88,8 @@ func InitRouter(
 
 		GroupV1.GET("/settings", cbV1.SettingsHandler)
 		GroupV1.PUT("/settings", cbV1.SettingsHandler)
-		GroupV1.POST("/check-sub-supplier", cbV1.CheckSubSupplierHandler)
 
-		GroupV1.POST("/daemon/start", cbV1.DaemonStartHandler)
-		GroupV1.POST("/daemon/stop", cbV1.DaemonStopHandler)
-		GroupV1.GET("/daemon/status", cbV1.DaemonStatusHandler)
-
-		GroupV1.GET("/jobs/list", cbV1.JobsListHandler)
-		GroupV1.POST("/jobs/change-job-status", cbV1.ChangeJobStatusHandler)
-		GroupV1.POST("/jobs/log", cbV1.JobLogHandler)
-
-		//GroupV1.POST("/video/list/refresh", cbV1.RefreshVideoListHandler)
 		GroupV1.GET("/video/list/refresh-status", cbV1.RefreshVideoListStatusHandler)
-		//GroupV1.GET("/video/list", cbV1.VideoListHandler)
-		GroupV1.POST("/video/list/add", cbV1.VideoListAddHandler)
 
 		GroupV1.POST("/video/list/refresh_main_list", cbV1.RefreshMainList)
 		GroupV1.GET("/video/list/video_main_list", cbV1.VideoMainList)
@@ -124,12 +97,11 @@ func InitRouter(
 		GroupV1.POST("/video/list/series_poster", cbV1.SeriesPoster)
 		GroupV1.POST("/video/list/one_movie_subs", cbV1.OneMovieSubs)
 		GroupV1.POST("/video/list/one_series_subs", cbV1.OneSeriesSubs)
-		GroupV1.POST("/video/list/scan_skip_info", cbV1.ScanSkipInfo)
-		GroupV1.PUT("/video/list/scan_skip_info", cbV1.ScanSkipInfo)
 
 		GroupV1.POST("/subtitles/refresh_media_server_sub_list", cbV1.RefreshMediaServerSubList)
 		GroupV1.POST("/subtitles/manual_upload_2_local", cbV1.ManualUploadSubtitle2Local)
 		GroupV1.POST("/subtitles/fix_timeline", cbV1.FixSubtitleTimeline)
+		GroupV1.POST("/subtitles/delete_one", cbV1.DeleteSubtitle)
 		GroupV1.POST("/subtitles/manual_upload_result", cbV1.ManualUploadSubtitleResult)
 		GroupV1.GET("/subtitles/list_manual_upload_2_local_job", cbV1.ListManualUploadSubtitle2LocalJob)
 		GroupV1.POST("/subtitles/is_manual_upload_2_local_in_queue", cbV1.IsManualUploadSubtitle2LocalJobInQueue)
@@ -140,17 +112,6 @@ func InitRouter(
 		GroupV1.GET("/preview/segments/:resolution/:segment/:videofpathbase64", cbV1.HlsSegment)
 		GroupV1.POST("/preview/search_other_web", cbV1.PreviewSearchOtherWeb)
 		GroupV1.POST("/preview/video_f_path_2_imdb_info", cbV1.PreviewVideoFPath2IMDBInfo)
-	}
-
-	GroupAPIV1 := router.Group("/api/v1")
-	{
-		GroupAPIV1.Use(middle.CheckApiAuth())
-
-		GroupAPIV1.POST("/add-job", cbV1.AddJobHandler)
-		GroupAPIV1.GET("/job-status", cbV1.GetJobStatusHandler)
-		GroupAPIV1.POST("/change-job-status", cbV1.ChangeJobStatusHandler)
-		GroupAPIV1.POST("/add-video-played-info", cbV1.AddVideoPlayedInfoHandler)
-		GroupAPIV1.DELETE("/del-video-played-info", cbV1.DelVideoPlayedInfoHandler)
 	}
 
 	return cbBase, cbV1

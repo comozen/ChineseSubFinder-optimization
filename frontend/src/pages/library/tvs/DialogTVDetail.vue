@@ -8,7 +8,7 @@
       <q-card-section class="tv-detail__header">
         <div class="tv-detail__heading">
           <div class="tv-detail__title">{{ data.name }}</div>
-          <div class="tv-detail__hint">共 {{ totalEpisodeCount }} 集 · 勾选后可批量下载、锁定或解锁</div>
+          <div class="tv-detail__hint">共 {{ totalEpisodeCount }} 集</div>
         </div>
         <q-btn icon="close" flat round dense v-close-popup title="关闭" />
       </q-card-section>
@@ -28,33 +28,6 @@
       <q-separator />
 
       <div class="tv-detail__toolbar">
-        <q-checkbox
-          :model-value="selectAllValue"
-          indeterminate-value="maybe"
-          @click="handleSelectAll"
-          title="全选 / 反选"
-        />
-
-        <q-btn color="primary" label="下载选中" flat :disable="selection.length === 0" @click="downloadSelection" />
-
-        <q-btn
-          color="primary"
-          icon="lock"
-          title="锁定选中视频"
-          flat
-          :disable="selection.length === 0"
-          @click="skipAll(true)"
-        />
-
-        <q-btn
-          color="primary"
-          icon="lock_open"
-          title="解锁选中视频"
-          flat
-          :disable="selection.length === 0"
-          @click="skipAll(false)"
-        />
-
         <q-space />
 
         <btn-upload-multiple-for-tv :items="currentTabEpisodes" />
@@ -71,10 +44,6 @@
         >
           <q-list dense separator>
             <q-item v-for="item in episodes" :key="item.video_f_path" class="tv-detail__row">
-              <q-item-section side>
-                <q-checkbox v-model="selection" :val="item" />
-              </q-item-section>
-
               <q-item-section>
                 <div class="tv-detail__episode">第 {{ padStart2(item.episode) }} 集</div>
               </q-item-section>
@@ -88,70 +57,7 @@
                     :path="item.video_f_path"
                   />
 
-                  <q-btn
-                    v-if="hasNonDanmakuSub(item.sub_f_path_list)"
-                    color="primary"
-                    round
-                    flat
-                    dense
-                    icon="av_timer"
-                    title="校时间轴"
-                    @click.stop
-                  >
-                    <q-popup-proxy anchor="top right">
-                      <q-list dense class="tv-detail__subtitle-list">
-                        <q-item
-                          v-for="(subUrl, index) in item.sub_url_list"
-                          :key="`${subUrl}-fix`"
-                          clickable
-                          v-ripple
-                          v-close-popup
-                          @click="
-                            doFixSubtitleTimeline({
-                              videoPath: item.video_f_path,
-                              subPath: item.sub_f_path_list[index],
-                            })
-                          "
-                        >
-                          <q-item-section side>{{ index + 1 }}.</q-item-section>
-                          <q-item-section class="overflow-hidden ellipsis" :title="subUrl.split(/\/|\\/).pop()">
-                            {{ subUrl.split(/\/|\\/).pop() }}
-                          </q-item-section>
-                          <q-item-section side>
-                            <q-icon
-                              v-if="timelineFixStatus(item.video_f_path, item.sub_f_path_list[index]) === 'pending'"
-                              name="schedule"
-                              color="warning"
-                              size="18px"
-                            />
-                            <q-icon
-                              v-else-if="timelineFixStatus(item.video_f_path, item.sub_f_path_list[index]) === 'done'"
-                              name="check_circle"
-                              color="positive"
-                              size="18px"
-                            />
-                            <q-icon
-                              v-else-if="
-                                ['failed', 'timeout'].includes(
-                                  timelineFixStatus(item.video_f_path, item.sub_f_path_list[index])
-                                )
-                              "
-                              name="error"
-                              color="negative"
-                              size="18px"
-                            />
-                          </q-item-section>
-                          <q-item-section side>
-                            <q-icon name="av_timer" color="primary" size="18px" />
-                          </q-item-section>
-                        </q-item>
-                      </q-list>
-                    </q-popup-proxy>
-                  </q-btn>
-
                   <btn-upload-subtitle :path="item.video_f_path" dense />
-
-                  <btn-ignore-video :path="item.video_f_path" :video-type="VIDEO_TYPE_TV" />
 
                   <q-btn
                     v-if="item.sub_f_path_list.length"
@@ -164,57 +70,18 @@
                     title="已有字幕（点开后可预览内容）"
                   >
                     <q-popup-proxy anchor="top right">
-                      <q-list dense class="tv-detail__subtitle-list">
-                        <template v-for="group in groupSubtitles(item.sub_url_list)" :key="group.key">
-                          <q-item-label header class="tv-detail__subtitle-group">{{ group.label }}</q-item-label>
-
-                          <q-item
-                            v-for="sub in group.items"
-                            :key="sub.url"
-                            clickable
-                            v-ripple
-                            v-close-popup
-                            title="点击预览字幕内容"
-                            @click="openSubtitlePreview(sub.url)"
-                          >
-                            <q-item-section side>{{ sub.index + 1 }}.</q-item-section>
-
-                            <q-item-section class="overflow-hidden ellipsis" :title="sub.name">
-                              {{ sub.name }}
-                            </q-item-section>
-
-                            <q-item-section side>
-                              <q-btn
-                                icon="open_in_new"
-                                flat
-                                dense
-                                round
-                                size="sm"
-                                title="打开原文件"
-                                :href="getUrl(sub.url)"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                @click.stop
-                              />
-                            </q-item-section>
-                          </q-item>
-                        </template>
-                      </q-list>
+                      <panel-subtitle-list
+                        :video-path="item.video_f_path"
+                        :sub-url-list="item.sub_url_list"
+                        :sub-f-path-list="item.sub_f_path_list"
+                        @preview="openSubtitlePreview"
+                        @changed="emit('changed')"
+                      />
                     </q-popup-proxy>
                   </q-btn>
                   <q-btn v-else color="grey" round flat dense icon="closed_caption" @click.stop title="没有字幕" />
 
                   <btn-dialog-search-subtitle size="md" round :path="item.video_f_path" />
-
-                  <q-btn
-                    color="primary"
-                    round
-                    flat
-                    dense
-                    icon="download_for_offline"
-                    title="加入下载队列"
-                    @click="downloadSubtitle(item)"
-                  />
                 </div>
               </q-item-section>
             </q-item>
@@ -229,26 +96,20 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import LibraryApi from 'src/api/LibraryApi';
-import { SystemMessage } from 'src/utils/message';
-import { VIDEO_TYPE_TV } from 'src/constants/SettingConstants';
-import { useQuasar } from 'quasar';
-import { useSelection } from 'src/composables/use-selection';
-import BtnIgnoreVideo from 'pages/library/BtnIgnoreVideo';
-import eventBus from 'vue3-eventbus';
 import BtnUploadSubtitle from 'pages/library/BtnUploadSubtitle';
 import BtnDialogPreviewVideo from 'pages/library/BtnDialogPreviewVideo';
 import BtnDialogSearchSubtitle from 'pages/library/BtnDialogSearchSubtitle';
 import BtnUploadMultipleForTv from 'pages/library/tvs/BtnUploadMultipleForTv';
-import { doFixSubtitleTimeline, getTimelineFixJobStatus, getUrl } from 'pages/library/use-library';
-import { groupSubtitles, hasNonDanmakuSub } from 'src/utils/subtitle';
+import { hasNonDanmakuSub } from 'src/utils/subtitle';
+import PanelSubtitleList from 'pages/library/PanelSubtitleList';
 import DialogSubtitleText from 'pages/library/DialogSubtitleText';
 
 const props = defineProps({
   data: Object,
 });
 
-const $q = useQuasar();
+const emit = defineEmits(['changed']);
+
 const visible = ref(false);
 const tab = ref(null);
 
@@ -292,106 +153,12 @@ const currentTabEpisodes = computed(
 
 const totalEpisodeCount = computed(() => props.data?.one_video_info?.length ?? 0);
 
-const { selectAllValue, handleSelectAll, selection } = useSelection(currentTabEpisodes);
-
-watch(tab, () => {
-  selection.value = [];
-});
-
 const padStart2 = (num) => {
   if (num < 10) {
     return `0${num}`;
   }
   return num;
 };
-
-const downloadSubtitle = async (items) => {
-  const downloadList = items instanceof Array ? items : [items];
-  $q.dialog({
-    title: `加入 ${downloadList.length} 个下载任务`,
-    message: '选择下载任务类型',
-    options: {
-      model: 3,
-      type: 'radio',
-      items: [
-        { label: '插队任务', value: 3 },
-        { label: '一次性任务（成功后忽略）', value: 0 },
-      ],
-    },
-    cancel: true,
-    persistent: true,
-  }).onOk(async (val) => {
-    const promises = downloadList.map(async (item) => {
-      const [, err] = await LibraryApi.downloadSubtitle({
-        video_type: VIDEO_TYPE_TV,
-        physical_video_file_full_path: item.video_f_path,
-        task_priority_level: val,
-        media_server_inside_video_id: item.media_server_inside_video_id,
-      });
-      if (err !== null) {
-        return Promise.reject(err);
-      }
-      return Promise.resolve();
-    });
-
-    const result = await Promise.allSettled(promises);
-    const successCount = result.filter((item) => item.status === 'fulfilled').length;
-    const errorCount = result.filter((item) => item.status === 'rejected').length;
-    const msg = `成功加入 ${successCount} 个任务到下载队列${errorCount ? `，失败 ${errorCount} 个` : ''}`;
-    SystemMessage.success(msg);
-  });
-};
-
-const skipAll = async (isSkip) => {
-  $q.dialog({
-    title: `${isSkip ? '锁定' : '解锁'}选中视频`,
-    message: `确定要${isSkip ? '锁定' : '解锁'}选中视频吗？`,
-    cancel: true,
-    persistent: true,
-  }).onOk(async () => {
-    const [, err] = await LibraryApi.setSkipInfo({
-      video_skip_infos: selection.value.map((item) => ({
-        video_type: VIDEO_TYPE_TV,
-        physical_video_file_full_path: item.video_f_path,
-        is_bluray: false,
-        is_skip: isSkip,
-      })),
-    });
-    if (err !== null) {
-      SystemMessage.error(err.message);
-      return;
-    }
-
-    const [res, err2] = await LibraryApi.getSkipInfo({
-      video_skip_infos: selection.value.map((item) => ({
-        video_type: VIDEO_TYPE_TV,
-        physical_video_file_full_path: item.video_f_path,
-        is_bluray: false,
-        is_skip: true,
-      })),
-    });
-    if (err2 !== null) {
-      SystemMessage.error(err2.message);
-      return;
-    }
-
-    selection.value.forEach((item, index) => {
-      eventBus.emit(`refresh-skip-status-${item.video_f_path}`, res.is_skips[index]);
-    });
-
-    SystemMessage.success('操作成功');
-  });
-};
-
-const downloadSelection = () => {
-  downloadSubtitle(selection.value);
-};
-
-const timelineFixStatus = (videoPath, subPath) =>
-  getTimelineFixJobStatus({
-    videoPath,
-    subPath,
-  });
 </script>
 
 <style scoped lang="scss">
@@ -479,16 +246,5 @@ const timelineFixStatus = (videoPath, subPath) =>
 
 .tv-detail__actions :deep(.q-btn .q-icon) {
   font-size: 18px;
-}
-
-.tv-detail__subtitle-list {
-  min-width: 320px;
-}
-
-.tv-detail__subtitle-group {
-  padding: 6px 12px 2px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--csf-text-subtle);
 }
 </style>

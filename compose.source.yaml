@@ -27,4 +27,3 @@ services:
       - ./config:/config
       - ${CSF_MOVIES_SOURCE:-./media/movies}:/media/movies
       - ${CSF_SERIES_SOURCE:-./media/series}:/media/series
-      - ./browser:/root/.cache/rod/browser

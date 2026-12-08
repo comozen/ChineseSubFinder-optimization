@@ -106,8 +106,7 @@ func defInstance() {
 	settings.SetConfigRootPath(pkg.ConfigRootDirFPath())
 	pkg.ReadCustomAuthFile(log_helper.GetLogger4Tester())
 
-	nowSettings := settings.Get()
-	nowSettings.ExperimentalFunction.ShareSubSettings.ShareSubEnabled = true
+	settings.Get()
 
 	dealers = media_info_dealers.NewDealers(log_helper.GetLogger4Tester())
 }

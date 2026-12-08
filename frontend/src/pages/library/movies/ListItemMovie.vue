@@ -25,112 +25,26 @@
           <span>{{ hasSubtitle ? '已匹配字幕' : '待补字幕' }}</span>
 
           <q-popup-proxy v-if="hasAnySubtitle">
-            <q-list dense class="movie-card__subtitle-list">
-              <template v-for="group in subtitleGroups" :key="group.key">
-                <q-item-label header class="movie-card__subtitle-group">{{ group.label }}</q-item-label>
-
-                <q-item
-                  v-for="item in group.items"
-                  :key="item.url"
-                  clickable
-                  v-ripple
-                  v-close-popup
-                  title="点击预览字幕内容"
-                  @click="openSubtitlePreview(item.url)"
-                >
-                  <q-item-section side>{{ item.index + 1 }}.</q-item-section>
-
-                  <q-item-section class="overflow-hidden ellipsis" :title="item.name">{{ item.name }}</q-item-section>
-
-                  <q-item-section side>
-                    <q-btn
-                      icon="open_in_new"
-                      flat
-                      dense
-                      round
-                      size="sm"
-                      title="打开原文件"
-                      :href="getUrl(item.url)"
-                      target="_blank"
-                      @click.stop
-                    />
-                  </q-item-section>
-                </q-item>
-              </template>
-            </q-list>
+            <panel-subtitle-list
+              :video-path="data.video_f_path"
+              :sub-url-list="detialInfo?.sub_url_list ?? []"
+              :sub-f-path-list="detialInfo?.sub_f_path_list ?? []"
+              @preview="openSubtitlePreview"
+              @changed="getDetailInfo"
+            />
           </q-popup-proxy>
         </div>
-      </div>
 
-      <div class="movie-card__actions">
-        <btn-dialog-preview-video
-          v-if="hasSubtitle"
-          :subtitle-url-list="detialInfo?.sub_url_list"
-          :video-url="detialInfo?.video_url"
-          :path="data.video_f_path"
-        />
+        <div class="movie-card__meta-actions">
+          <btn-dialog-preview-video
+            v-if="hasSubtitle"
+            :subtitle-url-list="detialInfo?.sub_url_list"
+            :video-url="detialInfo?.video_url"
+            :path="data.video_f_path"
+          />
 
-        <q-btn v-if="hasSubtitle" color="primary" icon="av_timer" flat dense round title="校时间轴" @click.stop>
-          <q-popup-proxy anchor="top right">
-            <q-list dense class="movie-card__subtitle-list">
-              <q-item
-                v-for="(item, index) in detialInfo.sub_url_list"
-                :key="`${item}-fix`"
-                clickable
-                v-ripple
-                v-close-popup
-                @click="
-                  doFixSubtitleTimeline({
-                    videoPath: data.video_f_path,
-                    subPath: detialInfo.sub_f_path_list[index],
-                  })
-                "
-              >
-                <q-item-section side>{{ index + 1 }}.</q-item-section>
-                <q-item-section class="overflow-hidden ellipsis" :title="item.split(/\/|\\/).pop()">
-                  {{ item.split(/\/|\\/).pop() }}
-                </q-item-section>
-                <q-item-section side>
-                  <q-icon
-                    v-if="timelineFixStatus(detialInfo.sub_f_path_list[index]) === 'pending'"
-                    name="schedule"
-                    color="warning"
-                    size="18px"
-                  />
-                  <q-icon
-                    v-else-if="timelineFixStatus(detialInfo.sub_f_path_list[index]) === 'done'"
-                    name="check_circle"
-                    color="positive"
-                    size="18px"
-                  />
-                  <q-icon
-                    v-else-if="['failed', 'timeout'].includes(timelineFixStatus(detialInfo.sub_f_path_list[index]))"
-                    name="error"
-                    color="negative"
-                    size="18px"
-                  />
-                </q-item-section>
-                <q-item-section side>
-                  <q-icon name="av_timer" color="primary" size="18px" />
-                </q-item-section>
-              </q-item>
-            </q-list>
-          </q-popup-proxy>
-        </q-btn>
-
-        <btn-dialog-search-subtitle :path="props.data.video_f_path" is-movie />
-
-        <q-btn
-          color="primary"
-          round
-          flat
-          dense
-          icon="download_for_offline"
-          title="加入下载队列"
-          @click="downloadSubtitle"
-        />
-
-        <btn-ignore-video :path="props.data.video_f_path" :video-type="VIDEO_TYPE_MOVIE" />
+          <btn-dialog-search-subtitle :path="props.data.video_f_path" is-movie />
+        </div>
       </div>
 
       <div class="movie-card__upload">
@@ -145,16 +59,13 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import LibraryApi from 'src/api/LibraryApi';
-import { SystemMessage } from 'src/utils/message';
-import { VIDEO_TYPE_MOVIE } from 'src/constants/SettingConstants';
-import { useQuasar } from 'quasar';
-import { doFixSubtitleTimeline, getTimelineFixJobStatus, getUrl, subtitleUploadList } from 'pages/library/use-library';
-import BtnIgnoreVideo from 'pages/library/BtnIgnoreVideo';
+import { getUrl, subtitleUploadList } from 'pages/library/use-library';
 import BtnUploadSubtitle from 'pages/library/BtnUploadSubtitle';
 import BtnDialogPreviewVideo from 'pages/library/BtnDialogPreviewVideo';
 import BtnDialogSearchSubtitle from 'pages/library/BtnDialogSearchSubtitle';
 import DialogSubtitleText from 'pages/library/DialogSubtitleText';
-import { groupSubtitles, hasNonDanmakuSub } from 'src/utils/subtitle';
+import PanelSubtitleList from 'pages/library/PanelSubtitleList';
+import { hasNonDanmakuSub } from 'src/utils/subtitle';
 
 const props = defineProps({
   data: Object,
@@ -163,8 +74,6 @@ const props = defineProps({
     default: '200px',
   },
 });
-
-const $q = useQuasar();
 
 const posterInfo = ref(null);
 const detialInfo = ref(null);
@@ -190,49 +99,12 @@ const getDetailInfo = async () => {
 const hasSubtitle = computed(() => hasNonDanmakuSub(detialInfo.value?.sub_url_list));
 const hasAnySubtitle = computed(() => (detialInfo.value?.sub_url_list?.length ?? 0) > 0);
 
-const subtitleGroups = computed(() => groupSubtitles(detialInfo.value?.sub_url_list));
-
 const showSubtitlePreview = ref(false);
 const previewSubtitleUrl = ref('');
 
 const openSubtitlePreview = (url) => {
   previewSubtitleUrl.value = url;
   showSubtitlePreview.value = true;
-};
-
-const timelineFixStatus = (subPath) =>
-  getTimelineFixJobStatus({
-    videoPath: props.data.video_f_path,
-    subPath,
-  });
-
-const downloadSubtitle = async () => {
-  $q.dialog({
-    title: '加入下载队列',
-    message: '选择下载任务类型',
-    options: {
-      model: 3,
-      type: 'radio',
-      items: [
-        { label: '插队任务', value: 3 },
-        { label: '一次性任务（成功后忽略）', value: 0 },
-      ],
-    },
-    cancel: true,
-    persistent: true,
-  }).onOk(async (val) => {
-    const [, err] = await LibraryApi.downloadSubtitle({
-      video_type: VIDEO_TYPE_MOVIE,
-      physical_video_file_full_path: props.data.video_f_path,
-      task_priority_level: val,
-      media_server_inside_video_id: props.data.media_server_inside_video_id,
-    });
-    if (err !== null) {
-      SystemMessage.error(err.message);
-    } else {
-      SystemMessage.success('已加入下载队列');
-    }
-  });
 };
 
 watch(subtitleUploadList, (val, oldVal) => {
@@ -334,15 +206,15 @@ onMounted(() => {
 }
 
 /* 图标操作行：所有入口统一成同尺寸圆形图标，悬停反馈一致 */
-.movie-card__actions {
+/* 预览/搜索两个图标按钮贴在状态徽章右侧 */
+.movie-card__meta-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 4px;
-  margin-top: auto;
+  margin-left: auto;
 }
 
-.movie-card__actions :deep(.q-btn) {
+.movie-card__meta-actions :deep(.q-btn) {
   width: 32px;
   height: 32px;
   min-height: 32px;
@@ -350,36 +222,17 @@ onMounted(() => {
   border-radius: 50%;
 }
 
-.movie-card__actions :deep(.q-btn .q-icon) {
+.movie-card__meta-actions :deep(.q-btn .q-icon) {
   font-size: 18px;
 }
 
 /* 上传单独一行放最底部：浅主色底 + 撑满，和上面一排扁平图标区分开 */
 .movie-card__upload {
-  border-radius: var(--csf-radius-sm);
-  background: var(--csf-primary-soft);
+  margin-top: auto;
 }
 
 .movie-card__upload :deep(.q-btn) {
   width: 100%;
-  min-height: 36px;
-  padding: 0 var(--csf-space-3);
-  font-size: 14px;
-}
-
-.movie-card__upload :deep(.q-icon) {
-  font-size: 18px;
-}
-
-.movie-card__subtitle-list {
-  min-width: 300px;
-}
-
-.movie-card__subtitle-group {
-  padding: 6px 12px 2px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--csf-text-subtle);
 }
 
 .text-ellipsis-line-2 {

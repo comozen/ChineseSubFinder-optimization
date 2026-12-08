@@ -3,11 +3,11 @@ package manual_upload_sub_2_local
 import (
 	"sync"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/scan_logic"
 	"github.com/pkg/errors"
 
+	embyHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/emby_helper"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/save_sub_helper"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	subCommon "github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter/common"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_parser/ass"
@@ -26,7 +26,7 @@ import (
 type ManualUploadSub2Local struct {
 	log              *logrus.Logger
 	saveSubHelper    *save_sub_helper.SaveSubHelper // 保存字幕的逻辑
-	scanLogic        *scan_logic.ScanLogic          // 是否扫描逻辑
+	embyHelper       *embyHelper.EmbyHelper         // 刷新 Emby 中这个视频的字幕列表
 	subNameFormatter subCommon.FormatterName        // 从 inSubFormatter 推断出来
 	processQueue     *llq.Queue
 	jobSet           *hashset.Set
@@ -37,12 +37,12 @@ type ManualUploadSub2Local struct {
 	workingJob       *Job // 正在操作的任务的路径
 }
 
-func NewManualUploadSub2Local(log *logrus.Logger, saveSubHelper *save_sub_helper.SaveSubHelper, scanLogic *scan_logic.ScanLogic) *ManualUploadSub2Local {
+func NewManualUploadSub2Local(log *logrus.Logger, saveSubHelper *save_sub_helper.SaveSubHelper, embyHelper *embyHelper.EmbyHelper) *ManualUploadSub2Local {
 
 	m := &ManualUploadSub2Local{
 		log:           log,
 		saveSubHelper: saveSubHelper,
-		scanLogic:     scanLogic,
+		embyHelper:    embyHelper,
 		processQueue:  llq.New(),
 		jobSet:        hashset.New(),
 		jobResultMap:  sync.Map{},
@@ -189,6 +189,7 @@ func (m *ManualUploadSub2Local) processSub(job *Job) error {
 			err = errors.New("FixSubFileTimeline," + job.VideoFPath + "," + job.SubFPath + "," + err.Error())
 			return err
 		}
+		go m.refreshEmbyOneVideoSubList(job.VideoFPath)
 		return nil
 	}
 
@@ -210,28 +211,39 @@ func (m *ManualUploadSub2Local) processSub(job *Job) error {
 		return err
 	}
 
-	var skipInfo *models.SkipScanInfo
 	if m.subNameFormatter == subCommon.Emby {
 		err = m.saveSubHelper.WriteSubFile2VideoPath(job.VideoFPath, *subFileInfo, "manual", true, false)
 		if err != nil {
 			err = errors.New("WriteSubFile2VideoPath," + job.VideoFPath + "," + err.Error())
 			return err
 		}
-		// 默认设置这个视频“跳过”（跳过扫描和下载字幕）属性
-		skipInfo = models.NewSkipScanInfoByMovie(job.VideoFPath, true)
 	} else {
 		err = m.saveSubHelper.WriteSubFile2VideoPath(job.VideoFPath, *subFileInfo, "manual", false, false)
 		if err != nil {
 			err = errors.New("WriteSubFile2VideoPath," + job.VideoFPath + "," + err.Error())
 			return err
 		}
-		// 默认设置这个视频“跳过”（跳过扫描和下载字幕）属性
-		skipInfo = models.NewSkipScanInfoBySeriesEx(job.VideoFPath, true)
 	}
 
-	m.scanLogic.Set(skipInfo)
+	go m.refreshEmbyOneVideoSubList(job.VideoFPath)
 
 	return nil
+}
+
+// refreshEmbyOneVideoSubList 刷新 Emby 中这个视频的字幕列表，失败或查不到都不影响上传结果
+func (m *ManualUploadSub2Local) refreshEmbyOneVideoSubList(videoFPath string) {
+	if m.embyHelper == nil || settings.Get().EmbySettings.Enable == false {
+		return
+	}
+
+	hit, err := m.embyHelper.RefreshOneVideoSubListByPhysicalPath(settings.Get().EmbySettings, videoFPath)
+	if err != nil {
+		m.log.Errorln("refreshEmbyOneVideoSubList", videoFPath, err)
+		return
+	}
+	if hit == false {
+		m.log.Infoln("refreshEmbyOneVideoSubList, video not found in Emby recent list, skip:", videoFPath)
+	}
 }
 
 type Job struct {

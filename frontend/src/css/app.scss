@@ -246,9 +246,23 @@ a {
 }
 
 .q-btn:not(.q-btn--round) .q-btn__content {
-  gap: 8px;
   font-weight: 600;
   letter-spacing: 0;
+}
+
+/* 浅主色底的次级操作按钮（上传本地字幕、添加一行）：与 dense 输入框同高同一套描边反馈 */
+.q-btn.csf-btn-soft:not(.q-btn--round) {
+  min-height: 36px;
+  padding: 0 var(--csf-space-3);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-primary-soft);
+  color: var(--csf-primary);
+  font-size: 14px;
+}
+
+.q-btn.csf-btn-soft .q-icon,
+.q-btn.csf-btn-soft .q-spinner {
+  font-size: 18px;
 }
 
 .q-btn--outline {
@@ -462,6 +476,37 @@ a {
   max-width: none;
   justify-self: end;
   justify-content: flex-end;
+}
+
+/* 可增删列表：每行一个输入框 + 删除按钮，底部统一「添加一行」 */
+.csf-list-editor {
+  display: grid;
+  gap: var(--csf-space-2);
+  width: 100%;
+}
+
+.csf-list-editor__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* 输入框底部预留了校验提示的空间，整格居中会让按钮比可见输入框低一截 */
+  align-items: start;
+  gap: var(--csf-space-3);
+}
+
+/* 按钮和 40px 高的 dense 输入框对齐成同尺寸方块 */
+.csf-list-editor__row .q-btn {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
+.csf-list-editor__input {
+  min-width: 0;
+}
+
+.csf-list-editor__add {
+  justify-self: start;
 }
 
 /* 提示条：统一用 q-banner + csf-banner，行内的注意事项只有这一种写法 */

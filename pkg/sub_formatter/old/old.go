@@ -4,7 +4,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
 	language2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
 )
@@ -95,14 +94,14 @@ func IsOldVersionSubPrefixName(subFileName string) (bool, string, string) {
 	secondOk := true
 	tmpSecond := strings.ReplaceAll(spStrings[1], "]", "")
 	switch tmpSecond {
-	case common.SubSiteZiMuKu:
-		site = common.SubSiteZiMuKu
-	case common.SubSiteSubHd:
-		site = common.SubSiteSubHd
-	case common.SubSiteShooter:
-		site = common.SubSiteShooter
-	case common.SubSiteXunLei:
-		site = common.SubSiteXunLei
+	case "zimuku":
+		site = "zimuku"
+	case "subhd":
+		site = "subhd"
+	case "shooter":
+		site = "shooter"
+	case "xunlei":
+		site = "xunlei"
 	default:
 		secondOk = false
 	}

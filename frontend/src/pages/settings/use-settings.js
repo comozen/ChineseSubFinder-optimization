@@ -60,29 +60,6 @@ export const useSettings = () => {
 
 export const submitting = ref(false);
 
-const validateLLMSubtitleFallback = () => {
-  const llm = formModel.experimental_function?.llm_subtitle_fallback;
-  if (!llm?.enable) {
-    return null;
-  }
-
-  const requiredFields = [
-    ['服务提供方', llm.provider],
-    ['接口地址', llm.base_url],
-    ['API key', llm.api_key],
-    ['模型', llm.model],
-    ['源语言', llm.source_language],
-    ['目标语言', llm.target_language],
-  ];
-
-  const missingField = requiredFields.find(([, value]) => !String(value ?? '').trim());
-  if (missingField) {
-    return `${missingField[0]}不能为空`;
-  }
-
-  return null;
-};
-
 export const submitAll = async () => {
   if (isRunningInDocker.value) {
     const isMoviePathStarsWithMedia = formModel.common_settings.movie_paths.every((path) => path.startsWith('/media'));
@@ -101,15 +78,7 @@ export const submitAll = async () => {
       return;
     }
   }
-  const llmValidationError = validateLLMSubtitleFallback();
-  if (llmValidationError) {
-    SystemMessage.error(llmValidationError);
-    return;
-  }
   submitting.value = true;
-  if (formModel.experimental_function?.local_chrome_settings) {
-    formModel.experimental_function.local_chrome_settings.configured = true;
-  }
   const [, err] = await SettingApi.update(formModel);
   submitting.value = false;
   if (err !== null) {
@@ -131,11 +100,10 @@ export const getExportSettings = (includeSensitive = false) => {
   if (!includeSensitive) {
     delete data.user_info;
     delete data.advanced_settings.proxy_settings;
-    delete data.common_settings.threads;
     delete data.emby_settings.api_key;
     delete data.emby_settings.address_url;
     delete data.experimental_function.api_key_settings;
-    delete data.experimental_function.llm_subtitle_fallback.api_key;
+    delete data.experimental_function.llm_subtitle_fallback?.api_key;
   }
   return data;
 };

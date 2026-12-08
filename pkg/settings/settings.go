@@ -15,10 +15,8 @@ type Settings struct {
 	configFPath           string
 	UserInfo              *UserInfo              `json:"user_info"`
 	CommonSettings        *CommonSettings        `json:"common_settings"`
-	SubtitleSources       *SubtitleSources       `json:"subtitle_sources"`
 	AdvancedSettings      *AdvancedSettings      `json:"advanced_settings"`
 	EmbySettings          *EmbySettings          `json:"emby_settings"`
-	DeveloperSettings     *DeveloperSettings     `json:"developer_settings"`
 	TimelineFixerSettings *TimelineFixerSettings `json:"timeline_fixer_settings"`
 	ExperimentalFunction  *ExperimentalFunction  `json:"experimental_function"`
 }
@@ -66,10 +64,6 @@ func SetFullNewSettings(inSettings *Settings) error {
 	_settingsLocker.Lock()
 	defer _settingsLocker.Unlock()
 
-	if err := inSettings.Validate(); err != nil {
-		return err
-	}
-
 	nowConfigFPath := _settings.configFPath
 	_settings = inSettings
 	_settings.configFPath = nowConfigFPath
@@ -89,10 +83,8 @@ func NewSettings(configRootDirFPath string) *Settings {
 		configFPath:           nowConfigFPath,
 		UserInfo:              &UserInfo{},
 		CommonSettings:        NewCommonSettings(),
-		SubtitleSources:       NewSubtitleSources(),
 		AdvancedSettings:      NewAdvancedSettings(),
 		EmbySettings:          NewEmbySettings(),
-		DeveloperSettings:     NewDeveloperSettings(),
 		TimelineFixerSettings: NewTimelineFixerSettings(),
 		ExperimentalFunction:  NewExperimentalFunction(),
 	}
@@ -105,7 +97,6 @@ func (s *Settings) read() error {
 	}
 
 	s.ensureDefaults()
-	s.AdvancedSettings.SuppliersSettings.ReSetSearchUrl()
 	s.TimelineFixerSettings.Check()
 
 	newEmbyAddressURL := removeSuffixAddressSlash(s.EmbySettings.AddressUrl)
@@ -120,7 +111,6 @@ func (s *Settings) read() error {
 
 func (s *Settings) Save() error {
 	s.ensureDefaults()
-	s.AdvancedSettings.SuppliersSettings.ReSetSearchUrl()
 	s.TimelineFixerSettings.Check()
 
 	newEmbyAddressURL := removeSuffixAddressSlash(s.EmbySettings.AddressUrl)
@@ -145,32 +135,11 @@ func (s *Settings) GetNoPasswordSettings() *Settings {
 
 func (s *Settings) Check() {
 	s.ensureDefaults()
-	s.AdvancedSettings.SuppliersSettings.ReSetSearchUrl()
 	s.TimelineFixerSettings.Check()
 
-	if s.AdvancedSettings.Topic < 0 || s.AdvancedSettings.Topic > 3 {
-		s.AdvancedSettings.Topic = 1
+	if s.CommonSettings.Threads <= 0 || s.CommonSettings.Threads > 6 {
+		s.CommonSettings.Threads = 6
 	}
-	if s.AdvancedSettings.DebugMode == true {
-		s.CommonSettings.Threads = 1
-	} else {
-		if s.CommonSettings.Threads <= 0 || s.CommonSettings.Threads > 6 {
-			s.CommonSettings.Threads = 6
-		}
-	}
-
-	s.AdvancedSettings.TaskQueue.Check()
-	s.AdvancedSettings.DownloadFileCache.Check()
-}
-
-func (s *Settings) Validate() error {
-	if s == nil {
-		return nil
-	}
-	if s.ExperimentalFunction == nil {
-		return nil
-	}
-	return s.ExperimentalFunction.LLMSubtitleFallback.Validate()
 }
 
 func (s *Settings) ensureDefaults() {
@@ -180,11 +149,6 @@ func (s *Settings) ensureDefaults() {
 	if s.CommonSettings == nil {
 		s.CommonSettings = NewCommonSettings()
 	}
-	if s.SubtitleSources == nil {
-		s.SubtitleSources = NewSubtitleSources()
-	} else {
-		s.SubtitleSources.ensureDefaults()
-	}
 	if s.AdvancedSettings == nil {
 		s.AdvancedSettings = NewAdvancedSettings()
 	} else {
@@ -193,16 +157,11 @@ func (s *Settings) ensureDefaults() {
 	if s.EmbySettings == nil {
 		s.EmbySettings = NewEmbySettings()
 	}
-	if s.DeveloperSettings == nil {
-		s.DeveloperSettings = NewDeveloperSettings()
-	}
 	if s.TimelineFixerSettings == nil {
 		s.TimelineFixerSettings = NewTimelineFixerSettings()
 	}
 	if s.ExperimentalFunction == nil {
 		s.ExperimentalFunction = NewExperimentalFunction()
-	} else {
-		s.ExperimentalFunction.ensureDefaults()
 	}
 }
 

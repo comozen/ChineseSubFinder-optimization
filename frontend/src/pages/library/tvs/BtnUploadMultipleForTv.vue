@@ -1,5 +1,6 @@
 <template>
   <q-btn
+    class="csf-btn-soft"
     color="primary"
     flat
     icon="upload"

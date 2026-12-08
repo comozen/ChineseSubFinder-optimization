@@ -1,7 +1,13 @@
 <template>
   <q-btn color="primary" icon="smart_display" flat dense v-bind="$attrs" @click="handleBtnClick" title="预览" />
 
-  <q-dialog v-model="visible" transition-show="slide-up" transition-hide="slide-down" @before-show="handleBeforeShow">
+  <q-dialog
+    v-model="visible"
+    transition-show="slide-up"
+    transition-hide="slide-down"
+    @before-show="handleBeforeShow"
+    @hide="stopPlayback"
+  >
     <q-card class="preview-dialog">
       <q-card-section class="preview-dialog__header">
         <div class="preview-dialog__heading">
@@ -213,6 +219,18 @@ const handleGetArtInstance = (instance) => {
   instance.video?.addEventListener('seeked', updateActiveTexts);
 
   updateActiveTexts();
+};
+
+// 关闭时立刻中止视频请求：只 destroy 播放器不保证马上断掉已经发出的 Range 请求，
+// 残留连接会占着同域并发连接数，让其它接口请求排队
+const stopPlayback = () => {
+  const video = artInstance.value?.video;
+  if (!video) {
+    return;
+  }
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
 };
 
 const handleBeforeShow = () => {

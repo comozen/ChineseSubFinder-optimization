@@ -2,7 +2,6 @@ package main
 
 import (
 	"flag"
-	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -10,30 +9,20 @@ import (
 	"github.com/ChineseSubFinder/ChineseSubFinder/internal/backend"
 	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/cache_center"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/common"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/downloader"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/cron_helper"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/file_downloader"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/random_auth_key"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter"
 	"github.com/sirupsen/logrus"
 )
 
 func newLog() *logrus.Logger {
-	var level logrus.Level
-
-	// Enable debug logging when the marker file exists in the config directory.
-	if pkg.IsFile(filepath.Join(pkg.ConfigRootDirFPath(), log_helper.DebugFileName)) == true {
-		level = logrus.DebugLevel
-	} else {
-		level = logrus.InfoLevel
-	}
-
 	logger := log_helper.NewLogHelper(
 		log_helper.LogNameChineseSubFinder,
 		pkg.ConfigRootDirFPath(),
-		level, time.Duration(7*24)*time.Hour, time.Duration(24)*time.Hour,
+		logrus.InfoLevel, time.Duration(7*24)*time.Hour, time.Duration(24)*time.Hour,
 		settings.Get().ExperimentalFunction.ExtendLog)
 	logger.AddHook(log_helper.NewLoggerHub())
 
@@ -52,7 +41,6 @@ func init() {
 	log_helper.CleanAndLoadOnceLogs()
 	loggerBase = newLog()
 	AppVersion = resolveAppVersion()
-	pkg.SetLiteMode(false)
 
 	loggerBase.Infoln("ChineseSubFinder Version:", AppVersion)
 	pkg.SetAppVersion(AppVersion)
@@ -79,23 +67,6 @@ func init() {
 }
 
 func main() {
-	// Create or remove the debug marker file based on current settings.
-	if settings.Get().AdvancedSettings.DebugMode == true {
-		err := log_helper.WriteDebugFile()
-		if err != nil {
-			loggerBase.Errorln("log_helper.WriteDebugFile " + err.Error())
-		}
-		loggerBase = newLog()
-		loggerBase.Infoln("Reload Log Settings, level = Debug")
-	} else {
-		err := log_helper.DeleteDebugFile()
-		if err != nil {
-			loggerBase.Errorln("log_helper.DeleteDebugFile " + err.Error())
-		}
-		loggerBase = newLog()
-		loggerBase.Infoln("Reload Log Settings, level = Info")
-	}
-
 	if pkg.LinuxConfigPathInSelfPath() != "" {
 		loggerBase.Infoln("SetLinuxConfigPathInSelfPath:", pkg.LinuxConfigPathInSelfPath())
 
@@ -126,17 +97,11 @@ func main() {
 	}
 
 	// Start the HTTP server first so the UI can observe initialization progress.
-	fileDownloader := file_downloader.NewFileDownloader(
-		cache_center.NewCacheCenter("local_task_queue", loggerBase),
-		random_auth_key.AuthKey{
-			BaseKey:  pkg.BaseKey(),
-			AESKey16: pkg.AESKey16(),
-			AESIv16:  pkg.AESIv16(),
-		},
-	)
+	fileDownloader := file_downloader.NewFileDownloader(loggerBase)
 
-	// Scheduled task helper.
-	cronHelper := cron_helper.NewCronHelper(fileDownloader)
+	downloader := downloader.NewDownloader(
+		sub_formatter.GetSubFormatter(loggerBase, settings.Get().AdvancedSettings.SubNameFormatter),
+		fileDownloader)
 
 	// Allow overriding the port from an external file.
 	nowPort := pkg.ReadCustomPortFile(loggerBase)
@@ -145,7 +110,7 @@ func main() {
 	restartSignal := make(chan interface{}, 1)
 	defer close(restartSignal)
 
-	bend := backend.NewBackEnd(loggerBase, cronHelper, nowPort, restartSignal)
+	bend := backend.NewBackEnd(loggerBase, fileDownloader, downloader, nowPort, restartSignal)
 	go bend.Restart()
 	restartSignal <- 1
 

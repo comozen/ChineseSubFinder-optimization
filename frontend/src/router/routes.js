@@ -19,12 +19,6 @@ const routes = [
         meta: { title: '连续剧', icon: 'live_tv' },
       },
       {
-        name: 'jobs',
-        path: 'jobs',
-        component: () => import('pages/jobs/index.vue'),
-        meta: { title: '下载队列', icon: 'assignment' },
-      },
-      {
         name: 'settings',
         path: 'settings',
         component: () => import('pages/settings/index.vue'),

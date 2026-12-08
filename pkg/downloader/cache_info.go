@@ -5,12 +5,8 @@ import (
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
 	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/task_queue"
-	vsh "github.com/ChineseSubFinder/ChineseSubFinder/pkg/video_scan_and_refresh_helper"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/strcut_json"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
 )
 
 func (d *Downloader) SetMovieAndSeasonInfo(movieInfos []backend2.MovieInfo, seasonInfos []backend2.SeasonInfo) {
@@ -26,54 +22,6 @@ func (d *Downloader) GetMovieInfoAndSeasonInfo() ([]backend2.MovieInfo, []backen
 	defer d.cacheLocker.Unlock()
 	// 全部都获取
 	return d.getMovieInfoAndSeasonInfo(0)
-}
-
-func (d *Downloader) UpdateInfo(job task_queue.OneJob) {
-	d.cacheLocker.Lock()
-	defer d.cacheLocker.Unlock()
-
-	// 搜索字幕
-	matchedSubFileByOneVideo, err := sub_helper.SearchMatchedSubFileByOneVideo(d.log, job.VideoFPath)
-	if err != nil {
-		d.log.Errorln("SearchMatchedSubFileByOneVideo", err)
-		return
-	}
-
-	if job.VideoType == common.Movie {
-		// 更新 movieInfo
-		// 更新缓存, 存在，更新, 不存在，跳过
-		if oneMovieInfo, ok := d.movieInfoMap[job.VideoFPath]; ok == true {
-
-			oneMovieInfo.MediaServerInsideVideoID = job.MediaServerInsideVideoID
-			oneMovieInfo.SubFPathList = matchedSubFileByOneVideo
-			d.movieInfoMap[job.VideoFPath] = oneMovieInfo
-			// 写入本地缓存
-			backendMovieInfo, _ := d.getMovieInfoAndSeasonInfo(1)
-			err = d.saveVideoListCache(backendMovieInfo, nil)
-			if err != nil {
-				d.log.Errorln("saveVideoListCache", job.VideoFPath, err)
-				return
-			}
-		}
-	} else if job.VideoType == common.Series {
-		// 更新 seasonInfo
-		// 更新缓存, 存在，更新, 不存在，跳过
-		if oneSeasonInfo, ok := d.seasonInfoMap[job.SeriesRootDirPath]; ok == true {
-
-			if nowOneVideoInfo, ok := oneSeasonInfo.OneVideoInfoMap[job.VideoFPath]; ok == true {
-				nowOneVideoInfo.MediaServerInsideVideoID = job.MediaServerInsideVideoID
-				nowOneVideoInfo.SubFPathList = matchedSubFileByOneVideo
-				d.seasonInfoMap[job.SeriesRootDirPath].OneVideoInfoMap[job.VideoFPath] = nowOneVideoInfo
-				// 写入本地缓存
-				_, backendSeasonInfo := d.getMovieInfoAndSeasonInfo(2)
-				err = d.saveVideoListCache(nil, backendSeasonInfo)
-				if err != nil {
-					d.log.Errorln("saveVideoListCache", job.VideoFPath, err)
-					return
-				}
-			}
-		}
-	}
 }
 
 func (d *Downloader) setMovieAndSeasonInfo(movieInfos []backend2.MovieInfo, seasonInfos []backend2.SeasonInfo, skip ...bool) {
@@ -254,7 +202,7 @@ func (d *Downloader) loadVideoListCache() error {
 }
 
 // SetMovieAndSeasonInfoV2 只把第一级目录的信息给缓存下来，比如 x:\电影\壮志凌云\壮志凌云.mp4 或者是连续剧的 x:\连续剧\绝命毒师 根目录
-func (d *Downloader) SetMovieAndSeasonInfoV2(mainList *vsh.NormalScanVideoResult) error {
+func (d *Downloader) SetMovieAndSeasonInfoV2(mainList *backend2.NormalScanVideoResult) error {
 
 	d.cacheLocker.Lock()
 	defer d.cacheLocker.Unlock()

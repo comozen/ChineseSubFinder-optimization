@@ -6,15 +6,9 @@
           <q-tab v-for="item in tabs" :key="item.name" :name="item.name" :label="item.label" :icon="item.icon" />
         </q-tabs>
 
-        <q-card flat :class="['settings-shell__card', 'app-surface', { 'settings-shell__card--locked': isJobRunning }]">
+        <q-card flat class="settings-shell__card app-surface">
           <q-form @submit="submitAll" class="settings-shell__form">
-            <q-tab-panels
-              v-model="tab"
-              animated
-              class="settings-panels"
-              :class="{ disabled: isJobRunning }"
-              :style="{ pointerEvents: isJobRunning ? 'none' : 'default' }"
-            >
+            <q-tab-panels v-model="tab" animated class="settings-panels">
               <q-tab-panel v-for="group in tabGroups" :key="group.name" :name="group.name">
                 <div class="settings-section-stack">
                   <section v-for="section in group.sections" :key="section.title" class="settings-section">
@@ -46,12 +40,9 @@ import { computed, ref } from 'vue';
 import BasicSettings from 'pages/settings/SettingsPanelBasic';
 import AdvancedSettings from 'pages/settings/SettingsPanelAdvanced';
 import EmbySettings from 'pages/settings/SettingsPanelEmby';
-import DevelopmentSettings from 'pages/settings/SettingsPanelDevelopment';
 import { formModel, submitAll, useSettings } from 'pages/settings/use-settings';
-import { isJobRunning } from 'src/store/systemState';
 import ExperimentSettings from 'pages/settings/SettingsPanelExperiment';
 import FormSubmitArea from 'pages/settings/FormSubmitArea';
-import SubSourceSettings from 'pages/settings/SettingsPanelSubSource';
 
 const tab = ref('library');
 
@@ -59,10 +50,9 @@ const isSettingsLoaded = computed(() => Object.keys(formModel).length);
 
 // Tab 与分区统一描述，避免 4 段重复模板
 const tabs = [
-  { name: 'library', label: '影视库', icon: 'folder' },
-  { name: 'providers', label: '字幕策略', icon: 'subtitles' },
-  { name: 'runtime', label: '下载规则', icon: 'download' },
-  { name: 'system', label: '扩展与维护', icon: 'extension' },
+  { name: 'library', label: '媒体库配置', icon: 'folder' },
+  { name: 'runtime', label: '运行规则', icon: 'tune' },
+  { name: 'system', label: '扩展能力', icon: 'extension' },
 ];
 
 const tabGroups = [
@@ -70,7 +60,7 @@ const tabGroups = [
     name: 'library',
     sections: [
       {
-        title: '影视库路径',
+        title: '媒体库路径',
         subtitle: '管理电影、剧集目录，以及扫描周期和基础并发设置。',
         icon: 'folder_open',
         component: BasicSettings,
@@ -84,22 +74,11 @@ const tabGroups = [
     ],
   },
   {
-    name: 'providers',
-    sections: [
-      {
-        title: '字幕源与回退',
-        subtitle: '统一管理字幕供应商、下载顺序和显式回退开关。',
-        icon: 'cloud_download',
-        component: SubSourceSettings,
-      },
-    ],
-  },
-  {
     name: 'runtime',
     sections: [
       {
-        title: '下载规则与网络',
-        subtitle: '统一管理代理、任务队列、字幕命名、时间轴和 TMDB 配置。',
+        title: '运行规则',
+        subtitle: '统一管理调试模式、自定义扩展名、时间轴和 TMDB 配置。',
         icon: 'tune',
         component: AdvancedSettings,
       },
@@ -110,15 +89,9 @@ const tabGroups = [
     sections: [
       {
         title: '扩展能力',
-        subtitle: '集中放置浏览器、LLM 回退、编码转换和开放接口等扩展项。',
+        subtitle: '集中放置编码转换和开放接口等扩展项。',
         icon: 'extension',
         component: ExperimentSettings,
-      },
-      {
-        title: '通知与维护',
-        subtitle: '保留异常通知和维护相关选项，避免和核心配置混在一起。',
-        icon: 'notifications',
-        component: DevelopmentSettings,
       },
     ],
   },
@@ -139,10 +112,6 @@ useSettings();
   width: min(100%, 1100px);
   min-width: 0;
   padding: var(--csf-space-5);
-}
-
-.settings-shell__card--locked {
-  box-shadow: var(--csf-shadow-float);
 }
 
 .settings-tabs {
@@ -170,8 +139,9 @@ useSettings();
 
 .settings-tabs :deep(.q-tab) {
   min-width: 0;
-  min-height: 40px;
-  padding: 0 var(--csf-space-4);
+  /* 高度交给上下 padding 决定，min-height 会把 8px 顶掉 */
+  min-height: 0;
+  padding: var(--csf-space-2) var(--csf-space-6);
   border-radius: var(--csf-radius-sm);
   color: var(--csf-text-secondary);
 }
@@ -234,26 +204,6 @@ useSettings();
   padding: 0;
 }
 
-/* 只读态：保持原样可读，仅禁用交互 */
-.settings-panels.disabled :deep(.disabled),
-.settings-panels.disabled :deep([disabled]) {
-  opacity: 1 !important;
-}
-
-.settings-panels.disabled :deep(.q-field--disabled .q-field__control),
-.settings-panels.disabled :deep(.q-field__control[aria-disabled='true']) {
-  background: var(--csf-surface-muted) !important;
-  box-shadow: var(--csf-shadow-inset-faint) !important;
-}
-
-.settings-panels.disabled :deep(.q-field__native),
-.settings-panels.disabled :deep(.q-field__input),
-.settings-panels.disabled :deep(.q-field__label),
-.settings-panels.disabled :deep(.q-item__label),
-.settings-panels.disabled :deep(.q-tab__label) {
-  color: var(--csf-text-subtle) !important;
-}
-
 /* 分区：不套框，层级只靠标题与间距表达 */
 .settings-section-stack {
   display: grid;
@@ -306,8 +256,8 @@ useSettings();
 
   .settings-tabs :deep(.q-tab) {
     flex: 1 1 auto;
-    min-height: 40px;
-    padding: 0 var(--csf-space-2);
+    min-height: 0;
+    padding: 8px var(--csf-space-2);
   }
 
   .settings-tabs :deep(.q-tab__label) {

@@ -3,6 +3,7 @@ package v1
 import (
 	"fmt"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strconv"
 
@@ -10,9 +11,18 @@ import (
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
 
+	embyHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/emby_helper"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
 	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
 	"github.com/gin-gonic/gin"
 )
+
+type DeleteSubtitleReq struct {
+	VideoFPath string `json:"video_f_path"`
+	SubFPath   string `json:"sub_f_path"`
+}
 
 type FixSubtitleTimelineReq struct {
 	VideoFPath string `json:"video_f_path"`
@@ -27,7 +37,13 @@ func (cb *ControllerBase) RefreshMediaServerSubList(c *gin.Context) {
 		cb.ErrorProcess(c, "RefreshMediaServerSubList", err)
 	}()
 
-	err = cb.videoScanAndRefreshHelper.RefreshMediaServerSubList()
+	if settings.Get().EmbySettings.Enable == false {
+		c.JSON(http.StatusOK, backend2.ReplyCommon{Message: "ok"})
+		return
+	}
+
+	emHelper := embyHelper.NewEmbyHelper(cb.fileDownloader.MediaInfoDealers)
+	_, err = emHelper.RefreshEmbySubList(settings.Get().EmbySettings, common.EmbyApiGetItemsLimitMax)
 	if err != nil {
 		cb.log.Errorln("RefreshMediaServerSubList", err)
 		return
@@ -35,6 +51,57 @@ func (cb *ControllerBase) RefreshMediaServerSubList(c *gin.Context) {
 
 	c.JSON(http.StatusOK, backend2.ReplyCommon{Message: "ok"})
 	return
+}
+
+// DeleteSubtitle 删除一个视频已经匹配到的本地字幕文件
+func (cb *ControllerBase) DeleteSubtitle(c *gin.Context) {
+	var err error
+	defer func() {
+		// 统一的异常处理
+		cb.ErrorProcess(c, "DeleteSubtitle", err)
+	}()
+
+	req := DeleteSubtitleReq{}
+	err = c.ShouldBindJSON(&req)
+	if err != nil {
+		return
+	}
+	if req.VideoFPath == "" || req.SubFPath == "" {
+		err = fmt.Errorf("video_f_path or sub_f_path is empty")
+		return
+	}
+	if pkg.IsFile(req.VideoFPath) == false {
+		err = fmt.Errorf("video file not exist: %s", req.VideoFPath)
+		return
+	}
+
+	// 只允许删除这个视频匹配到的字幕，避免被当成任意文件删除接口
+	matchedSubs, err := sub_helper.SearchMatchedSubFileByOneVideo(cb.log, req.VideoFPath)
+	if err != nil {
+		return
+	}
+	wantSubFPath := filepath.Clean(req.SubFPath)
+	isMatched := false
+	for _, one := range matchedSubs {
+		if filepath.Clean(one) == wantSubFPath {
+			isMatched = true
+			break
+		}
+	}
+	if isMatched == false {
+		err = fmt.Errorf("subtitle file is not matched to this video: %s", req.SubFPath)
+		return
+	}
+
+	err = os.Remove(wantSubFPath)
+	if err != nil {
+		return
+	}
+
+	// 异步刷新 Emby 中这个视频的字幕列表，失败或查不到都不影响删除结果
+	go cb.downloader.RefreshEmbyOneVideoSubList(req.VideoFPath)
+
+	c.JSON(http.StatusOK, backend2.ReplyCommon{Message: "ok"})
 }
 
 // ManualUploadSubtitle2Local 人工上传字幕到本地
@@ -69,7 +136,7 @@ func (cb *ControllerBase) ManualUploadSubtitle2Local(c *gin.Context) {
 		return
 	}
 
-	cb.cronHelper.Downloader.ManualUploadSub2Local.Add(&manual_upload_sub_2_local.Job{
+	cb.downloader.ManualUploadSub2Local.Add(&manual_upload_sub_2_local.Job{
 		VideoFPath: videoFPath,
 		SubFPath:   filename,
 	})
@@ -102,7 +169,7 @@ func (cb *ControllerBase) FixSubtitleTimeline(c *gin.Context) {
 		return
 	}
 
-	cb.cronHelper.Downloader.ManualUploadSub2Local.Add(&manual_upload_sub_2_local.Job{
+	cb.downloader.ManualUploadSub2Local.Add(&manual_upload_sub_2_local.Job{
 		VideoFPath: req.VideoFPath,
 		SubFPath:   req.SubFPath,
 		Mode:       "fix_timeline_only",
@@ -119,7 +186,7 @@ func (cb *ControllerBase) ListManualUploadSubtitle2LocalJob(c *gin.Context) {
 		cb.ErrorProcess(c, "ListManualUploadSubtitle2LocalJob", err)
 	}()
 
-	listJob := cb.cronHelper.Downloader.ManualUploadSub2Local.ListJob()
+	listJob := cb.downloader.ManualUploadSub2Local.ListJob()
 	c.JSON(http.StatusOK, manual_upload_sub_2_local.Reply{
 		Jobs: listJob,
 	})
@@ -140,7 +207,7 @@ func (cb *ControllerBase) IsManualUploadSubtitle2LocalJobInQueue(c *gin.Context)
 		return
 	}
 
-	found := cb.cronHelper.Downloader.ManualUploadSub2Local.IsJobInQueue(&manual_upload_sub_2_local.Job{
+	found := cb.downloader.ManualUploadSub2Local.IsJobInQueue(&manual_upload_sub_2_local.Job{
 		VideoFPath: job.VideoFPath,
 		SubFPath:   job.SubFPath,
 		Mode:       job.Mode,
@@ -164,7 +231,7 @@ func (cb *ControllerBase) ManualUploadSubtitleResult(c *gin.Context) {
 		return
 	}
 
-	result := cb.cronHelper.Downloader.ManualUploadSub2Local.JobResult(&manual_upload_sub_2_local.Job{
+	result := cb.downloader.ManualUploadSub2Local.JobResult(&manual_upload_sub_2_local.Job{
 		VideoFPath: job.VideoFPath,
 		SubFPath:   job.SubFPath,
 		Mode:       job.Mode,
@@ -198,7 +265,7 @@ func (cb *ControllerBase) GetGenerateUploadURLHandle(c *gin.Context) {
 	//	return
 	//}
 	//
-	//bok, fileInfo, err := cb.cronHelper.FileDownloader.SubParserHub.DetermineFileTypeFromFile(job.SubFPath)
+	//bok, fileInfo, err := cb.fileDownloader.SubParserHub.DetermineFileTypeFromFile(job.SubFPath)
 	//if err != nil {
 	//	return
 	//}

@@ -62,15 +62,6 @@
 
       <div class="csf-field-row csf-field-row--toggle">
         <div class="csf-field-row__label">
-          <div class="csf-field-row__title">是否跳过已观看的</div>
-        </div>
-        <div class="csf-field-row__control csf-field-row__control--inline">
-          <q-toggle v-model="form.skip_watched" />
-        </div>
-      </div>
-
-      <div class="csf-field-row csf-field-row--toggle">
-        <div class="csf-field-row__label">
           <div class="csf-field-row__title">自动匹配 IMDB ID</div>
           <div class="csf-field-row__hint">开启后由程序自动匹配，无需手动指定</div>
         </div>

@@ -1,7 +1,6 @@
 package search
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -17,9 +16,23 @@ import (
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/decode"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/filter"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sort_things"
+	PTN "github.com/middelink/go-parse-torrent-name"
 	"github.com/emirpasic/gods/maps/treemap"
 	"github.com/sirupsen/logrus"
 )
+
+// parseSeasonAndEpisode 解析一集视频的季和集信息，解析不出来返回 -1, -1
+func parseSeasonAndEpisode(oneEpsFPath string) (int, int) {
+	oneSeriesEpisode, err := decode.GetVideoNfoInfo4OneSeriesEpisode(oneEpsFPath)
+	if err == nil {
+		return oneSeriesEpisode.Season, oneSeriesEpisode.Episode
+	}
+	parse, err := PTN.Parse(oneEpsFPath)
+	if err != nil || parse == nil {
+		return -1, -1
+	}
+	return parse.Season, parse.Episode
+}
 
 // VideoNameSearchKeywordMaker 拼接视频搜索的 title 和 年份
 func VideoNameSearchKeywordMaker(l *logrus.Logger, title string, year string) string {
@@ -219,9 +232,9 @@ func SeriesAllEpsAndSubtitles(l *logrus.Logger, dir string) (*backend.SeasonInfo
 
 			videoName := strings.ReplaceAll(filepath.Base(oneVideo), filepath.Ext(oneVideo), "")
 
-			skipInfo := models.NewSkipScanInfoBySeriesEx(oneVideo, true)
+			season, episode := parseSeasonAndEpisode(oneVideo)
 
-			if skipInfo.Season() == -1 || skipInfo.Eps() == -1 {
+			if season == -1 || episode == -1 {
 				// 无法解析的视频，跳过
 				l.Errorln("SeriesAllEpsAndSubtitles, Skip UnParse Video:", oneVideo)
 				continue
@@ -230,8 +243,8 @@ func SeriesAllEpsAndSubtitles(l *logrus.Logger, dir string) (*backend.SeasonInfo
 			nowOneVideoInfo := backend.OneVideoInfo{
 				Name:         filepath.Base(oneVideo),
 				VideoFPath:   oneVideo,
-				Season:       skipInfo.Season(),
-				Episode:      skipInfo.Eps(),
+				Season:       season,
+				Episode:      episode,
 				SubFPathList: make([]string, 0),
 				SubUrlList:   make([]string, 0),
 			}

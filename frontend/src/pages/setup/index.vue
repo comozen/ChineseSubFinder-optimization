@@ -136,7 +136,6 @@ const submit = async () => {
       address_url: setupState.form.emby.url,
       api_key: setupState.form.emby.apiKey,
       max_request_video_number: setupState.form.emby.limitCount,
-      skip_watched: setupState.form.emby.skipWatched,
       auto_or_manual: setupState.form.emby.autoOrManual,
       movie_paths_mapping: setupState.form.emby.movieFolderMap,
       series_paths_mapping: setupState.form.emby.seriesFolderMap,
