@@ -81,6 +81,8 @@ func InitRouter(
 
 	router.POST("/check-tmdb-api-settings", cbBase.CheckTmdbApiHandler)
 
+	router.POST("/check-ai-settings", cbBase.CheckAiSettingsHandler)
+
 	// v1路由: /v1/xxx
 	GroupV1 := router.Group("/" + cbV1.GetVersion())
 	{
@@ -97,8 +99,13 @@ func InitRouter(
 		GroupV1.POST("/video/list/series_poster", cbV1.SeriesPoster)
 		GroupV1.POST("/video/list/one_movie_subs", cbV1.OneMovieSubs)
 		GroupV1.POST("/video/list/one_series_subs", cbV1.OneSeriesSubs)
+		GroupV1.POST("/video/list/embedded_sub_content", cbV1.EmbeddedSubContent)
 
 		GroupV1.POST("/subtitles/refresh_media_server_sub_list", cbV1.RefreshMediaServerSubList)
+		GroupV1.POST("/subtitles/translate_embedded", cbV1.TranslateEmbeddedSub)
+		GroupV1.GET("/subtitles/translate_records", cbV1.TranslateRecords)
+		GroupV1.DELETE("/subtitles/translate_records/:id", cbV1.DeleteTranslateRecord)
+		GroupV1.POST("/subtitles/translate_record_compare", cbV1.TranslateRecordCompare)
 		GroupV1.POST("/subtitles/manual_upload_2_local", cbV1.ManualUploadSubtitle2Local)
 		GroupV1.POST("/subtitles/fix_timeline", cbV1.FixSubtitleTimeline)
 		GroupV1.POST("/subtitles/delete_one", cbV1.DeleteSubtitle)
@@ -112,6 +119,15 @@ func InitRouter(
 		GroupV1.GET("/preview/segments/:resolution/:segment/:videofpathbase64", cbV1.HlsSegment)
 		GroupV1.POST("/preview/search_other_web", cbV1.PreviewSearchOtherWeb)
 		GroupV1.POST("/preview/video_f_path_2_imdb_info", cbV1.PreviewVideoFPath2IMDBInfo)
+	}
+
+	// 外部 API 路由: /api/v1/xxx，使用设置里的外部 API Token 认证
+	GroupAPIV1 := router.Group("/api/v1")
+	{
+		GroupAPIV1.Use(middle.CheckApiAuth())
+
+		GroupAPIV1.POST("/add-job", cbV1.AddJobHandler)
+		GroupAPIV1.GET("/job-status", cbV1.GetJobStatusHandler)
 	}
 
 	return cbBase, cbV1

@@ -19,6 +19,7 @@ type Settings struct {
 	EmbySettings          *EmbySettings          `json:"emby_settings"`
 	TimelineFixerSettings *TimelineFixerSettings `json:"timeline_fixer_settings"`
 	ExperimentalFunction  *ExperimentalFunction  `json:"experimental_function"`
+	AiSettings            *AiSettings            `json:"ai_settings"`
 }
 
 func Get(reloadSettings ...bool) *Settings {
@@ -87,6 +88,7 @@ func NewSettings(configRootDirFPath string) *Settings {
 		EmbySettings:          NewEmbySettings(),
 		TimelineFixerSettings: NewTimelineFixerSettings(),
 		ExperimentalFunction:  NewExperimentalFunction(),
+		AiSettings:            NewAiSettings(),
 	}
 }
 
@@ -162,6 +164,9 @@ func (s *Settings) ensureDefaults() {
 	}
 	if s.ExperimentalFunction == nil {
 		s.ExperimentalFunction = NewExperimentalFunction()
+	}
+	if s.AiSettings == nil {
+		s.AiSettings = NewAiSettings()
 	}
 }
 

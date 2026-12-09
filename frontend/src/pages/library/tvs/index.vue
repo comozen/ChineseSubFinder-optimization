@@ -21,7 +21,7 @@
       </q-intersection>
     </div>
 
-    <div v-else class="q-my-md text-grey">当前没有可用视频，点击“更新缓存”可以重新建立缓存。</div>
+    <div v-else class="q-my-md text-grey">当前没有可用视频，点击“更新媒体库”可以重新扫描目录。</div>
   </q-page>
 </template>
 

@@ -73,7 +73,7 @@ export const refreshLibrary = async () => {
     SystemMessage.error(err.message);
   } else {
     await checkLibraryRefreshStatus();
-    SystemMessage.success('更新媒体库缓存成功');
+    SystemMessage.success('媒体库已更新');
   }
 };
 

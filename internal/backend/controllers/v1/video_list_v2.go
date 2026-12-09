@@ -4,10 +4,15 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/search"
 
+	embyHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/emby_helper"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/ffmpeg_helper"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/path_helper"
@@ -67,6 +72,14 @@ func (cb *ControllerBase) RefreshMainList(c *gin.Context) {
 			cb.log.Errorln("SetMovieAndSeasonInfoV2", err2)
 			cb.videoScanAndRefreshHelperErrMessage = err2.Error()
 			return
+		}
+
+		embySettings := settings.Get().EmbySettings
+		if embySettings != nil && embySettings.Enable == true {
+			emHelper := embyHelper.NewEmbyHelper(cb.fileDownloader.MediaInfoDealers)
+			if err3 := emHelper.RebuildItemIDCache(embySettings); err3 != nil {
+				cb.log.Errorln("RefreshMainList.RebuildItemIDCache", err3)
+			}
 		}
 	}()
 
@@ -180,7 +193,8 @@ func (cb *ControllerBase) OneMovieSubs(c *gin.Context) {
 	}
 
 	movieSubsInfo := backend2.MovieSubsInfo{
-		SubUrlList: make([]string, 0),
+		SubUrlList:   make([]string, 0),
+		EmbeddedSubs: cb.probeEmbeddedSubs(movieInfo.VideoFPath),
 	}
 	if found == false {
 		cb.log.Warningln(fmt.Sprintf("OneMovieSubs.GetPathUrlMap can not find url for path %s", movieInfo.MainRootDirFPath))
@@ -221,6 +235,9 @@ func (cb *ControllerBase) OneSeriesSubs(c *gin.Context) {
 		cb.log.Errorln("OneSeriesSubs.SeriesAllEpsAndSubtitles", err)
 		return
 	}
+
+	cb.fillSeriesEmbeddedSubs(seasonInfo)
+
 	if found == false {
 		cb.log.Warningln(fmt.Sprintf("OneSeriesSubs.GetPathUrlMap can not find url for path %s", seriesInfo.MainRootDirFPath))
 		c.JSON(http.StatusOK, seasonInfo)
@@ -238,6 +255,72 @@ func (cb *ControllerBase) OneSeriesSubs(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, seasonInfo)
+}
+
+// EmbeddedSubContent 把视频内置的某条字幕轨导出为文本，供前端预览
+func (cb *ControllerBase) EmbeddedSubContent(c *gin.Context) {
+
+	var err error
+	defer func() {
+		cb.ErrorProcess(c, "EmbeddedSubContent", err)
+	}()
+
+	req := backend2.ReqEmbeddedSubContent{}
+	err = c.ShouldBindJSON(&req)
+	if err != nil {
+		return
+	}
+
+	var content string
+	content, err = ffmpeg_helper.ExportEmbeddedSubContent(req.VideoFPath, req.StreamIndex)
+	if err != nil {
+		cb.log.Errorln("EmbeddedSubContent.ExportEmbeddedSubContent", req.VideoFPath, req.StreamIndex, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, backend2.ReplyEmbeddedSubContent{Content: content})
+}
+
+// probeEmbeddedSubs 探测失败时降级为空列表，不影响字幕列表本身
+func (cb *ControllerBase) probeEmbeddedSubs(videoFPath string) []backend2.EmbeddedSubInfo {
+
+	subs, err := ffmpeg_helper.ProbeEmbeddedTextSubs(videoFPath)
+	if err != nil {
+		cb.log.Warningln("probeEmbeddedSubs", videoFPath, err)
+		return make([]backend2.EmbeddedSubInfo, 0)
+	}
+
+	out := make([]backend2.EmbeddedSubInfo, 0, len(subs))
+	for _, sub := range subs {
+		out = append(out, backend2.EmbeddedSubInfo{
+			Index:     sub.Index,
+			Codec:     sub.Codec,
+			Language:  sub.Language,
+			Title:     sub.Title,
+			IsDefault: sub.IsDefault,
+			IsForced:  sub.IsForced,
+		})
+	}
+
+	return out
+}
+
+func (cb *ControllerBase) fillSeriesEmbeddedSubs(seasonInfo *backend2.SeasonInfo) {
+
+	const maxConcurrent = 8
+	sem := make(chan struct{}, maxConcurrent)
+	wg := sync.WaitGroup{}
+
+	for i := range seasonInfo.OneVideoInfos {
+		wg.Add(1)
+		go func(index int) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			seasonInfo.OneVideoInfos[index].EmbeddedSubs = cb.probeEmbeddedSubs(seasonInfo.OneVideoInfos[index].VideoFPath)
+		}(i)
+	}
+	wg.Wait()
 }
 
 func findSharePrefixPath(pathURLMap map[string]string, mediaRootPath string) (string, bool) {

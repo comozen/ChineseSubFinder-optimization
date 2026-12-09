@@ -3,6 +3,11 @@
     <div class="tv-card__cover">
       <div v-if="!posterInfo?.url" class="tv-card__cover-placeholder"></div>
       <q-img v-else :src="getUrl(posterInfo.url)" class="tv-card__image" no-spinner style="height: 240px" fit="cover" />
+
+      <div v-if="embeddedVideoCount > 0" class="tv-card__embedded" :title="`${embeddedVideoCount} 集带内置字幕`">
+        <q-icon name="closed_caption" size="13px" />
+        <span class="tv-card__embedded-text">内置 {{ embeddedVideoCount }}/{{ totalVideoCount }}</span>
+      </div>
     </div>
 
     <div class="tv-card__body">
@@ -65,6 +70,10 @@ const hasSubtitleVideoCount = computed(
 
 const totalVideoCount = computed(() => detailInfo.value?.one_video_info?.length ?? 0);
 
+const embeddedVideoCount = computed(
+  () => detailInfo.value?.one_video_info.filter((e) => (e.embedded_subs?.length ?? 0) > 0).length
+);
+
 watch(subtitleUploadList, (val, oldValue) => {
   if (
     detailInfo.value?.one_video_info.some((e) => oldValue.map((f) => f.video_f_path).includes(e.video_f_path)) &&
@@ -97,7 +106,32 @@ onMounted(() => {
 }
 
 .tv-card__cover {
+  position: relative;
   padding: 8px;
+}
+
+/* 内置字幕角标：压在封面左上角，不占用卡片正文空间 */
+.tv-card__embedded {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 32px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--csf-surface-strong);
+  color: var(--csf-info);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tv-card__embedded-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tv-card__cover-placeholder,

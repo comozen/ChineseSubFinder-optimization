@@ -249,33 +249,23 @@ func (em *EmbyHelper) GetPlayedItemsSubtitle(embySettings *settings.EmbySettings
 	return moviePhyFPathMap, seriesPhyFPathMap, nil
 }
 
-// RefreshOneVideoSubListByPhysicalPath 按物理路径反查 Emby 内部的视频 ID，然后只刷新这一个视频的字幕列表
-// 返回是否命中，未命中（不在最近新增的列表里）时不会调用 Emby
+// RefreshOneVideoSubListByPhysicalPath 按物理路径从缓存中查到 Emby 内部的视频 ID，然后只刷新这一个视频的字幕列表
+// 返回是否命中，未命中（缓存里没有这条路径）时不会调用 Emby
 func (em *EmbyHelper) RefreshOneVideoSubListByPhysicalPath(embySettings *settings.EmbySettings, videoFPath string) (bool, error) {
 	if em == nil || em.EmbyApi == nil || embySettings == nil || embySettings.Enable == false {
 		return false, nil
 	}
 
-	movieList, seriesList, err := em.GetRecentlyAddVideoList(embySettings, embySettings.MaxRequestVideoNumber)
-	if err != nil {
+	itemID, bok := em.lookupItemID(videoFPath)
+	if bok == false {
+		return false, nil
+	}
+
+	if err := em.EmbyApi.UpdateVideoSubList(embySettings, itemID); err != nil {
 		return false, err
 	}
 
-	wantFPath := filepath.Clean(videoFPath)
-	for _, info := range append(movieList, seriesList...) {
-		if info.PhysicalVideoFileFullPath == "" {
-			continue
-		}
-		if filepath.Clean(info.PhysicalVideoFileFullPath) != wantFPath {
-			continue
-		}
-		if err := em.EmbyApi.UpdateVideoSubList(embySettings, info.VideoInfo.Id); err != nil {
-			return false, err
-		}
-		return true, nil
-	}
-
-	return false, nil
+	return true, nil
 }
 
 // RefreshEmbySubList 字幕下载完毕一次，就可以触发一次这个。并发 6 线程去刷新

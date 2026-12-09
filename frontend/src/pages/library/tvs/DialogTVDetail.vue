@@ -50,6 +50,15 @@
 
               <q-item-section side>
                 <div class="tv-detail__actions">
+                  <div
+                    v-if="item.embedded_subs?.length"
+                    class="tv-detail__embedded"
+                    :title="item.embedded_subs.map(embeddedSubTitle).join('\n')"
+                  >
+                    <q-icon name="closed_caption" size="13px" />
+                    <span class="tv-detail__embedded-text">内置 {{ embeddedLangSummary(item.embedded_subs) }}</span>
+                  </div>
+
                   <btn-dialog-preview-video
                     v-if="hasNonDanmakuSub(item.sub_f_path_list)"
                     :subtitle-url-list="item.sub_url_list"
@@ -60,25 +69,15 @@
                   <btn-upload-subtitle :path="item.video_f_path" dense />
 
                   <q-btn
-                    v-if="item.sub_f_path_list.length"
+                    v-if="item.sub_f_path_list.length || item.embedded_subs?.length"
                     color="primary"
                     round
                     flat
                     dense
                     icon="closed_caption"
-                    @click.stop
                     title="已有字幕（点开后可预览内容）"
-                  >
-                    <q-popup-proxy anchor="top right">
-                      <panel-subtitle-list
-                        :video-path="item.video_f_path"
-                        :sub-url-list="item.sub_url_list"
-                        :sub-f-path-list="item.sub_f_path_list"
-                        @preview="openSubtitlePreview"
-                        @changed="emit('changed')"
-                      />
-                    </q-popup-proxy>
-                  </q-btn>
+                    @click.stop="openSubList(item)"
+                  />
                   <q-btn v-else color="grey" round flat dense icon="closed_caption" @click.stop title="没有字幕" />
 
                   <btn-dialog-search-subtitle size="md" round :path="item.video_f_path" />
@@ -91,16 +90,32 @@
     </q-card>
   </q-dialog>
 
+  <panel-subtitle-list
+    v-model="showSubList"
+    :video-path="subListTarget?.video_f_path ?? ''"
+    :video-name="subListTarget?.name ?? ''"
+    :sub-url-list="subListTarget?.sub_url_list ?? []"
+    :sub-f-path-list="subListTarget?.sub_f_path_list ?? []"
+    :embedded-subs="subListTarget?.embedded_subs ?? []"
+    @preview="openSubtitlePreview"
+    @preview-embedded="openEmbeddedPreview(subListTarget?.video_f_path ?? '', $event)"
+    @changed="emit('changed')"
+  />
+
   <dialog-subtitle-text v-model="showSubtitlePreview" :url="previewSubtitleUrl" />
+
+  <dialog-subtitle-text v-model="showEmbeddedPreview" :content="embeddedPreviewContent" :name="embeddedPreviewName" />
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import LibraryApi from 'src/api/LibraryApi';
+import { SystemMessage } from 'src/utils/message';
 import BtnUploadSubtitle from 'pages/library/BtnUploadSubtitle';
 import BtnDialogPreviewVideo from 'pages/library/BtnDialogPreviewVideo';
 import BtnDialogSearchSubtitle from 'pages/library/BtnDialogSearchSubtitle';
 import BtnUploadMultipleForTv from 'pages/library/tvs/BtnUploadMultipleForTv';
-import { hasNonDanmakuSub } from 'src/utils/subtitle';
+import { hasNonDanmakuSub, embeddedLangSummary, embeddedSubName, embeddedSubTitle } from 'src/utils/subtitle';
 import PanelSubtitleList from 'pages/library/PanelSubtitleList';
 import DialogSubtitleText from 'pages/library/DialogSubtitleText';
 
@@ -113,12 +128,43 @@ const emit = defineEmits(['changed']);
 const visible = ref(false);
 const tab = ref(null);
 
+const showSubList = ref(false);
+const subListTargetPath = ref('');
+
+// 删除字幕后父组件会重建 one_video_info，按路径重新查找才能跟着刷新
+const subListTarget = computed(
+  () => props.data?.one_video_info?.find((e) => e.video_f_path === subListTargetPath.value) ?? null
+);
+
+const openSubList = (item) => {
+  subListTargetPath.value = item.video_f_path;
+  showSubList.value = true;
+};
+
 const showSubtitlePreview = ref(false);
 const previewSubtitleUrl = ref('');
+
+const showEmbeddedPreview = ref(false);
+const embeddedPreviewContent = ref('');
+const embeddedPreviewName = ref('');
 
 const openSubtitlePreview = (url) => {
   previewSubtitleUrl.value = url;
   showSubtitlePreview.value = true;
+};
+
+const openEmbeddedPreview = async (videoFPath, sub) => {
+  const [res, err] = await LibraryApi.getEmbeddedSubContent({
+    video_f_path: videoFPath,
+    stream_index: sub.index,
+  });
+  if (err !== null) {
+    SystemMessage.error(err.message);
+    return;
+  }
+  embeddedPreviewContent.value = res.content;
+  embeddedPreviewName.value = embeddedSubName(sub);
+  showEmbeddedPreview.value = true;
 };
 
 const categoryVideos = computed(() => {
@@ -234,6 +280,27 @@ const padStart2 = (num) => {
   align-items: center;
   justify-content: flex-end;
   gap: var(--csf-space-1);
+}
+
+/* 内置字幕标记：与圆形图标按钮同高，视觉上区分于可点击操作 */
+.tv-detail__embedded {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  max-width: 180px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--csf-bg-muted);
+  color: var(--csf-info);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tv-detail__embedded-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tv-detail__actions :deep(.q-btn) {

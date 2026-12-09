@@ -1,8 +1,8 @@
 <template>
-  <q-btn label="更新缓存" color="primary" icon="refresh" @click="confirm" :loading="refreshCacheLoading">
+  <q-btn label="更新媒体库" color="primary" icon="refresh" @click="confirm" :loading="refreshCacheLoading">
     <template v-slot:loading>
       <q-spinner-hourglass class="on-left" />
-      更新缓存中...
+      更新媒体库中...
     </template>
   </q-btn>
 </template>
@@ -15,9 +15,9 @@ const $q = useQuasar();
 
 const confirm = () => {
   $q.dialog({
-    title: '更新缓存',
+    title: '更新媒体库',
     message:
-      '刷新缓存并不会自动整理或下载字幕，仅仅是方便手动选择一个视频去管理字幕。这个是一个长耗时任务，请在有手动的需求下操作。暂时不支持动态更新缓存，需要手动执行完整的缓存刷新操作。',
+      '重新扫描电影和剧集目录，建立媒体库列表。这个是一个长耗时任务，请在有手动的需求下操作。暂时不支持动态更新，需要手动执行完整的扫描。',
     persistent: true,
     ok: '确定',
     cancel: '取消',

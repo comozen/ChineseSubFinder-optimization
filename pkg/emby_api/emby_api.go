@@ -137,6 +137,7 @@ func (em *EmbyApi) GetRecentlyItems(embySettings *settings.EmbySettings, maxRequ
 			"IncludeItemTypes": "Episode,Movie",
 			"Filters":          "IsNotFolder",
 			"SortBy":           "DateCreated",
+			"Fields":           "Path",
 		}).
 		SetResult(&recItems).
 		Get(embySettings.AddressUrl + "/emby/Items")

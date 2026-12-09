@@ -10,6 +10,11 @@
         :style="{ height: coverHeight }"
         fit="cover"
       />
+
+      <div v-if="embeddedSubs.length > 0" class="movie-card__embedded" :title="embeddedTitle">
+        <q-icon name="closed_caption" size="13px" />
+        <span class="movie-card__embedded-text">内置 {{ embeddedSubs.length }}</span>
+      </div>
     </div>
 
     <div class="movie-card__body">
@@ -18,21 +23,12 @@
       <div class="movie-card__meta">
         <div
           class="movie-card__status"
-          :class="{ 'has-subtitle': hasSubtitle, 'is-clickable': hasAnySubtitle }"
-          :title="hasSubtitle ? '点击查看已有字幕' : hasAnySubtitle ? '仅有弹幕，点击查看' : '没有字幕'"
+          :class="{ 'has-subtitle': hasSubtitle, 'is-clickable': hasAnySubtitle || embeddedSubs.length > 0 }"
+          :title="statusTitle"
+          @click="openSubList"
         >
           <q-icon :name="hasSubtitle ? 'subtitles' : 'subtitles_off'" size="16px" />
           <span>{{ hasSubtitle ? '已匹配字幕' : '待补字幕' }}</span>
-
-          <q-popup-proxy v-if="hasAnySubtitle">
-            <panel-subtitle-list
-              :video-path="data.video_f_path"
-              :sub-url-list="detialInfo?.sub_url_list ?? []"
-              :sub-f-path-list="detialInfo?.sub_f_path_list ?? []"
-              @preview="openSubtitlePreview"
-              @changed="getDetailInfo"
-            />
-          </q-popup-proxy>
         </div>
 
         <div class="movie-card__meta-actions">
@@ -52,20 +48,35 @@
       </div>
     </div>
 
+    <panel-subtitle-list
+      v-model="showSubList"
+      :video-path="data.video_f_path"
+      :video-name="data.name"
+      :sub-url-list="detialInfo?.sub_url_list ?? []"
+      :sub-f-path-list="detialInfo?.sub_f_path_list ?? []"
+      :embedded-subs="embeddedSubs"
+      @preview="openSubtitlePreview"
+      @preview-embedded="openEmbeddedPreview"
+      @changed="getDetailInfo"
+    />
+
     <dialog-subtitle-text v-model="showSubtitlePreview" :url="previewSubtitleUrl" />
+
+    <dialog-subtitle-text v-model="showEmbeddedPreview" :content="embeddedPreviewContent" :name="embeddedPreviewName" />
   </q-card>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import LibraryApi from 'src/api/LibraryApi';
+import { SystemMessage } from 'src/utils/message';
 import { getUrl, subtitleUploadList } from 'pages/library/use-library';
 import BtnUploadSubtitle from 'pages/library/BtnUploadSubtitle';
 import BtnDialogPreviewVideo from 'pages/library/BtnDialogPreviewVideo';
 import BtnDialogSearchSubtitle from 'pages/library/BtnDialogSearchSubtitle';
 import DialogSubtitleText from 'pages/library/DialogSubtitleText';
 import PanelSubtitleList from 'pages/library/PanelSubtitleList';
-import { hasNonDanmakuSub } from 'src/utils/subtitle';
+import { hasNonDanmakuSub, embeddedSubName, embeddedSubTitle } from 'src/utils/subtitle';
 
 const props = defineProps({
   data: Object,
@@ -98,13 +109,51 @@ const getDetailInfo = async () => {
 
 const hasSubtitle = computed(() => hasNonDanmakuSub(detialInfo.value?.sub_url_list));
 const hasAnySubtitle = computed(() => (detialInfo.value?.sub_url_list?.length ?? 0) > 0);
+const embeddedSubs = computed(() => detialInfo.value?.embedded_subs ?? []);
+const embeddedTitle = computed(() => embeddedSubs.value.map(embeddedSubTitle).join('\n'));
+const statusTitle = computed(() => {
+  if (hasSubtitle.value) {
+    return '点击查看已有字幕';
+  }
+  if (hasAnySubtitle.value) {
+    return '仅有弹幕，点击查看';
+  }
+  return embeddedSubs.value.length > 0 ? '只有内置字幕，点击查看' : '没有字幕';
+});
+
+const showSubList = ref(false);
+
+const openSubList = () => {
+  if (hasAnySubtitle.value === false && embeddedSubs.value.length === 0) {
+    return;
+  }
+  showSubList.value = true;
+};
 
 const showSubtitlePreview = ref(false);
 const previewSubtitleUrl = ref('');
 
+const showEmbeddedPreview = ref(false);
+const embeddedPreviewContent = ref('');
+const embeddedPreviewName = ref('');
+
 const openSubtitlePreview = (url) => {
   previewSubtitleUrl.value = url;
   showSubtitlePreview.value = true;
+};
+
+const openEmbeddedPreview = async (sub) => {
+  const [res, err] = await LibraryApi.getEmbeddedSubContent({
+    video_f_path: props.data.video_f_path,
+    stream_index: sub.index,
+  });
+  if (err !== null) {
+    SystemMessage.error(err.message);
+    return;
+  }
+  embeddedPreviewContent.value = res.content;
+  embeddedPreviewName.value = embeddedSubName(sub);
+  showEmbeddedPreview.value = true;
 };
 
 watch(subtitleUploadList, (val, oldVal) => {
@@ -144,6 +193,30 @@ onMounted(() => {
 .movie-card__cover {
   position: relative;
   padding: 8px;
+}
+
+/* 内置字幕角标：压在封面左上角，不占用卡片正文空间 */
+.movie-card__embedded {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 32px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--csf-surface-strong);
+  color: var(--csf-info);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.movie-card__embedded-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .movie-card__cover-placeholder,

@@ -1,8 +1,8 @@
 <template>
-  <q-btn label="更新媒体服务器字幕" v-if="show" color="primary" icon="cached" @click="confirm">
+  <q-btn label="推送字幕" v-if="show" color="primary" icon="send" @click="confirm">
     <template v-slot:loading>
       <q-spinner-hourglass class="on-left" />
-      更新缓存中...
+      推送字幕中...
     </template>
   </q-btn>
 </template>
@@ -20,10 +20,10 @@ const show = computed(() => settingsState.settings?.emby_settings.enable);
 
 const confirm = () => {
   $q.dialog({
-    title: '更新媒体服务器字幕',
+    title: '推送字幕',
     message:
-      '此操作会刷新最近的10000个视频的字幕，可能需要一段时间才能生效。' +
-      '提交后会触发媒体服务器的刷新，异步操作，无需频繁点击触发。服务器刷新生效也需要看各自的媒体文件数量。',
+      '通知媒体服务器重新扫描字幕文件，让新增或删除的字幕在播放器里生效。' +
+      '提交后异步执行，无需频繁点击触发。生效时间取决于媒体服务器的媒体文件数量。',
     persistent: true,
     ok: '确定',
     cancel: '取消',

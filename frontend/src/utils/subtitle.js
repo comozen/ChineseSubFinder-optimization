@@ -49,6 +49,50 @@ export const groupSubtitles = (urlList = []) => {
   return groups.filter((group) => group.items.length > 0);
 };
 
+/**
+ * 内置字幕轨的展示名：语言 · 编码 · 标题
+ * @param {{language: string, codec: string, title: string}} sub
+ * @returns {string}
+ */
+export const embeddedSubName = (sub) => {
+  const parts = [sub.language || '未标注语言', sub.codec];
+  if (sub.title) {
+    parts.push(sub.title);
+  }
+  return parts.join(' · ');
+};
+
+/**
+ * 内置字幕轨的完整描述，用于悬停提示
+ * @param {{index: number, language: string, codec: string, title: string, is_default: boolean, is_forced: boolean}} sub
+ * @returns {string}
+ */
+export const embeddedSubTitle = (sub) => {
+  const flags = [];
+  if (sub.is_default) {
+    flags.push('默认');
+  }
+  if (sub.is_forced) {
+    flags.push('强制');
+  }
+  const base = `流 #${sub.index} · ${embeddedSubName(sub)}`;
+  return flags.length > 0 ? `${base}（${flags.join('、')}）` : base;
+};
+
+/**
+ * 列表标记上的语言摘要，去重后最多显示 max 个
+ * @param {{language: string}[]} subs
+ * @param {number} max
+ * @returns {string}
+ */
+export const embeddedLangSummary = (subs = [], max = 3) => {
+  const langs = [...new Set(subs.map((sub) => sub.language || '未标注'))];
+  if (langs.length <= max) {
+    return langs.join('/');
+  }
+  return `${langs.slice(0, max).join('/')} +${langs.length - max}`;
+};
+
 const parseSrt = (text) => {
   const cues = [];
 

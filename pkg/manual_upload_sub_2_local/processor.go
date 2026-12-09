@@ -242,7 +242,7 @@ func (m *ManualUploadSub2Local) refreshEmbyOneVideoSubList(videoFPath string) {
 		return
 	}
 	if hit == false {
-		m.log.Infoln("refreshEmbyOneVideoSubList, video not found in Emby recent list, skip:", videoFPath)
+		m.log.Infoln("refreshEmbyOneVideoSubList, video not found in Emby item id cache, skip:", videoFPath)
 	}
 }
 

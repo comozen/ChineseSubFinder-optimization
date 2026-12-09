@@ -23,6 +23,7 @@ TestData/*
 /**/CustomAuth
 /.codegraph/
 /CustomPort
+/devdata/
 /tmp/
 **/__pycache__/
 *.pyc

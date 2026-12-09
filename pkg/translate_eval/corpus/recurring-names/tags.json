@@ -1,0 +1,5 @@
+{
+  "tags": ["recurring_proper_names"],
+  "difficulty": "hard",
+  "note": "同一译名在多条 cue 中反复出现，检验整集术语一致性"
+}

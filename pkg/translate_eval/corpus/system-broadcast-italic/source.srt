@@ -1,0 +1,39 @@
+1
+00:00:20,000 --> 00:00:22,000
+<i>Three days earlier.</i>
+
+2
+00:00:22,100 --> 00:00:23,500
+[ALARM BLARING]
+
+3
+00:00:23,600 --> 00:00:25,000
+<broadcast>All units, report to sector 7.</broadcast>
+
+4
+00:00:25,100 --> 00:00:26,500
+[DOOR SLAMS]
+
+5
+00:00:26,600 --> 00:00:28,000
+<i>He didn't look back.</i>
+
+6
+00:00:28,100 --> 00:00:29,500
+SYSTEM: Access denied.
+
+7
+00:00:29,600 --> 00:00:31,000
+<i>Somewhere, a phone was ringing.</i>
+
+8
+00:00:31,100 --> 00:00:32,500
+[PHONE RINGS]
+
+9
+00:00:32,600 --> 00:00:34,000
+<broadcast>Repeat, all units to sector 7.</broadcast>
+
+10
+00:00:34,100 --> 00:00:35,500
+<i>Nobody moved.</i>

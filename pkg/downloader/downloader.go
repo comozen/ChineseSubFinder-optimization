@@ -86,7 +86,7 @@ func (d *Downloader) RefreshEmbyOneVideoSubList(videoFPath string) {
 		return
 	}
 	if hit == false {
-		d.log.Infoln("RefreshEmbyOneVideoSubList, video not found in Emby recent list, skip:", videoFPath)
+		d.log.Infoln("RefreshEmbyOneVideoSubList, video not found in Emby item id cache, skip:", videoFPath)
 	}
 }
 

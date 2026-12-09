@@ -18,6 +18,17 @@ class LibraryApi extends BaseApi {
 
   getTvDetail = (data) => this.http(`/v1/video/list/one_series_subs`, data, 'POST');
 
+  getEmbeddedSubContent = (data) => this.http(`/v1/video/list/embedded_sub_content`, data, 'POST');
+
+  // 翻译已改成后台任务，接口立即返回记录 ID
+  translateEmbeddedSub = (data) => this.http(`/v1/subtitles/translate_embedded`, data, 'POST');
+
+  getTranslateRecords = () => this.http('/v1/subtitles/translate_records');
+
+  deleteTranslateRecord = (id) => this.http(`/v1/subtitles/translate_records/${id}`, {}, 'DELETE');
+
+  getTranslateRecordCompare = (data) => this.http('/v1/subtitles/translate_record_compare', data, 'POST');
+
   getSubtitleQueueStatus = (data) => this.http(`/v1/subtitles/is_manual_upload_2_local_in_queue`, data, 'POST');
 
   uploadSubtitle = (data) =>

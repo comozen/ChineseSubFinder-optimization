@@ -81,6 +81,44 @@
         </div>
       </div>
     </div>
+    <div class="csf-field-row">
+      <div class="csf-field-row__label">
+        <div class="csf-field-row__title">自定义视频扩展名</div>
+        <div class="csf-field-row__hint">原生支持 mp4、mkv、rmvb、iso。</div>
+      </div>
+      <div class="csf-field-row__control">
+        <div class="csf-list-editor">
+          <div v-for="(item, i) in advanced.custom_video_exts" :key="`ext-${i}`" class="csf-list-editor__row">
+            <q-input
+              v-model="advanced.custom_video_exts[i]"
+              class="csf-list-editor__input"
+              standout
+              dense
+              lazy-rules
+              :rules="[(val) => !!val || '不能为空']"
+            />
+            <q-btn
+              icon="remove"
+              color="negative"
+              dense
+              rounded
+              size="xs"
+              title="删除"
+              @click="advanced.custom_video_exts.splice(i, 1)"
+            ></q-btn>
+          </div>
+          <q-btn
+            class="csf-list-editor__add csf-btn-soft"
+            icon="add"
+            label="添加一行"
+            color="primary"
+            dense
+            flat
+            @click="advanced.custom_video_exts.push('')"
+          ></q-btn>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -89,5 +127,5 @@ import { formModel } from 'pages/settings/use-settings';
 import { validateRemotePath } from 'src/utils/quasar-validators';
 import { toRefs } from '@vueuse/core';
 
-const { common_settings: form } = toRefs(formModel);
+const { common_settings: form, advanced_settings: advanced } = toRefs(formModel);
 </script>

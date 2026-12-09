@@ -38,21 +38,27 @@
 <script setup>
 import { computed, ref } from 'vue';
 import BasicSettings from 'pages/settings/SettingsPanelBasic';
-import AdvancedSettings from 'pages/settings/SettingsPanelAdvanced';
 import EmbySettings from 'pages/settings/SettingsPanelEmby';
+import SubtitleRuleSettings from 'pages/settings/SettingsPanelSubtitleRule';
+import SubtitleEncodeSettings from 'pages/settings/SettingsPanelSubtitleEncode';
+import SubtitleSiteSettings from 'pages/settings/SettingsPanelSubtitleSite';
+import ProxySettings from 'pages/settings/SettingsPanelProxy';
+import TmdbSettings from 'pages/settings/SettingsPanelTmdb';
+import ApiKeySettings from 'pages/settings/SettingsPanelApiKey';
+import AiSettings from 'pages/settings/SettingsPanelAI';
 import { formModel, submitAll, useSettings } from 'pages/settings/use-settings';
-import ExperimentSettings from 'pages/settings/SettingsPanelExperiment';
 import FormSubmitArea from 'pages/settings/FormSubmitArea';
 
 const tab = ref('library');
 
 const isSettingsLoaded = computed(() => Object.keys(formModel).length);
 
-// Tab 与分区统一描述，避免 4 段重复模板
+// Tab 与分区统一描述，避免重复模板
 const tabs = [
-  { name: 'library', label: '媒体库配置', icon: 'folder' },
-  { name: 'runtime', label: '运行规则', icon: 'tune' },
-  { name: 'system', label: '扩展能力', icon: 'extension' },
+  { name: 'library', label: '媒体库', icon: 'folder' },
+  { name: 'subtitle', label: '字幕处理', icon: 'subtitles' },
+  { name: 'integration', label: '连接与集成', icon: 'hub' },
+  { name: 'ai', label: 'AI 能力', icon: 'auto_awesome' },
 ];
 
 const tabGroups = [
@@ -61,7 +67,7 @@ const tabGroups = [
     sections: [
       {
         title: '媒体库路径',
-        subtitle: '管理电影、剧集目录，以及扫描周期和基础并发设置。',
+        subtitle: '管理电影、剧集目录，以及参与扫描的视频扩展名。',
         icon: 'folder_open',
         component: BasicSettings,
       },
@@ -74,24 +80,59 @@ const tabGroups = [
     ],
   },
   {
-    name: 'runtime',
+    name: 'subtitle',
     sections: [
       {
-        title: '运行规则',
-        subtitle: '统一管理调试模式、自定义扩展名、时间轴和 TMDB 配置。',
-        icon: 'tune',
-        component: AdvancedSettings,
+        title: '命名与时间轴',
+        subtitle: '字幕保存时的命名格式，以及时间轴自动校正的偏移范围。',
+        icon: 'schedule',
+        component: SubtitleRuleSettings,
+      },
+      {
+        title: '编码与简繁转换',
+        subtitle: '下载后自动转换字幕编码，并可附加简繁互转处理。',
+        icon: 'translate',
+        component: SubtitleEncodeSettings,
+      },
+      {
+        title: '字幕搜索站点',
+        subtitle: '配置外部字幕搜索入口，关键词用 %s 占位。',
+        icon: 'search',
+        component: SubtitleSiteSettings,
       },
     ],
   },
   {
-    name: 'system',
+    name: 'integration',
     sections: [
       {
-        title: '扩展能力',
-        subtitle: '集中放置编码转换和开放接口等扩展项。',
-        icon: 'extension',
-        component: ExperimentSettings,
+        title: '网络代理',
+        subtitle: '访问外网服务时使用的 HTTP 代理与账号认证。',
+        icon: 'vpn_lock',
+        component: ProxySettings,
+      },
+      {
+        title: 'TMDB',
+        subtitle: '用于补全影片信息的 TMDB API 密钥与备用地址。',
+        icon: 'movie',
+        component: TmdbSettings,
+      },
+      {
+        title: '开发者接口',
+        subtitle: '面向开发者的开放接口，通过 API key 鉴权。',
+        icon: 'key',
+        component: ApiKeySettings,
+      },
+    ],
+  },
+  {
+    name: 'ai',
+    sections: [
+      {
+        title: 'AI 能力',
+        subtitle: '模型服务商、接口密钥与各项 AI 用途开关。',
+        icon: 'auto_awesome',
+        component: AiSettings,
       },
     ],
   },

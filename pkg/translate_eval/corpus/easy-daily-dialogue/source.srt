@@ -1,0 +1,47 @@
+1
+00:00:01,000 --> 00:00:02,400
+Good morning. Did you sleep well?
+
+2
+00:00:02,500 --> 00:00:04,000
+Not really. I was up until two.
+
+3
+00:00:04,100 --> 00:00:05,600
+You should have gone to bed earlier.
+
+4
+00:00:05,700 --> 00:00:07,200
+I know. I just had too much to do.
+
+5
+00:00:07,300 --> 00:00:08,800
+Do you want some coffee?
+
+6
+00:00:08,900 --> 00:00:10,200
+Yes, please. Black, no sugar.
+
+7
+00:00:10,300 --> 00:00:11,800
+Here you go. Careful, it's hot.
+
+8
+00:00:11,900 --> 00:00:13,400
+Thanks. What time is the meeting?
+
+9
+00:00:13,500 --> 00:00:15,000
+At ten. We should leave by nine thirty.
+
+10
+00:00:15,100 --> 00:00:16,600
+Then I need to hurry.
+
+11
+00:00:16,700 --> 00:00:18,200
+Take your coat. It's cold outside.
+
+12
+00:00:18,300 --> 00:00:19,800
+I will. See you in a bit.

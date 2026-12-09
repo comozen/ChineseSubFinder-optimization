@@ -19,6 +19,12 @@ const routes = [
         meta: { title: '连续剧', icon: 'live_tv' },
       },
       {
+        name: 'translate.records',
+        path: 'translate',
+        component: () => import('pages/translate/index.vue'),
+        meta: { title: '翻译记录', icon: 'translate' },
+      },
+      {
         name: 'settings',
         path: 'settings',
         component: () => import('pages/settings/index.vue'),

@@ -13,6 +13,7 @@ type EmbyRecentlyItems struct {
 type EmbyRecentlyItem struct {
 	Name              string `json:"Name,omitempty"`
 	Id                string `json:"Id,omitempty"`
+	Path              string `json:"Path,omitempty"`
 	IndexNumber       int    `json:"IndexNumber,omitempty"`
 	ParentIndexNumber int    `json:"ParentIndexNumber,omitempty"`
 	Type              string `json:"Type,omitempty"`

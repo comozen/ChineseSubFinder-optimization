@@ -12,5 +12,7 @@ class CommonAPi extends BaseApi {
   checkEmbyServer = (data) => this.http('/check-emby-settings', data, 'POST');
 
   checkTmdbApiKey = (data) => this.http('/check-tmdb-api-settings', data, 'POST');
+
+  checkAiSettings = (data) => this.http('/check-ai-settings', data, 'POST');
 }
 export default new CommonAPi();

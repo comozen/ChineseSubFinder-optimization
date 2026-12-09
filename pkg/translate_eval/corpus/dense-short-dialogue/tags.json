@@ -1,0 +1,5 @@
+{
+  "tags": ["dense_short_dialogue"],
+  "difficulty": "hard",
+  "note": "密集短对话，检验相邻 cue 之间是否越界串内容"
+}
