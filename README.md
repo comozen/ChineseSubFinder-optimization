@@ -73,8 +73,6 @@
 ghcr.io/comozen/subhub:latest
 ```
 
-> compose 文件里的默认镜像仍是上游的 `ghcr.io/morningstar-ski/chinesesubfinder-optimization:latest`，**必须用 `CSF_IMAGE` 覆盖**，否则拉到的不是本分支的版本。
-
 &nbsp;
 
 ```bash
@@ -100,7 +98,7 @@ curl http://127.0.0.1:19035/system-status
 | `CSF_IMAGE` | 镜像地址，本分支用 `ghcr.io/comozen/subhub:latest` |
 | `CSF_CONFIG_DIR` | 宿主机配置目录，映射到容器 `/config` |
 | `CSF_MEDIA_DIR` | 宿主机影视库根目录，映射到容器 `/media` |
-| `CSF_CONTAINER_NAME` / `CSF_HOSTNAME` | 容器名与主机名，默认都是 `chinesesubfinder` |
+| `CSF_CONTAINER_NAME` / `CSF_HOSTNAME` | 容器名与主机名，默认都是 SubHUB |
 | `CSF_WEB_PORT` | WebUI 端口，默认 `19035` |
 | `CSF_STATIC_PORT` | 静态文件端口，默认 `19037`（目前只是映射，后端未单独监听） |
 | `PUID` / `PGID` / `PERMS` / `TZ` / `UMASK` | 容器运行参数；`PERMS=true` 会递归改 `/media` 属主 |
@@ -110,8 +108,8 @@ Windows 默认可直接使用：
 ```dotenv
 CSF_CONFIG_DIR=./config
 CSF_MEDIA_DIR=./media
-CSF_CONTAINER_NAME=chinesesubfinder
-CSF_HOSTNAME=chinesesubfinder
+CSF_CONTAINER_NAME=SubHUB
+CSF_HOSTNAME=SubHUB
 ```
 
 FnOS / Linux 可改成：
@@ -119,8 +117,8 @@ FnOS / Linux 可改成：
 ```dotenv
 CSF_CONFIG_DIR=./config
 CSF_MEDIA_DIR=/vol2/1000/video/link
-CSF_CONTAINER_NAME=chinesesubfinder
-CSF_HOSTNAME=chinesesubfinder
+CSF_CONTAINER_NAME=SubHUB
+CSF_HOSTNAME=SubHUB
 PUID=999
 PGID=901
 PERMS=false
