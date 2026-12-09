@@ -1,8 +1,8 @@
 services:
-  chinesesubfinder:
-    image: ${CSF_IMAGE:-ghcr.io/morningstar-ski/chinesesubfinder-optimization:latest}
-    container_name: ${CSF_CONTAINER_NAME:-chinesesubfinder}
-    hostname: ${CSF_HOSTNAME:-chinesesubfinder}
+  subhub:
+    image: ${CSF_IMAGE:-ghcr.io/comozen/subhub:latest}
+    container_name: ${CSF_CONTAINER_NAME:-SubHUB}
+    hostname: ${CSF_HOSTNAME:-SubHUB}
     restart: always
     environment:
       PUID: ${PUID:-1026}
