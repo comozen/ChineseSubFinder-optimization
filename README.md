@@ -4,6 +4,8 @@
 
 **本项目不抓取、不下载任何第三方字幕站点的内容。** 字幕只有两个来源：你自己上传的外挂字幕，以及视频文件自带的内置字幕轨。
 
+<img width="1844" height="1263" alt="image" src="https://github.com/user-attachments/assets/c04cdec3-e732-4fd0-8395-999a124f3ca9" />
+
 ## 与上游的关系
 
 当前仓库建立在 [ChineseSubFinder](https://github.com/ChineseSubFinder/ChineseSubFinder) 和 [narrator-z/ChineseSubFinder-optimization](https://github.com/narrator-z/ChineseSubFinder-optimization) 的长期工作之上，媒体库扫描、字幕整理、时间轴处理和 WebUI 能力都继承自原项目。
