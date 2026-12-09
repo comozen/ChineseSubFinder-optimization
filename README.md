@@ -11,7 +11,7 @@
 - 上游仓库：[ChineseSubFinder](https://github.com/ChineseSubFinder/ChineseSubFinder) [narrator-z/ChineseSubFinder-optimization](https://github.com/narrator-z/ChineseSubFinder-optimization)
 - 当前仓库：[comozen/ChineseSubFinder-optimization](https://github.com/comozen/ChineseSubFinder-optimization)
 
-考虑再三，因当前爬取质量实在难以保证日常观影，字幕经常是错误的，`subhub-nocrawl` 分支在保留上述能力的前提下，物理删除了整条字幕爬取链路（整体交互更偏向手动管理和翻译）：
+因为上游已经放弃维护，考虑再三，当前爬取质量实在难以保证日常观影，字幕经常是错误的，`subhub-nocrawl` 分支在保留上述能力的前提下，物理删除了整条字幕爬取链路（整体定位也发生了不同，更偏向字幕管理和翻译）：
 
 - 第三方字幕源的搜索、抓取、自动下载及其回退编排
 - 下载队列、任务控制页、字幕源配置
