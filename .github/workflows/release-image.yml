@@ -1,10 +1,9 @@
 name: release-image
 
 on:
-  # 镜像由本地构建推送，tag 不再触发 CI 构建（避免同一 tag 被两边覆盖）
-  # push:
-  #   tags:
-  #     - "v*"
+  # 发布 Release 时自动构建镜像；单纯推 tag 不触发，避免与本地出包互相覆盖
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       version:
