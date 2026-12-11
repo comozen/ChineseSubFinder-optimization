@@ -1,5 +1,5 @@
 ---
-name: 这是提 建议 的模板
+name: "[FEATURE]这是提 建议 的模板"
 about: 看看你要新增或者改进什么功能
 title: ''
 labels: ''
@@ -7,11 +7,11 @@ assignees: ''
 
 ---
 
-## 你使用的 chinesesubfinder 是什么版本，什么环境？
+## 你使用的 SubHUB 是什么版本，什么环境？
 
-chinesesubfinder 版本: v0.4.0
+SubHUB 版本: v0.4.0
 
-环境: docker or Window or Linux or MAC
+环境: Docker or Window or Linux or MAC
 
 ## 你想要新增或者改进什么功能？
 

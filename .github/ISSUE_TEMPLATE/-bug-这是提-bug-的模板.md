@@ -1,16 +1,17 @@
 ---
-name: 这是提 Bug 的模板
+name: "[BUG]这是提 Bug 的模板"
 about: 请尽可能填写模板中的信息，有助于定位问题
-title: ""
-labels: ""
-assignees: ""
+title: ''
+labels: ''
+assignees: ''
+
 ---
 
-## 你使用的 chinesesubfinder 是什么版本，什么环境？
+## 你使用的 SubHUB 是什么版本，什么环境？
 
-> chinesesubfinder 版本: vx.x.x
+> SubHUB 版本: vx.x.x
 >
-> 环境: docker or Window or Linux or MAC
+> 环境: Docker or Window or Linux or MAC
 >
 > 在程序运行日志头部或者 Web UI 可以看到
 

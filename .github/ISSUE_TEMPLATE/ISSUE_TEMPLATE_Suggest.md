@@ -1,7 +1,7 @@
 ---
-name: 
-about: 
-title: 
+name: ''
+about: ''
+title: ''
 labels: ''
 assignees: ''
 
