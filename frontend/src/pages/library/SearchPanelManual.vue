@@ -66,7 +66,8 @@ const getSearchUrl = (url, keyword) => {
 const sites = computed(() => (searchInfo.value?.search_url ?? []).map((url) => ({ url, domain: getDomain(url) })));
 const keyWords = computed(() => (searchInfo.value?.key_words ?? []).filter((item) => item?.trim()));
 const emptyText = computed(
-  () => searchInfo.value?.message || '没有可用的搜索站点，请先在「设置 → 扩展能力 → 字幕搜索站点」中填写搜索地址模板'
+  () =>
+    searchInfo.value?.message || '没有可用的搜索站点，请先在「配置中心 → 字幕处理 → 字幕搜索站点」中填写搜索地址模板'
 );
 
 const getSearchInfo = async () => {
