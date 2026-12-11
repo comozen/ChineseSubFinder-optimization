@@ -3,10 +3,10 @@ package base
 import (
 	"net/http"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg/types/backend"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/web_token"
+	"github.com/comozen/SubHUB/pkg/common"
+	"github.com/comozen/SubHUB/pkg/web_token"
 	"github.com/gin-gonic/gin"
 )
 

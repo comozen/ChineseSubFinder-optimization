@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/strcut_json"
+	"github.com/comozen/SubHUB/pkg/strcut_json"
 )
 
 func TestNewSettings(t *testing.T) {

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
+	"github.com/comozen/SubHUB/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg/types/language"
 )
 
 type FileInfo struct {

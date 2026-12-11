@@ -1,9 +1,9 @@
 package dao
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/internal/models"
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/settings"
 )
 
 func UpdateInfo(version string, settings *settings.Settings) *models.Info {

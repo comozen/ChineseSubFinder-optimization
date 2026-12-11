@@ -7,9 +7,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/vad"
+	"github.com/comozen/SubHUB/pkg/vad"
 )
 
 type SubUnit struct {

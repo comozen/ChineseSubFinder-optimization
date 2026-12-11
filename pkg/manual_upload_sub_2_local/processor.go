@@ -5,19 +5,19 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
-	embyHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/emby_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/save_sub_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	subCommon "github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter/common"
+	"github.com/comozen/SubHUB/internal/dao"
+	"github.com/comozen/SubHUB/internal/models"
+	embyHelper "github.com/comozen/SubHUB/pkg/logic/emby_helper"
+	"github.com/comozen/SubHUB/pkg/save_sub_helper"
+	"github.com/comozen/SubHUB/pkg/settings"
+	subCommon "github.com/comozen/SubHUB/pkg/sub_formatter/common"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_parser/ass"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_parser/srt"
+	"github.com/comozen/SubHUB/pkg/logic/sub_parser/ass"
+	"github.com/comozen/SubHUB/pkg/logic/sub_parser/srt"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_parser_hub"
+	"github.com/comozen/SubHUB/pkg/sub_parser_hub"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
+	"github.com/comozen/SubHUB/pkg/sub_helper"
 
 	"github.com/sirupsen/logrus"
 

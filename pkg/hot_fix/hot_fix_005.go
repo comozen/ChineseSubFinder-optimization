@@ -4,18 +4,18 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
 	"gorm.io/gorm"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
+	"github.com/comozen/SubHUB/internal/dao"
+	"github.com/comozen/SubHUB/internal/models"
 	"github.com/sirupsen/logrus"
 )
 
 /*
-	嗯···之前对于连续剧的一集的解析 Season 和 Episode 的方式是从文件名得到的，最近看到由反馈到削刮之后，命名是 S01.E01，这样的方式
-	那么就可能解析不对，现在需要重新改为从 nfo 或者 xml 文件中得到这个信息，就需要删除之前缓存的数据，然后重新上传，不然之前的数据可能有部分是错误的
+嗯···之前对于连续剧的一集的解析 Season 和 Episode 的方式是从文件名得到的，最近看到由反馈到削刮之后，命名是 S01.E01，这样的方式
+那么就可能解析不对，现在需要重新改为从 nfo 或者 xml 文件中得到这个信息，就需要删除之前缓存的数据，然后重新上传，不然之前的数据可能有部分是错误的
 */
 type HotFix005 struct {
 	log *logrus.Logger

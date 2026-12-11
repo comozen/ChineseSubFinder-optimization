@@ -9,9 +9,9 @@ import (
 
 	"gorm.io/gorm/logger"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
+	"github.com/comozen/SubHUB/internal/models"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )

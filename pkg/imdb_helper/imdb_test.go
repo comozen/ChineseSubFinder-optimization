@@ -1,13 +1,14 @@
 package imdb_helper
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/local_http_proxy_server"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/media_info_dealers"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/tmdb_api"
 	"testing"
+
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/local_http_proxy_server"
+	"github.com/comozen/SubHUB/pkg/log_helper"
+	"github.com/comozen/SubHUB/pkg/media_info_dealers"
+	"github.com/comozen/SubHUB/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/tmdb_api"
 )
 
 func TestGetVideoInfoFromIMDB(t *testing.T) {

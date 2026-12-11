@@ -1,13 +1,14 @@
 package series
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
 	"time"
+
+	"github.com/comozen/SubHUB/pkg/types/language"
 )
 
 /*
-	这里只需要分为三层结构，因为有 sonarr 和 TMM 整理过
-	所以命名很标注，使用 GetVideoInfoFromFileName 读取 SxxExx 问题不大
+这里只需要分为三层结构，因为有 sonarr 和 TMM 整理过
+所以命名很标注，使用 GetVideoInfoFromFileName 读取 SxxExx 问题不大
 */
 type SeriesInfo struct {
 	ImdbId           string

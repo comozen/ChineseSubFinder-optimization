@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/baseline"
+	"github.com/comozen/SubHUB/pkg/baseline"
 )
 
 func main() {

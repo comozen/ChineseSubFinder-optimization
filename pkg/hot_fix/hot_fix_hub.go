@@ -4,11 +4,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/ifaces"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types"
+	"github.com/comozen/SubHUB/pkg/ifaces"
+	"github.com/comozen/SubHUB/pkg/types"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
+	"github.com/comozen/SubHUB/internal/dao"
+	"github.com/comozen/SubHUB/internal/models"
 	"github.com/sirupsen/logrus"
 )
 

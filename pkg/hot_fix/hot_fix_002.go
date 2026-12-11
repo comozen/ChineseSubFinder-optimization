@@ -1,14 +1,14 @@
 package hot_fix
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
+	"github.com/comozen/SubHUB/internal/dao"
+	"github.com/comozen/SubHUB/internal/models"
 	"github.com/sirupsen/logrus"
 )
 
 /*
-	因为之前有失误把部分临时功能给发布了，所以之前定义 sha1 作为文件的唯一值，现在觉得要升级到 sha256
-	那么之前有的需要进行清理一次，然后才能够正确的执行后续新的 sha256 的逻辑
+因为之前有失误把部分临时功能给发布了，所以之前定义 sha1 作为文件的唯一值，现在觉得要升级到 sha256
+那么之前有的需要进行清理一次，然后才能够正确的执行后续新的 sha256 的逻辑
 */
 type HotFix002 struct {
 	log *logrus.Logger

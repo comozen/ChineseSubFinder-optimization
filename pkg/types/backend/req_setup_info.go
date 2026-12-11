@@ -1,7 +1,7 @@
 package backend
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/settings"
 )
 
 type ReqSetupInfo struct {

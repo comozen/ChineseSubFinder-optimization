@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/decode"
-	seriesHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/series_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/search"
+	"github.com/comozen/SubHUB/pkg/decode"
+	seriesHelper "github.com/comozen/SubHUB/pkg/logic/series_helper"
+	"github.com/comozen/SubHUB/pkg/search"
 	"github.com/sirupsen/logrus"
 )
 

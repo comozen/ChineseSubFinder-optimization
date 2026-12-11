@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg/types"
+	"github.com/comozen/SubHUB/pkg/types/common"
 
 	"github.com/beevik/etree"
 	PTN "github.com/middelink/go-parse-torrent-name"

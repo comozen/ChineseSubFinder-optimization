@@ -5,7 +5,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/decode"
+	"github.com/comozen/SubHUB/pkg/decode"
 )
 
 type PathSlice struct {

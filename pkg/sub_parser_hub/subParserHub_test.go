@@ -6,12 +6,12 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_parser/ass"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_parser/srt"
-	language2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/unit_test_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	"github.com/comozen/SubHUB/pkg/log_helper"
+	"github.com/comozen/SubHUB/pkg/logic/sub_parser/ass"
+	"github.com/comozen/SubHUB/pkg/logic/sub_parser/srt"
+	language2 "github.com/comozen/SubHUB/pkg/types/language"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
+	"github.com/comozen/SubHUB/pkg/unit_test_helper"
 )
 
 func TestSubParserHubIsSubHasChinese(t *testing.T) {

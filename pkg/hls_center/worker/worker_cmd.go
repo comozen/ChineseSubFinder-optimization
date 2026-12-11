@@ -3,9 +3,10 @@ package worker
 import (
 	"crypto/sha1"
 	"fmt"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/cmdutil"
 	"io"
 	"os/exec"
+
+	"github.com/comozen/SubHUB/pkg/cmdutil"
 )
 
 type CommandWorker struct {

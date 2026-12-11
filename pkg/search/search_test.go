@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/unit_test_helper"
+	"github.com/comozen/SubHUB/pkg/log_helper"
+	"github.com/comozen/SubHUB/pkg/unit_test_helper"
 )
 
 func TestSearchSeriesAllEpsAndSubtitles(t *testing.T) {

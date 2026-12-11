@@ -1,14 +1,15 @@
 package normal
 
 import (
-	"github.com/WQGroup/logger"
 	"path/filepath"
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
+	"github.com/WQGroup/logger"
 
-	subCommon "github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter/common"
+	"github.com/comozen/SubHUB/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg/types/language"
+
+	subCommon "github.com/comozen/SubHUB/pkg/sub_formatter/common"
 )
 
 func TestFormatter_GetFormatterName(t *testing.T) {

@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/charset"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	formatterEmby "github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter/emby"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	"github.com/comozen/SubHUB/pkg/logic/charset"
+	"github.com/comozen/SubHUB/pkg/settings"
+	formatterEmby "github.com/comozen/SubHUB/pkg/sub_formatter/emby"
+	"github.com/comozen/SubHUB/pkg/types/language"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
 	"github.com/sirupsen/logrus"
 )
 

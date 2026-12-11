@@ -1,7 +1,7 @@
 package backend
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/log_hub"
+	"github.com/comozen/SubHUB/pkg/types/log_hub"
 )
 
 type ReplyRunningLog struct {

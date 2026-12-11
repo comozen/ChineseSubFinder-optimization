@@ -5,7 +5,7 @@ package extend_log
 import (
 	"log/syslog"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/settings"
 	"github.com/sirupsen/logrus"
 	lSyslog "github.com/sirupsen/logrus/hooks/syslog"
 )

@@ -3,11 +3,11 @@ package emby_helper
 import (
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/media_info_dealers"
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/media_info_dealers"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/log_helper"
+	"github.com/comozen/SubHUB/pkg/settings"
 )
 
 // TODO 暂不方便在其他环境进行单元测试

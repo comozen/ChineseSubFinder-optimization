@@ -1,7 +1,7 @@
 package video_list_helper
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
+	"github.com/comozen/SubHUB/pkg/sub_helper"
 )
 
 // GetMovieSubtitles 获取一部电影的字幕文件列表

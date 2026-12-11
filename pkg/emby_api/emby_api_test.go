@@ -3,7 +3,7 @@ package emby_api
 import (
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/settings"
 )
 
 var ec = settings.EmbySettings{

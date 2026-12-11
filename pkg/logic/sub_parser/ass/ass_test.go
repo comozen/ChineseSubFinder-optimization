@@ -4,10 +4,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
+	"github.com/comozen/SubHUB/pkg/types/language"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/unit_test_helper"
+	"github.com/comozen/SubHUB/pkg/log_helper"
+	"github.com/comozen/SubHUB/pkg/unit_test_helper"
 )
 
 func TestParser_DetermineFileTypeFromFile(t *testing.T) {

@@ -3,13 +3,13 @@ package video_list_helper
 import (
 	"sync"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/search"
+	"github.com/comozen/SubHUB/pkg/search"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
-	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/sub_helper"
+	backend2 "github.com/comozen/SubHUB/pkg/types/backend"
 
-	seriesHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/series_helper"
+	seriesHelper "github.com/comozen/SubHUB/pkg/logic/series_helper"
 	"github.com/sirupsen/logrus"
 )
 

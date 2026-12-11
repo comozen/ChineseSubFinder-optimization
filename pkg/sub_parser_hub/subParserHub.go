@@ -7,12 +7,12 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/filter"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/ifaces"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/language"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
-	languageConst "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	"github.com/comozen/SubHUB/pkg/filter"
+	"github.com/comozen/SubHUB/pkg/ifaces"
+	"github.com/comozen/SubHUB/pkg/language"
+	"github.com/comozen/SubHUB/pkg/types/common"
+	languageConst "github.com/comozen/SubHUB/pkg/types/language"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
 	"github.com/sirupsen/logrus"
 )
 

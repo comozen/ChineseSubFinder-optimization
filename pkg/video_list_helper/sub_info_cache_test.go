@@ -3,8 +3,8 @@ package video_list_helper
 import (
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
-	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg/log_helper"
+	backend2 "github.com/comozen/SubHUB/pkg/types/backend"
 )
 
 func TestSubInfoCacheMoviePutGetAndPersist(t *testing.T) {

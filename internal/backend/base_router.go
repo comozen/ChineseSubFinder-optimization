@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/backend/controllers/base"
-	v1 "github.com/ChineseSubFinder/ChineseSubFinder/internal/backend/controllers/v1"
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/backend/middle"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/downloader"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/file_downloader"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/pre_job"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/tmdb_api"
+	"github.com/comozen/SubHUB/internal/backend/controllers/base"
+	v1 "github.com/comozen/SubHUB/internal/backend/controllers/v1"
+	"github.com/comozen/SubHUB/internal/backend/middle"
+	"github.com/comozen/SubHUB/pkg/downloader"
+	"github.com/comozen/SubHUB/pkg/logic/file_downloader"
+	"github.com/comozen/SubHUB/pkg/logic/pre_job"
+	"github.com/comozen/SubHUB/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/tmdb_api"
 	"github.com/gin-gonic/gin"
 )
 

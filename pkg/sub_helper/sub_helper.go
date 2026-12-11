@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/filter"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/regex_things"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_parser_hub"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/vad"
+	"github.com/comozen/SubHUB/pkg/filter"
+	"github.com/comozen/SubHUB/pkg/regex_things"
+	"github.com/comozen/SubHUB/pkg/sub_parser_hub"
+	"github.com/comozen/SubHUB/pkg/vad"
 	"github.com/sirupsen/logrus"
 )
 

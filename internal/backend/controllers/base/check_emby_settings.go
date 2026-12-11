@@ -3,9 +3,9 @@ package base
 import (
 	"net/http"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/emby_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg/logic/emby_helper"
+	"github.com/comozen/SubHUB/pkg/settings"
+	backend2 "github.com/comozen/SubHUB/pkg/types/backend"
 	"github.com/gin-gonic/gin"
 )
 

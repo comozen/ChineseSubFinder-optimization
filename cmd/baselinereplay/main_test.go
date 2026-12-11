@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/baseline"
+	"github.com/comozen/SubHUB/pkg/baseline"
 )
 
 func TestRun(t *testing.T) {

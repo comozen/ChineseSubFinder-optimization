@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/get_access_time"
+	"github.com/comozen/SubHUB/pkg/get_access_time"
 	"github.com/sirupsen/logrus"
 )
 

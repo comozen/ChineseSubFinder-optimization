@@ -1,7 +1,7 @@
 package ifaces
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
 )
 
 type ISubParser interface {

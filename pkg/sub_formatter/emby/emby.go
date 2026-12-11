@@ -5,11 +5,11 @@ import (
 	"regexp"
 	"strings"
 
-	language3 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	language3 "github.com/comozen/SubHUB/pkg/types/language"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/language"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter/common"
+	"github.com/comozen/SubHUB/pkg/language"
+	"github.com/comozen/SubHUB/pkg/sub_formatter/common"
 )
 
 type Formatter struct {

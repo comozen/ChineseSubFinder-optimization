@@ -3,7 +3,7 @@ package reload_policy
 import (
 	"reflect"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/settings"
 )
 
 func NeedRestartHTTPServer(oldSettings *settings.Settings, newSettings *settings.Settings) bool {

@@ -9,16 +9,16 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/decode"
+	"github.com/comozen/SubHUB/pkg/decode"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg/types/common"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/language"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_parser/ass"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_parser/srt"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_parser_hub"
+	"github.com/comozen/SubHUB/pkg/language"
+	"github.com/comozen/SubHUB/pkg/logic/sub_parser/ass"
+	"github.com/comozen/SubHUB/pkg/logic/sub_parser/srt"
+	"github.com/comozen/SubHUB/pkg/sub_parser_hub"
 	"github.com/sirupsen/logrus"
 	"github.com/tidwall/gjson"
 
@@ -946,33 +946,34 @@ const (
 )
 
 /*
-	FFMPEG 支持的字幕 Codec Name：
-	 ..S... arib_caption         ARIB STD-B24 caption
-	 DES... ass                  ASS (Advanced SSA) subtitle (decoders: ssa ass ) (encoders: ssa ass )
-	 DES... dvb_subtitle         DVB subtitles (decoders: dvbsub ) (encoders: dvbsub )
-	 ..S... dvb_teletext         DVB teletext
-	 DES... dvd_subtitle         DVD subtitles (decoders: dvdsub ) (encoders: dvdsub )
-	 D.S... eia_608              EIA-608 closed captions (decoders: cc_dec )
-	 D.S... hdmv_pgs_subtitle    HDMV Presentation Graphic Stream subtitles (decoders: pgssub )
-	 ..S... hdmv_text_subtitle   HDMV Text subtitle
-	 D.S... jacosub              JACOsub subtitle
-	 D.S... microdvd             MicroDVD subtitle
-	 DES... mov_text             MOV text
-	 D.S... mpl2                 MPL2 subtitle
-	 D.S... pjs                  PJS (Phoenix Japanimation Society) subtitle
-	 D.S... realtext             RealText subtitle
-	 D.S... sami                 SAMI subtitle
-	 ..S... srt                  SubRip subtitle with embedded timing
-	 ..S... ssa                  SSA (SubStation Alpha) subtitle
-	 D.S... stl                  Spruce subtitle format
-	 DES... subrip               SubRip subtitle (decoders: srt subrip ) (encoders: srt subrip )
-	 D.S... subviewer            SubViewer subtitle
-	 D.S... subviewer1           SubViewer v1 subtitle
-	 DES... text                 raw UTF-8 text
-	 ..S... ttml                 Timed Text Markup Language
-	 D.S... vplayer              VPlayer subtitle
-	 DES... webvtt               WebVTT subtitle
-	 DES... xsub                 XSUB
+FFMPEG 支持的字幕 Codec Name：
+
+	..S... arib_caption         ARIB STD-B24 caption
+	DES... ass                  ASS (Advanced SSA) subtitle (decoders: ssa ass ) (encoders: ssa ass )
+	DES... dvb_subtitle         DVB subtitles (decoders: dvbsub ) (encoders: dvbsub )
+	..S... dvb_teletext         DVB teletext
+	DES... dvd_subtitle         DVD subtitles (decoders: dvdsub ) (encoders: dvdsub )
+	D.S... eia_608              EIA-608 closed captions (decoders: cc_dec )
+	D.S... hdmv_pgs_subtitle    HDMV Presentation Graphic Stream subtitles (decoders: pgssub )
+	..S... hdmv_text_subtitle   HDMV Text subtitle
+	D.S... jacosub              JACOsub subtitle
+	D.S... microdvd             MicroDVD subtitle
+	DES... mov_text             MOV text
+	D.S... mpl2                 MPL2 subtitle
+	D.S... pjs                  PJS (Phoenix Japanimation Society) subtitle
+	D.S... realtext             RealText subtitle
+	D.S... sami                 SAMI subtitle
+	..S... srt                  SubRip subtitle with embedded timing
+	..S... ssa                  SSA (SubStation Alpha) subtitle
+	D.S... stl                  Spruce subtitle format
+	DES... subrip               SubRip subtitle (decoders: srt subrip ) (encoders: srt subrip )
+	D.S... subviewer            SubViewer subtitle
+	D.S... subviewer1           SubViewer v1 subtitle
+	DES... text                 raw UTF-8 text
+	..S... ttml                 Timed Text Markup Language
+	D.S... vplayer              VPlayer subtitle
+	DES... webvtt               WebVTT subtitle
+	DES... xsub                 XSUB
 */
 const (
 	Subtitle_StreamCodec_subrip = "subrip"

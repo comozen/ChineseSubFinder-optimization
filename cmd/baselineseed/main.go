@@ -6,9 +6,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/baseline"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/baseline"
+	"github.com/comozen/SubHUB/pkg/settings"
 	"github.com/sirupsen/logrus"
 )
 

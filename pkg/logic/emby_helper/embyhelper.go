@@ -4,11 +4,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/media_info_dealers"
+	"github.com/comozen/SubHUB/pkg/media_info_dealers"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/settings"
 
-	embyHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/emby_api"
+	embyHelper "github.com/comozen/SubHUB/pkg/emby_api"
 	"github.com/sirupsen/logrus"
 )
 

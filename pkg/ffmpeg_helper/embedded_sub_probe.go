@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/decode"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/decode"
+	"github.com/comozen/SubHUB/pkg/types/common"
 	"github.com/tidwall/gjson"
 )
 

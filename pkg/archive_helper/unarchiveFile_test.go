@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/unit_test_helper"
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/unit_test_helper"
 )
 
 func TestUnArchiveFile(t *testing.T) {

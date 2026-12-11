@@ -2,12 +2,13 @@ package debug_view
 
 import (
 	"fmt"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
 	"os"
 	"path/filepath"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/vad"
+	"github.com/comozen/SubHUB/pkg"
+
+	"github.com/comozen/SubHUB/pkg/sub_helper"
+	"github.com/comozen/SubHUB/pkg/vad"
 	"github.com/go-echarts/go-echarts/v2/charts"
 	"github.com/go-echarts/go-echarts/v2/opts"
 )

@@ -3,13 +3,14 @@ package v1
 import (
 	b64 "encoding/base64"
 	"fmt"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/decode"
-	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
-	"github.com/gin-gonic/gin"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/decode"
+	backend2 "github.com/comozen/SubHUB/pkg/types/backend"
+	"github.com/gin-gonic/gin"
 )
 
 // HlsPlaylist 获取 m3u8 列表

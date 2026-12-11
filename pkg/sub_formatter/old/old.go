@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	language2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	language2 "github.com/comozen/SubHUB/pkg/types/language"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
 )
 
 /*

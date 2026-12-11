@@ -3,12 +3,12 @@ package pre_job
 import (
 	"errors"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/hot_fix"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types"
-	common2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg/hot_fix"
+	"github.com/comozen/SubHUB/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/sub_formatter"
+	"github.com/comozen/SubHUB/pkg/sub_formatter/common"
+	"github.com/comozen/SubHUB/pkg/types"
+	common2 "github.com/comozen/SubHUB/pkg/types/common"
 	"github.com/sirupsen/logrus"
 )
 

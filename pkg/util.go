@@ -22,12 +22,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/local_http_proxy_server"
+	"github.com/comozen/SubHUB/pkg/local_http_proxy_server"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg/types/common"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/regex_things"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/regex_things"
+	"github.com/comozen/SubHUB/pkg/settings"
 	"github.com/go-resty/resty/v2"
 	"github.com/google/uuid"
 	"github.com/sirupsen/logrus"
@@ -77,7 +77,6 @@ func NewHttpClient(referer ...string) (*resty.Client, error) {
 
 	return httpClient, nil
 }
-
 
 func IsDir(path string) bool {
 	s, err := os.Stat(path)

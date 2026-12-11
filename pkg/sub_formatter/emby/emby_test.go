@@ -3,10 +3,10 @@ package emby
 import (
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
+	"github.com/comozen/SubHUB/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg/types/language"
 
-	subCommon "github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter/common"
+	subCommon "github.com/comozen/SubHUB/pkg/sub_formatter/common"
 )
 
 func TestFormatter_GetFormatterName(t *testing.T) {

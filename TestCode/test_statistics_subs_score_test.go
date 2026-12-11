@@ -1,11 +1,12 @@
 package TestCode
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_timeline_fixer"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	"path/filepath"
 	"testing"
+
+	"github.com/comozen/SubHUB/pkg/log_helper"
+	"github.com/comozen/SubHUB/pkg/logic/sub_timeline_fixer"
+	"github.com/comozen/SubHUB/pkg/settings"
 )
 
 func Test_statistics_subs_score(t *testing.T) {

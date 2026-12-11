@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/language"
+	"github.com/comozen/SubHUB/pkg/language"
 	"github.com/longbridgeapp/opencc"
 )
 

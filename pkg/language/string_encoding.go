@@ -3,8 +3,8 @@ package language
 import (
 	"strings"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/charset"
 	"github.com/axgle/mahonia"
+	"github.com/comozen/SubHUB/pkg/logic/charset"
 	nzlov "github.com/nzlov/chardet"
 	"github.com/sirupsen/logrus"
 )

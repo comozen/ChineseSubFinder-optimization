@@ -2,9 +2,10 @@ package ffmpeg_helper
 
 import (
 	"fmt"
-	language2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/language"
+	language2 "github.com/comozen/SubHUB/pkg/types/language"
+
+	"github.com/comozen/SubHUB/pkg/language"
 )
 
 type SubtitleInfo struct {

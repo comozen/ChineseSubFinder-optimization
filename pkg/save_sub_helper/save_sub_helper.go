@@ -5,13 +5,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/change_file_encode"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/chs_cht_changer"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/ifaces"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_timeline_fixer"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/change_file_encode"
+	"github.com/comozen/SubHUB/pkg/chs_cht_changer"
+	"github.com/comozen/SubHUB/pkg/ifaces"
+	"github.com/comozen/SubHUB/pkg/logic/sub_timeline_fixer"
+	"github.com/comozen/SubHUB/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
 	"github.com/sirupsen/logrus"
 )
 

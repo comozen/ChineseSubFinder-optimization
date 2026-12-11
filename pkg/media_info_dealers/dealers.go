@@ -3,9 +3,9 @@ package media_info_dealers
 import (
 	"fmt"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/tmdb_api"
+	"github.com/comozen/SubHUB/internal/models"
+	"github.com/comozen/SubHUB/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/tmdb_api"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )

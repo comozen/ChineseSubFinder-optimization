@@ -1,14 +1,14 @@
 package hot_fix
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
+	"github.com/comozen/SubHUB/internal/dao"
+	"github.com/comozen/SubHUB/internal/models"
 	"github.com/sirupsen/logrus"
 )
 
 /*
-	upload_played_video_sub 写出了 bug，本地判断字幕的时候，拼接目录错误，导致错误的标记已发送，下载需要改回来，都标记为未标记
-	bok, _, err := ch.scanPlayedVideoSubInfo.SubParserHub.DetermineFileTypeFromFile(filepath.Join(shareRootDir, notUploadedVideoSubInfos[0].StoreRPath))
+upload_played_video_sub 写出了 bug，本地判断字幕的时候，拼接目录错误，导致错误的标记已发送，下载需要改回来，都标记为未标记
+bok, _, err := ch.scanPlayedVideoSubInfo.SubParserHub.DetermineFileTypeFromFile(filepath.Join(shareRootDir, notUploadedVideoSubInfos[0].StoreRPath))
 */
 type HotFix003 struct {
 	log *logrus.Logger

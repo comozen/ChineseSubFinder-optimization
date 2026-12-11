@@ -1,10 +1,11 @@
 package base
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_and_notifi"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
-	"github.com/gin-gonic/gin"
 	"net/http"
+
+	"github.com/comozen/SubHUB/pkg/log_and_notifi"
+	"github.com/comozen/SubHUB/pkg/types/backend"
+	"github.com/gin-gonic/gin"
 )
 
 // PreJobHandler 系统启动后的预处理工作

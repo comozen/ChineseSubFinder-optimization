@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
+	"github.com/comozen/SubHUB/pkg/log_helper"
 	"github.com/sirupsen/logrus"
 	"golang.org/x/net/context"
 )

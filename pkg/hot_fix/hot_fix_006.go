@@ -1,15 +1,15 @@
 package hot_fix
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
+	"github.com/comozen/SubHUB/internal/models"
 	"gorm.io/gorm"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
+	"github.com/comozen/SubHUB/internal/dao"
 	"github.com/sirupsen/logrus"
 )
 
 /*
-	因为 TMDB ID 是区分 Movie 和 Series 的，所以···需要把本地的缓存清空
+因为 TMDB ID 是区分 Movie 和 Series 的，所以···需要把本地的缓存清空
 */
 type HotFix006 struct {
 	log *logrus.Logger

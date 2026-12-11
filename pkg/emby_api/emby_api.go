@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/emby"
+	"github.com/comozen/SubHUB/pkg/types/emby"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/settings"
 	"github.com/go-resty/resty/v2"
 	"github.com/panjf2000/ants/v2"
 	"github.com/sirupsen/logrus"
@@ -159,7 +159,7 @@ func (em *EmbyApi) UpdateVideoSubList(embySettings *settings.EmbySettings, id st
 }
 
 func (em *EmbyApi) createClient() *resty.Client {
-	// 见 https://github.com/ChineseSubFinder/ChineseSubFinder/issues/140
+	// 见 https://github.com/comozen/SubHUB/issues/140
 	client := resty.New().SetTransport(&http.Transport{
 		DisableKeepAlives:   true,
 		MaxIdleConns:        100,

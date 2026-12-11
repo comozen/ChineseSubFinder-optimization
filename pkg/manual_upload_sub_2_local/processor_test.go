@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/save_sub_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter/normal"
+	"github.com/comozen/SubHUB/pkg/log_helper"
+	"github.com/comozen/SubHUB/pkg/save_sub_helper"
+	"github.com/comozen/SubHUB/pkg/sub_formatter/normal"
 )
 
 func TestNewManualUploadSub2Local(t *testing.T) {

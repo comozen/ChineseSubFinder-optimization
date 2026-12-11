@@ -3,17 +3,18 @@ package sub_timeline_fixer
 import (
 	"errors"
 	"fmt"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
 	"os"
 	"sort"
 	"strings"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/gss"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/vad"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
+
+	"github.com/comozen/SubHUB/pkg/gss"
+	"github.com/comozen/SubHUB/pkg/sub_helper"
+	"github.com/comozen/SubHUB/pkg/vad"
 	"github.com/huandu/go-clone"
 )
 

@@ -6,17 +6,17 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/media_info_dealers"
+	"github.com/comozen/SubHUB/pkg/media_info_dealers"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/decode"
+	"github.com/comozen/SubHUB/pkg/decode"
 	"gorm.io/gorm"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
+	"github.com/comozen/SubHUB/internal/dao"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/imdb_helper"
+	"github.com/comozen/SubHUB/internal/models"
+	"github.com/comozen/SubHUB/pkg/imdb_helper"
 )
 
 func GetMixMediaInfo(

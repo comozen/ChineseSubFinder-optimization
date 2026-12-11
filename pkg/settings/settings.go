@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/strcut_json"
+	"github.com/comozen/SubHUB/pkg/strcut_json"
 )
 
 type Settings struct {

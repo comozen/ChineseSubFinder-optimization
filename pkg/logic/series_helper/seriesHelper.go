@@ -3,7 +3,7 @@ package series_helper
 import (
 	"path/filepath"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/search"
+	"github.com/comozen/SubHUB/pkg/search"
 
 	"github.com/emirpasic/gods/maps/treemap"
 	"github.com/sirupsen/logrus"

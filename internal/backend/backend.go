@@ -9,30 +9,30 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/frontend/dist"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/downloader"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/local_http_proxy_server"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/file_downloader"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/pre_job"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/web_token"
+	"github.com/comozen/SubHUB/frontend/dist"
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/common"
+	"github.com/comozen/SubHUB/pkg/downloader"
+	"github.com/comozen/SubHUB/pkg/local_http_proxy_server"
+	"github.com/comozen/SubHUB/pkg/logic/file_downloader"
+	"github.com/comozen/SubHUB/pkg/logic/pre_job"
+	"github.com/comozen/SubHUB/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/web_token"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 )
 
 type BackEnd struct {
-	logger        *logrus.Logger
+	logger         *logrus.Logger
 	fileDownloader *file_downloader.FileDownloader
 	downloader     *downloader.Downloader
-	httpPort      int
-	running       bool
-	srv           *http.Server
-	locker        sync.Mutex
-	restartSignal chan interface{}
-	preJob        *pre_job.PreJob
+	httpPort       int
+	running        bool
+	srv            *http.Server
+	locker         sync.Mutex
+	restartSignal  chan interface{}
+	preJob         *pre_job.PreJob
 }
 
 func NewBackEnd(

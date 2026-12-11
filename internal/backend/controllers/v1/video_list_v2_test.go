@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/video_list_helper"
+	backend2 "github.com/comozen/SubHUB/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg/video_list_helper"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 )

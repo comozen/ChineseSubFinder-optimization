@@ -4,17 +4,17 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/mix_media_info"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	"github.com/Tnze/go.num/v2/zh"
+	"github.com/comozen/SubHUB/pkg/mix_media_info"
+	"github.com/comozen/SubHUB/pkg/settings"
 	"github.com/jinzhu/now"
 	PTN "github.com/middelink/go-parse-torrent-name"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/decode"
+	"github.com/comozen/SubHUB/pkg/decode"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
-	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	backend2 "github.com/comozen/SubHUB/pkg/types/backend"
 	"github.com/gin-gonic/gin"
 )
 

@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/log_hub"
+	"github.com/comozen/SubHUB/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg/types/log_hub"
 
 	"github.com/huandu/go-clone"
 	"github.com/sirupsen/logrus"

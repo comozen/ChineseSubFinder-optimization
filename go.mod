@@ -1,4 +1,4 @@
-module github.com/ChineseSubFinder/ChineseSubFinder
+module github.com/comozen/SubHUB
 
 go 1.17
 

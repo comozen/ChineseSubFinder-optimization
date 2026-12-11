@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg/types/backend"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/common"
+	"github.com/comozen/SubHUB/pkg/common"
 	"github.com/gin-gonic/gin"
 )
 

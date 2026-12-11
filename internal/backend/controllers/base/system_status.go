@@ -4,11 +4,11 @@ import (
 	"net/http"
 	"runtime"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/types/backend"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	running "github.com/allanpk716/is_running_in_docker"
+	"github.com/comozen/SubHUB/pkg/settings"
 	"github.com/gin-gonic/gin"
 )
 

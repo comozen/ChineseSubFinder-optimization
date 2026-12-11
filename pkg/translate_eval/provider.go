@@ -1,6 +1,6 @@
 package translate_eval
 
-import "github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+import "github.com/comozen/SubHUB/pkg/settings"
 
 // providerSpec 描述一家供应商在请求路径、参数名和鉴权上的差异。
 // 新增供应商时在这里加一条，不用改请求流程本身。

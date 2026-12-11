@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/ffmpeg_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/ffmpeg_helper"
+	"github.com/comozen/SubHUB/pkg/settings"
 	"github.com/sirupsen/logrus"
 )
 

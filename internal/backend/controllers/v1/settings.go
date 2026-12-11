@@ -1,16 +1,17 @@
 package v1
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
 	"net/http"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/backend/reload_policy"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/local_http_proxy_server"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter"
+	"github.com/comozen/SubHUB/internal/backend/reload_policy"
+	"github.com/comozen/SubHUB/pkg/types/backend"
+
+	"github.com/comozen/SubHUB/pkg/common"
+	"github.com/comozen/SubHUB/pkg/local_http_proxy_server"
+	"github.com/comozen/SubHUB/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/sub_formatter"
 	"github.com/gin-gonic/gin"
 )
 

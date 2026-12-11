@@ -7,17 +7,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/search"
+	"github.com/comozen/SubHUB/pkg/search"
 
-	embyHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/emby_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	embyHelper "github.com/comozen/SubHUB/pkg/logic/emby_helper"
+	"github.com/comozen/SubHUB/pkg/settings"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/ffmpeg_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/video_list_helper"
+	"github.com/comozen/SubHUB/pkg/ffmpeg_helper"
+	"github.com/comozen/SubHUB/pkg/sub_helper"
+	"github.com/comozen/SubHUB/pkg/video_list_helper"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/path_helper"
-	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg/path_helper"
+	backend2 "github.com/comozen/SubHUB/pkg/types/backend"
 	"github.com/gin-gonic/gin"
 )
 

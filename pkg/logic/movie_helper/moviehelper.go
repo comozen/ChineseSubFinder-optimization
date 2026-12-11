@@ -5,11 +5,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_parser/ass"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_parser/srt"
+	"github.com/comozen/SubHUB/pkg/logic/sub_parser/ass"
+	"github.com/comozen/SubHUB/pkg/logic/sub_parser/srt"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_parser_hub"
+	"github.com/comozen/SubHUB/pkg/sub_helper"
+	"github.com/comozen/SubHUB/pkg/sub_parser_hub"
 	"github.com/sirupsen/logrus"
 )
 

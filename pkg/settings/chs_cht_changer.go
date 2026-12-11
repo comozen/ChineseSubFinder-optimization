@@ -1,7 +1,7 @@
 package settings
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/language"
+	"github.com/comozen/SubHUB/pkg/types/language"
 )
 
 type ChsChtChanger struct {

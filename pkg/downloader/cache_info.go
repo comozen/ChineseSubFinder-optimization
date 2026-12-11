@@ -3,10 +3,10 @@ package downloader
 import (
 	"path/filepath"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg"
+	backend2 "github.com/comozen/SubHUB/pkg/types/backend"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/strcut_json"
+	"github.com/comozen/SubHUB/pkg/strcut_json"
 )
 
 func (d *Downloader) SetMovieAndSeasonInfo(movieInfos []backend2.MovieInfo, seasonInfos []backend2.SeasonInfo) {

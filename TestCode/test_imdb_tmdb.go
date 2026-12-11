@@ -3,7 +3,7 @@ package TestCode
 import (
 	"fmt"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
 	tmdb "github.com/cyruzin/golang-tmdb"
 )

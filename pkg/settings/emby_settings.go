@@ -1,7 +1,7 @@
 package settings
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg/types/common"
 )
 
 type EmbySettings struct {

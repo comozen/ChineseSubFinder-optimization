@@ -3,7 +3,7 @@ package sub_timeline_fixer
 import (
 	"sync"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
+	"github.com/comozen/SubHUB/pkg/sub_helper"
 	"github.com/emirpasic/gods/maps/treemap"
 	"github.com/grd/stat"
 )
@@ -116,7 +116,7 @@ type SubVADBlockInfo struct {
 }
 
 /*
-	OverParts 总长度 D = XLen + YLen
+OverParts 总长度 D = XLen + YLen
 */
 type OverParts struct {
 	XLen  float64 // 分段处长度

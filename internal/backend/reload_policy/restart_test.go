@@ -3,7 +3,7 @@ package reload_policy
 import (
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/settings"
 )
 
 func TestNeedRestartHTTPServer(t *testing.T) {

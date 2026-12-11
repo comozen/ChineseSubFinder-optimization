@@ -1,14 +1,15 @@
 package base
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/pre_job"
 	"net/http"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/lock"
+	"github.com/comozen/SubHUB/pkg/logic/pre_job"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg/lock"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/file_downloader"
+	"github.com/comozen/SubHUB/pkg/types/backend"
+
+	"github.com/comozen/SubHUB/pkg/logic/file_downloader"
 	"github.com/gin-gonic/gin"
 )
 

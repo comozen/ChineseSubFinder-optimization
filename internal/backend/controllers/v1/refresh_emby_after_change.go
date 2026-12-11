@@ -1,8 +1,8 @@
 package v1
 
 import (
-	embyHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/emby_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	embyHelper "github.com/comozen/SubHUB/pkg/logic/emby_helper"
+	"github.com/comozen/SubHUB/pkg/settings"
 )
 
 // refreshEmbyAfterSubtitleChange 让 Emby 识别到新增的字幕文件，只按物理路径刷新这一个视频。

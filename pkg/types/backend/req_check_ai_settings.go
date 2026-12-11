@@ -1,6 +1,6 @@
 package backend
 
-import "github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+import "github.com/comozen/SubHUB/pkg/settings"
 
 type ReqCheckAiSettings struct {
 	Provider      string                 `json:"provider"`

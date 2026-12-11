@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/language"
+	"github.com/comozen/SubHUB/pkg/language"
 )
 
 func Process(srcSubFileFPath string, desCode int) error {

@@ -3,9 +3,10 @@ package worker
 import (
 	"bytes"
 	"context"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/hls_center/cache"
 	"io"
 	"path/filepath"
+
+	"github.com/comozen/SubHUB/pkg/hls_center/cache"
 
 	log "github.com/sirupsen/logrus"
 )

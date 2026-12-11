@@ -3,16 +3,16 @@ package downloader
 import (
 	"sync"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/ifaces"
-	embyHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/emby_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/file_downloader"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/sub_timeline_fixer"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/manual_upload_sub_2_local"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/preview_queue"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/save_sub_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	subCommon "github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter/common"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/video_list_helper"
+	"github.com/comozen/SubHUB/pkg/ifaces"
+	embyHelper "github.com/comozen/SubHUB/pkg/logic/emby_helper"
+	"github.com/comozen/SubHUB/pkg/logic/file_downloader"
+	"github.com/comozen/SubHUB/pkg/logic/sub_timeline_fixer"
+	"github.com/comozen/SubHUB/pkg/manual_upload_sub_2_local"
+	"github.com/comozen/SubHUB/pkg/preview_queue"
+	"github.com/comozen/SubHUB/pkg/save_sub_helper"
+	"github.com/comozen/SubHUB/pkg/settings"
+	subCommon "github.com/comozen/SubHUB/pkg/sub_formatter/common"
+	"github.com/comozen/SubHUB/pkg/video_list_helper"
 	"github.com/sirupsen/logrus"
 )
 

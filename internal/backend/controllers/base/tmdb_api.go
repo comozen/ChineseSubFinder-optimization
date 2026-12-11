@@ -3,11 +3,11 @@ package base
 import (
 	"net/http"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/local_http_proxy_server"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/local_http_proxy_server"
+	"github.com/comozen/SubHUB/pkg/settings"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/tmdb_api"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg/tmdb_api"
+	"github.com/comozen/SubHUB/pkg/types/backend"
 	"github.com/gin-gonic/gin"
 )
 

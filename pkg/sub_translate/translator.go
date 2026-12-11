@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/translate_eval"
+	"github.com/comozen/SubHUB/pkg/translate_eval"
 )
 
 // DefaultBatchSize 每批的 cue 数量。推理模型的 reasoning_content 会先占掉输出额度，

@@ -5,10 +5,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/strcut_json"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/settings"
+	"github.com/comozen/SubHUB/pkg/strcut_json"
+	"github.com/comozen/SubHUB/pkg/types/common"
 )
 
 // Emby 内部路径和本程序看到的物理路径前缀不同（smb://host/media 与 /Volumes/media），

@@ -3,8 +3,8 @@ package sub_timeline_fixer
 import (
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
 )
 
 func TestInvalidTimelineFixedSubtitleReasonRejectsWrappedTimeline(t *testing.T) {

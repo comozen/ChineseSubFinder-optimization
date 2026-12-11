@@ -7,17 +7,17 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/comozen/SubHUB/pkg"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
+	"github.com/comozen/SubHUB/pkg/types/backend"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_parser_hub"
+	"github.com/comozen/SubHUB/pkg/sub_parser_hub"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/decode"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/filter"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sort_things"
-	PTN "github.com/middelink/go-parse-torrent-name"
+	"github.com/comozen/SubHUB/pkg/decode"
+	"github.com/comozen/SubHUB/pkg/filter"
+	"github.com/comozen/SubHUB/pkg/sort_things"
 	"github.com/emirpasic/gods/maps/treemap"
+	PTN "github.com/middelink/go-parse-torrent-name"
 	"github.com/sirupsen/logrus"
 )
 

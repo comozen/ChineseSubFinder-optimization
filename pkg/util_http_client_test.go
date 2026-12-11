@@ -3,7 +3,7 @@ package pkg
 import (
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/common"
+	"github.com/comozen/SubHUB/pkg/types/common"
 )
 
 func TestNewHttpClientUsesDefaultTimeoutAndRetry(t *testing.T) {

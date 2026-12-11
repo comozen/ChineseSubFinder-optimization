@@ -1,13 +1,13 @@
 package hot_fix
 
 import (
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
-	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
+	"github.com/comozen/SubHUB/internal/dao"
+	"github.com/comozen/SubHUB/internal/models"
 	"github.com/sirupsen/logrus"
 )
 
 /*
-	字幕服务器在判断字幕是否包含中文的时候，没有进行 UTF8 的转换，导致故障丢气大量正确字幕
+字幕服务器在判断字幕是否包含中文的时候，没有进行 UTF8 的转换，导致故障丢气大量正确字幕
 */
 type HotFix004 struct {
 	log *logrus.Logger

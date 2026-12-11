@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/log_helper"
+	"github.com/comozen/SubHUB/pkg/log_helper"
 )
 
 func TestMovieHasChineseSubExcludesDanmaku(t *testing.T) {

@@ -6,9 +6,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types"
+	"github.com/comozen/SubHUB/pkg/types"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/unit_test_helper"
+	"github.com/comozen/SubHUB/pkg/unit_test_helper"
 )
 
 func TestGetImdbAndYearMovieXml(t *testing.T) {

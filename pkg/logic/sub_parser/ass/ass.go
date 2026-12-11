@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/subparser"
+	"github.com/comozen/SubHUB/pkg/types/subparser"
 
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/language"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/regex_things"
+	"github.com/comozen/SubHUB/pkg/language"
+	"github.com/comozen/SubHUB/pkg/regex_things"
 	"github.com/emirpasic/gods/maps/treemap"
 	"github.com/sirupsen/logrus"
 )
@@ -26,9 +26,9 @@ func (p Parser) GetParserName() string {
 }
 
 /*
-	DetermineFileTypeFromFile 确定字幕文件的类型，是双语字幕或者某一种语言等等信息
-	当 error 是 common.DetermineFileTypeFromFileExtNotFitASSorSSA
-	需要额外的处理逻辑，比如不用报错，而是跳过后续的逻辑
+DetermineFileTypeFromFile 确定字幕文件的类型，是双语字幕或者某一种语言等等信息
+当 error 是 common.DetermineFileTypeFromFileExtNotFitASSorSSA
+需要额外的处理逻辑，比如不用报错，而是跳过后续的逻辑
 */
 func (p Parser) DetermineFileTypeFromFile(filePath string) (bool, *subparser.FileInfo, error) {
 	nowExt := filepath.Ext(filePath)

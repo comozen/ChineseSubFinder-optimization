@@ -4,13 +4,14 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/ffmpeg_helper"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/hls_center/worker"
-	"github.com/sirupsen/logrus"
 	"io"
 	"path/filepath"
 	"text/template"
+
+	"github.com/comozen/SubHUB/pkg"
+	"github.com/comozen/SubHUB/pkg/ffmpeg_helper"
+	"github.com/comozen/SubHUB/pkg/hls_center/worker"
+	"github.com/sirupsen/logrus"
 )
 
 type Center struct {
