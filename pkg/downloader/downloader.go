@@ -12,6 +12,7 @@ import (
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/save_sub_helper"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	subCommon "github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_formatter/common"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/video_list_helper"
 	"github.com/sirupsen/logrus"
 )
 
@@ -26,6 +27,7 @@ type Downloader struct {
 	SaveSubHelper            *save_sub_helper.SaveSubHelper                   // 保存字幕的逻辑
 	ManualUploadSub2Local    *manual_upload_sub_2_local.ManualUploadSub2Local // 手动上传字幕到本地
 	PreviewQueue             *preview_queue.PreviewQueue                      // 预览队列
+	VideoListHelper          *video_list_helper.VideoListHelper               // 媒体列表助手（含字幕信息缓存）
 
 	cacheLocker   sync.Mutex
 	movieInfoMap  map[string]MovieInfo  // 给 Web 界面使用的，Key: VideoFPath
@@ -60,7 +62,9 @@ func NewDownloader(inSubFormatter ifaces.ISubFormatter, fileDownloader *file_dow
 		downloader.subFormatter,
 		downloader.subTimelineFixerHelperEx)
 
-	downloader.ManualUploadSub2Local = manual_upload_sub_2_local.NewManualUploadSub2Local(downloader.log, downloader.SaveSubHelper, downloader.embyHelper)
+	downloader.VideoListHelper = video_list_helper.NewVideoListHelper(downloader.log)
+	downloader.ManualUploadSub2Local = manual_upload_sub_2_local.NewManualUploadSub2Local(
+		downloader.log, downloader.SaveSubHelper, downloader.embyHelper, downloader.VideoListHelper.RefreshOneVideoSubs)
 	downloader.PreviewQueue = preview_queue.NewPreviewQueue(downloader.log)
 
 	downloader.movieInfoMap = make(map[string]MovieInfo)
@@ -108,7 +112,12 @@ func (d *Downloader) ReloadSettings(inSubFormatter ifaces.ISubFormatter) error {
 		d.log,
 		d.subFormatter,
 		d.subTimelineFixerHelperEx)
-	d.ManualUploadSub2Local = manual_upload_sub_2_local.NewManualUploadSub2Local(d.log, d.SaveSubHelper, d.embyHelper)
+	var onSubFilesChange func(videoFPath string)
+	if d.VideoListHelper != nil {
+		onSubFilesChange = d.VideoListHelper.RefreshOneVideoSubs
+	}
+	d.ManualUploadSub2Local = manual_upload_sub_2_local.NewManualUploadSub2Local(
+		d.log, d.SaveSubHelper, d.embyHelper, onSubFilesChange)
 	d.PreviewQueue = preview_queue.NewPreviewQueue(d.log)
 
 	return nil

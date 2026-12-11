@@ -95,7 +95,7 @@ func (cb *ControllerBase) PreviewSearchOtherWeb(c *gin.Context) {
 			searchOtherWebReply.KeyWords = append(searchOtherWebReply.KeyWords, mixMediaInfo.OriginalTitle+" "+strYear)
 		}
 	} else {
-		// 电视剧
+		// 剧集
 		var ptn *PTN.TorrentInfo
 		ptn, err = decode.GetVideoInfoFromFileName(searchOtherWeb.VideoFPath)
 		if err != nil {
@@ -125,33 +125,6 @@ func (cb *ControllerBase) PreviewSearchOtherWeb(c *gin.Context) {
 	c.JSON(http.StatusOK, searchOtherWebReply)
 }
 
-func (cb *ControllerBase) PreviewVideoFPath2IMDBInfo(c *gin.Context) {
-	var err error
-	defer func() {
-		// 统一的异常处理
-		cb.ErrorProcess(c, "PreviewVideoFPath2IMDBInfo", err)
-	}()
-
-	searchOtherWeb := VideoFPath2IMDBInfoReq{}
-	err = c.ShouldBindJSON(&searchOtherWeb)
-	if err != nil {
-		return
-	}
-
-	if pkg.IsFile(searchOtherWeb.VideoFPath) == false {
-		c.JSON(http.StatusOK, backend2.ReplyCommon{Message: "video file not found"})
-		return
-	}
-
-	mixMediaInfo, err := mix_media_info.GetMixMediaInfo(cb.fileDownloader.MediaInfoDealers,
-		searchOtherWeb.VideoFPath, searchOtherWeb.IsMovie)
-	if err != nil {
-		return
-	}
-
-	c.JSON(http.StatusOK, &mixMediaInfo)
-}
-
 type SearchOtherWebReq struct {
 	VideoFPath string `json:"video_f_path"`
 	IsMovie    bool   `json:"is_movie"`
@@ -160,9 +133,4 @@ type SearchOtherWebReq struct {
 type SearchOtherWebReply struct {
 	KeyWords   []string `json:"key_words"`
 	SearchUrls []string `json:"search_url"`
-}
-
-type VideoFPath2IMDBInfoReq struct {
-	VideoFPath string `json:"video_f_path"`
-	IsMovie    bool   `json:"is_movie"`
 }

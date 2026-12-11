@@ -1,4 +1,6 @@
+import { LocalStorage } from 'quasar';
 import { router } from 'src/router';
+import { userState } from 'src/store/userState';
 
 const handleError = (error) => {
   // eslint-disable-next-line
@@ -6,7 +8,11 @@ const handleError = (error) => {
   let errorMessageText = error.data?.message || error.message || '网络错误';
   // 权限不足时的处理
   if (error.status === 401) {
-    errorMessageText = error.data.message || '权限不足，请登录重试';
+    errorMessageText = error.data?.message || '权限不足，请登录重试';
+    // 服务端 token 已失效（重启或退出登录），本地这份没有意义了，清掉免得继续带旧 token 请求
+    LocalStorage.remove('token');
+    userState.username = undefined;
+    userState.accessToken = undefined;
     router.push('/access/login');
   }
 

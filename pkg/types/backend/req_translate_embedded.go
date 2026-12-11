@@ -13,9 +13,18 @@ type ReplyTranslateEmbedded struct {
 	Status    string `json:"status"`
 }
 
-type ReplyTranslateRecord struct {
+type ReplyTaskAccepted struct {
+	TaskID uint   `json:"task_id"`
+	Status string `json:"status"`
+}
+
+type ReplyTaskRecord struct {
 	ID               uint      `json:"id"`
+	Kind             string    `json:"kind"`
 	VideoName        string    `json:"video_name"`
+	VideoFPath       string    `json:"video_f_path,omitempty"`
+	SubFPath         string    `json:"sub_f_path,omitempty"`
+	SubName          string    `json:"sub_name,omitempty"`
 	PosterUrl        string    `json:"poster_url,omitempty"`
 	SourceLang       string    `json:"source_lang"`
 	TargetLang       string    `json:"target_lang"`
@@ -29,11 +38,8 @@ type ReplyTranslateRecord struct {
 	DoneCues         int       `json:"done_cues"`
 	BatchSize        int       `json:"batch_size"`
 	ErrorMessage     string    `json:"error_message,omitempty"`
+	ResultMessage    string    `json:"result_message,omitempty"`
 	CreatedAt        time.Time `json:"created_at"`
-}
-
-type ReqTranslateRecordCompare struct {
-	ID uint `json:"id"`
 }
 
 const (
@@ -48,7 +54,7 @@ type TranslateCompareCue struct {
 	Target string `json:"target"`
 }
 
-type ReplyTranslateRecordCompare struct {
+type ReplyTaskCompare struct {
 	VideoName  string                `json:"video_name"`
 	SourceLang string                `json:"source_lang"`
 	TargetLang string                `json:"target_lang"`

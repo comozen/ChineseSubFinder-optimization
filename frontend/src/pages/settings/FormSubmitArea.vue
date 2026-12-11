@@ -25,7 +25,7 @@ import ExportSettingBtnDialog from 'pages/settings/BtnDialogExportSetting';
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--csf-space-3);
   margin-top: var(--csf-space-2);
   padding: var(--csf-space-3) var(--csf-space-4);
   border: 1px solid var(--csf-border);
@@ -38,7 +38,7 @@ import ExportSettingBtnDialog from 'pages/settings/BtnDialogExportSetting';
 .submit-bar__group {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--csf-space-3);
 }
 
 .submit-bar__group--right {

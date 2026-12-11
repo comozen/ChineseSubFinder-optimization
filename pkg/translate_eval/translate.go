@@ -1,26 +1,14 @@
 package translate_eval
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 )
 
-const translateSystemPrompt = `你是专业的影视字幕译者，把整部影片的英文字幕翻译成简体中文。
-
-规则：
-1. 只输出 JSON 数组，不要任何解释或代码块标记。
-2. 数组顺序与输入条目顺序一致，数量必须完全相同。
-3. 每条只翻译该条自身的内容，不得把相邻条目的内容挪进当前条。
-4. 片段含义不清时宁可保守直译，不要借用相邻内容补全。
-5. 人名、地名在全片范围内使用同一个中文译名，优先采用通用译名，不要中英混排。
-6. 斜体、系统提示、广播文字按对应语气处理，不要一律当对白。
-
-字幕排版必须遵守中文字幕惯例：
-7. 只去掉句末的句号和逗号；问号、感叹号、省略号必须保留，句中的逗号也必须保留。
-8. 原文用换行或斜杠分隔的多个短句，译成中文后合并成一行，去掉分隔符。
-9. 只有标点的行（如 ...）保持原样；方括号里的音效和场景描述要翻译成中文。
-10. 保留 <i>、<b>、<u> 这类标准样式标签，去掉其他非标准标签。`
+// missingRetryTimes 模型偶尔会漏掉个别条目，只重翻缺失的部分，避免整批白跑
+const missingRetryTimes = 2
 
 type translateItem struct {
 	I  int    `json:"i"`
@@ -28,39 +16,70 @@ type translateItem struct {
 	Zh string `json:"zh,omitempty"`
 }
 
-// Translate 整片一次交给模型，返回与原文一一对应的译文与累计 token 消耗
-func Translate(client *LLMClient, source []Cue) ([]Cue, Usage, error) {
-
-	texts, usage, err := callTranslate(client, translateSystemPrompt, buildTranslateUser(source))
-	if err != nil {
-		return nil, usage, err
-	}
-	if len(texts) != len(source) {
-		return nil, usage, fmt.Errorf("model returned %d translations for %d cues", len(texts), len(source))
-	}
+// Translate 整片一次交给模型，返回与原文一一对应的译文与累计 token 消耗。
+// systemPrompt 由调用方从配置传入，这里不持有任何提示词文本。
+func Translate(ctx context.Context, client *LLMClient, source []Cue, systemPrompt string) ([]Cue, Usage, error) {
 
 	out := make([]Cue, len(source))
 	copy(out, source)
+
+	texts, missing, usage, err := callTranslate(ctx, client, systemPrompt, buildTranslateUser(source), len(source))
+	if err != nil {
+		return nil, usage, err
+	}
 	for i, text := range texts {
-		out[i].Text = text
+		if text != "" {
+			out[i].Text = text
+		}
 	}
 
+	for attempt := 0; attempt < missingRetryTimes && len(missing) > 0; attempt++ {
+		retryTexts, stillMissing, retryUsage, err := retryMissing(ctx, client, systemPrompt, source, missing)
+		usage = usage.Add(retryUsage)
+		if err != nil {
+			break
+		}
+
+		for i, idx := range missing {
+			if retryTexts[i] != "" {
+				out[idx].Text = retryTexts[i]
+			}
+		}
+
+		nextMissing := make([]int, 0, len(stillMissing))
+		for _, subIndex := range stillMissing {
+			nextMissing = append(nextMissing, missing[subIndex])
+		}
+		missing = nextMissing
+	}
+
+	// 重试后仍缺失的条目保留原文，不让个别条目拖垮整批翻译
 	return out, usage, nil
 }
 
-func callTranslate(client *LLMClient, system, user string) ([]string, Usage, error) {
+func retryMissing(ctx context.Context, client *LLMClient, systemPrompt string, source []Cue, missing []int) ([]string, []int, Usage, error) {
 
-	reply, usage, err := client.Chat(system, user)
-	if err != nil {
-		return nil, usage, err
+	subset := make([]Cue, len(missing))
+	for i, idx := range missing {
+		subset[i] = source[idx]
 	}
 
-	texts, err := parseTranslateReply(reply)
+	return callTranslate(ctx, client, systemPrompt, buildTranslateUser(subset), len(subset))
+}
+
+func callTranslate(ctx context.Context, client *LLMClient, system, user string, expected int) ([]string, []int, Usage, error) {
+
+	reply, usage, err := client.Chat(ctx, system, user)
 	if err != nil {
-		return nil, usage, err
+		return nil, nil, usage, err
 	}
 
-	return texts, usage, nil
+	texts, missing, err := parseTranslateReply(reply, expected)
+	if err != nil {
+		return nil, nil, usage, err
+	}
+
+	return texts, missing, usage, nil
 }
 
 func buildTranslateUser(source []Cue) string {
@@ -74,25 +93,82 @@ func buildTranslateUser(source []Cue) string {
 	return builder.String()
 }
 
-func parseTranslateReply(reply string) ([]string, error) {
+// parseTranslateReply 解析译文数组，条数不足时不报错，返回缺失的下标由调用方重试。
+// 输出被 max_tokens 截断时，尽可能恢复到最后一个完整条目。
+func parseTranslateReply(reply string, expected int) ([]string, []int, error) {
 
 	start := strings.Index(reply, "[")
-	end := strings.LastIndex(reply, "]")
-	if start == -1 || end == -1 || end < start {
-		return nil, fmt.Errorf("reply has no json array: %s", truncateForError([]byte(reply)))
+	if start == -1 {
+		return nil, nil, fmt.Errorf("reply has no json array: %s", truncateForError([]byte(reply)))
+	}
+
+	items, bok := decodeTranslateItems(reply[start:])
+	if bok == false {
+		items, bok = recoverTruncatedItems(reply[start:])
+	}
+	if bok == false {
+		return nil, nil, fmt.Errorf("parse reply failed, no complete item: %s", truncateForError([]byte(reply)))
+	}
+
+	texts := make([]string, expected)
+	seen := make([]bool, expected)
+	for _, item := range items {
+		if item.I < 0 || item.I >= expected {
+			return nil, nil, fmt.Errorf("reply index %d out of range, expected %d items", item.I, expected)
+		}
+		if seen[item.I] {
+			return nil, nil, fmt.Errorf("reply index %d duplicated", item.I)
+		}
+		texts[item.I] = item.Zh
+		if strings.TrimSpace(item.Zh) != "" {
+			seen[item.I] = true
+		}
+	}
+
+	missing := make([]int, 0)
+	for i, ok := range seen {
+		if !ok {
+			missing = append(missing, i)
+		}
+	}
+
+	return texts, missing, nil
+}
+
+func decodeTranslateItems(body string) ([]translateItem, bool) {
+
+	end := strings.LastIndex(body, "]")
+	if end == -1 {
+		return nil, false
 	}
 
 	items := make([]translateItem, 0)
-	if err := json.Unmarshal([]byte(reply[start:end+1]), &items); err != nil {
-		return nil, fmt.Errorf("parse reply failed: %w", err)
+	if err := json.Unmarshal([]byte(body[:end+1]), &items); err != nil {
+		return nil, false
 	}
 
-	texts := make([]string, len(items))
-	for i, item := range items {
-		texts[i] = item.Zh
+	return items, true
+}
+
+// recoverTruncatedItems 从被截断的输出里最后一个完整对象处补齐 "]"，尽量救回已生成的条目
+func recoverTruncatedItems(body string) ([]translateItem, bool) {
+
+	searchEnd := len(body)
+	for attempt := 0; attempt < 5; attempt++ {
+		idx := strings.LastIndex(body[:searchEnd], "}")
+		if idx < 0 {
+			return nil, false
+		}
+
+		items := make([]translateItem, 0)
+		if err := json.Unmarshal([]byte(body[:idx+1]+"]"), &items); err == nil {
+			return items, true
+		}
+
+		searchEnd = idx
 	}
 
-	return texts, nil
+	return nil, false
 }
 
 func jsonString(value string) string {

@@ -11,19 +11,6 @@ import (
 )
 
 // TODO 暂不方便在其他环境进行单元测试
-func TestEmbyHelper_GetRecentlyAddVideoList(t *testing.T) {
-
-	//defInstance()
-	//
-	//em := NewEmbyHelper(dealers)
-	//movieList, seriesList, err := em.GetRecentlyAddVideoList(&ec, false, 1000000)
-	//if err != nil {
-	//	t.Fatal(err)
-	//}
-	//println(len(movieList), len(seriesList))
-}
-
-// TODO 暂不方便在其他环境进行单元测试
 func TestEmbyHelper_RefreshEmbySubList(t *testing.T) {
 	//config := config.GetConfig()
 	//em := NewEmbyHelper(config.EmbyConfig)
@@ -32,73 +19,6 @@ func TestEmbyHelper_RefreshEmbySubList(t *testing.T) {
 	//	t.Fatal(err)
 	//}
 	//println(bok)
-}
-
-// TODO 暂不方便在其他环境进行单元测试
-func TestEmbyHelper_GetInternalEngSubAndExSub(t *testing.T) {
-	//config := config.GetConfig()
-	//em := NewEmbyHelper(config.EmbyConfig)
-	//// 81873 -- R&M - S05E01
-	//// R&M S05E10  2 org english, 5 简英 	145499
-	//// 基地 S01E03 							166840
-	//found, internalEngSub, exCh_EngSub, err := em.GetInternalEngSubAndExChineseEnglishSub("166840")
-	//if err != nil {
-	//	t.Fatal(err)
-	//}
-	//if found == false {
-	//	t.Fatal("need found sub")
-	//}
-	//
-	//println(internalEngSub[0].FileName, exCh_EngSub[0].FileName)
-}
-
-// TODO 暂不方便在其他环境进行单元测试
-func TestEmbyHelper_GetPlayedItemsSubtitle(t *testing.T) {
-
-	//em := NewEmbyHelper(ec)
-	//moviePhyFPathMap, seriesPhyFPathMap, err := em.GetPlayedItemsSubtitle()
-	//if err != nil {
-	//	t.Fatal(err)
-	//}
-	//
-	//for videoPhyPath, subPhyPath := range moviePhyFPathMap {
-	//	println(videoPhyPath, "--", subPhyPath)
-	//	if my_util.IsFile(videoPhyPath) == false {
-	//		t.Fatal("not found,", videoPhyPath)
-	//	}
-	//	if my_util.IsFile(subPhyPath) == false {
-	//		t.Fatal("not found,", subPhyPath)
-	//	}
-	//}
-	//
-	//for videoPhyPath, subPhyPath := range seriesPhyFPathMap {
-	//	println(videoPhyPath, "--", subPhyPath)
-	//	if my_util.IsFile(videoPhyPath) == false {
-	//		t.Fatal("not found,", videoPhyPath)
-	//	}
-	//	if my_util.IsFile(subPhyPath) == false {
-	//		t.Fatal("not found,", subPhyPath)
-	//	}
-	//}
-}
-
-func TestEmbyHelper_IsVideoPlayed(t *testing.T) {
-
-	////// 95813 -- 命运夜
-	////// 96564 -- The Bad Batch - S01E11
-	////// 108766 -- R&M - S05E06
-	////// 145499 -- R&M - S05E10
-	//tmpSettings := settings.NewSettings()
-	//tmpSettings.EmbySettings = &ec
-	//em := NewEmbyHelper(log_helper.GetLogger4Tester(), tmpSettings)
-	//played, err := em.IsVideoPlayed("145499")
-	//if err != nil {
-	//	t.Fatal(err)
-	//}
-	//
-	//if played == false {
-	//	t.Fatal("need played")
-	//}
 }
 
 func defInstance() {

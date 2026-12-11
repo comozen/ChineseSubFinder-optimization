@@ -1,16 +1,23 @@
 <template>
-  <span @click.stop="visible = true">
+  <!-- 触发区本身是入口：补 role / tabindex / 键盘事件，键盘用户才能打开剧集详情 -->
+  <span
+    role="button"
+    tabindex="0"
+    @click.stop="visible = true"
+    @keydown.enter.prevent.stop="visible = true"
+    @keydown.space.prevent.stop="visible = true"
+  >
     <slot></slot>
   </span>
 
-  <q-dialog v-model="visible">
-    <q-card class="tv-detail">
-      <q-card-section class="tv-detail__header">
-        <div class="tv-detail__heading">
-          <div class="tv-detail__title">{{ data.name }}</div>
-          <div class="tv-detail__hint">共 {{ totalEpisodeCount }} 集</div>
+  <q-dialog v-model="visible" position="left" class="csf-drawer-root">
+    <q-card class="csf-drawer">
+      <q-card-section class="csf-overlay__header">
+        <div class="csf-overlay__heading">
+          <div class="csf-overlay__title">{{ data.name }}</div>
+          <div class="csf-overlay__hint">共 {{ totalEpisodeCount }} 集</div>
         </div>
-        <q-btn icon="close" flat round dense v-close-popup title="关闭" />
+        <q-btn icon="close" flat round dense class="csf-icon-btn--md" v-close-popup title="关闭" />
       </q-card-section>
 
       <q-tabs
@@ -42,31 +49,27 @@
           :name="season"
           class="tv-detail__panel"
         >
-          <q-list dense separator>
-            <q-item v-for="item in episodes" :key="item.video_f_path" class="tv-detail__row">
-              <q-item-section>
-                <div class="tv-detail__episode">第 {{ padStart2(item.episode) }} 集</div>
-              </q-item-section>
-
-              <q-item-section side>
-                <div class="tv-detail__actions">
-                  <div
+          <q-list separator class="csf-drawer-list">
+            <q-item v-for="item in episodes" :key="item.video_f_path" class="csf-drawer-row">
+              <q-item-section class="csf-drawer-row__main">
+                <div class="csf-drawer-row__title">
+                  第 {{ padStart2(item.episode) }} 集
+                  <span
                     v-if="item.embedded_subs?.length"
                     class="tv-detail__embedded"
                     :title="item.embedded_subs.map(embeddedSubTitle).join('\n')"
                   >
                     <q-icon name="closed_caption" size="13px" />
-                    <span class="tv-detail__embedded-text">内置 {{ embeddedLangSummary(item.embedded_subs) }}</span>
-                  </div>
+                    <span class="tv-detail__embedded-text">内封 {{ embeddedLangSummary(item.embedded_subs) }}</span>
+                  </span>
+                </div>
+              </q-item-section>
 
-                  <btn-dialog-preview-video
-                    v-if="hasNonDanmakuSub(item.sub_f_path_list)"
-                    :subtitle-url-list="item.sub_url_list"
-                    :video-url="item.video_url"
-                    :path="item.video_f_path"
-                  />
+              <q-item-section side class="csf-drawer-row__ops">
+                <div class="csf-drawer-row__actions tv-detail__actions">
+                  <btn-dialog-search-subtitle size="md" round :path="item.video_f_path" />
 
-                  <btn-upload-subtitle :path="item.video_f_path" dense />
+                  <btn-upload-subtitle :path="item.video_f_path" dense class="csf-icon-btn" />
 
                   <q-btn
                     v-if="item.sub_f_path_list.length || item.embedded_subs?.length"
@@ -74,13 +77,27 @@
                     round
                     flat
                     dense
+                    class="csf-icon-btn"
                     icon="closed_caption"
                     title="已有字幕（点开后可预览内容）"
                     @click.stop="openSubList(item)"
                   />
-                  <q-btn v-else color="grey" round flat dense icon="closed_caption" @click.stop title="没有字幕" />
+                  <q-btn
+                    v-else
+                    class="csf-btn-muted csf-icon-btn"
+                    round
+                    flat
+                    dense
+                    icon="closed_caption"
+                    @click.stop
+                    title="没有字幕"
+                  />
 
-                  <btn-dialog-search-subtitle size="md" round :path="item.video_f_path" />
+                  <btn-dialog-preview-video
+                    :subtitle-url-list="item.sub_url_list"
+                    :video-url="item.video_url"
+                    :path="item.video_f_path"
+                  />
                 </div>
               </q-item-section>
             </q-item>
@@ -92,11 +109,13 @@
 
   <panel-subtitle-list
     v-model="showSubList"
+    backable
     :video-path="subListTarget?.video_f_path ?? ''"
     :video-name="subListTarget?.name ?? ''"
     :sub-url-list="subListTarget?.sub_url_list ?? []"
     :sub-f-path-list="subListTarget?.sub_f_path_list ?? []"
     :embedded-subs="subListTarget?.embedded_subs ?? []"
+    @back="showSubList = false"
     @preview="openSubtitlePreview"
     @preview-embedded="openEmbeddedPreview(subListTarget?.video_f_path ?? '', $event)"
     @changed="emit('changed')"
@@ -115,7 +134,7 @@ import BtnUploadSubtitle from 'pages/library/BtnUploadSubtitle';
 import BtnDialogPreviewVideo from 'pages/library/BtnDialogPreviewVideo';
 import BtnDialogSearchSubtitle from 'pages/library/BtnDialogSearchSubtitle';
 import BtnUploadMultipleForTv from 'pages/library/tvs/BtnUploadMultipleForTv';
-import { hasNonDanmakuSub, embeddedLangSummary, embeddedSubName, embeddedSubTitle } from 'src/utils/subtitle';
+import { embeddedLangSummary, embeddedSubName, embeddedSubTitle } from 'src/utils/subtitle';
 import PanelSubtitleList from 'pages/library/PanelSubtitleList';
 import DialogSubtitleText from 'pages/library/DialogSubtitleText';
 
@@ -208,41 +227,7 @@ const padStart2 = (num) => {
 </script>
 
 <style scoped lang="scss">
-/* Quasar 给非全屏弹层加了 max-width: 560px（.q-dialog__inner--minimized > div），
-   选择器带上 .q-dialog__inner 才压得过它 */
-.q-dialog__inner .tv-detail {
-  display: flex;
-  flex-direction: column;
-  width: min(96vw, 900px);
-  max-width: min(96vw, 900px);
-  max-height: 92vh;
-}
-
-.tv-detail__header {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--csf-space-3);
-  padding: var(--csf-space-4) var(--csf-space-5);
-}
-
-.tv-detail__heading {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.tv-detail__title {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--csf-text);
-}
-
-.tv-detail__hint {
-  margin-top: var(--csf-space-1);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--csf-text-muted);
-}
+/* 外壳与列表行的样式在 app.scss 的「抽屉浮层共享规范」里，这里只放剧集列表特有的部分 */
 
 .tv-detail__tabs :deep(.q-tab) {
   max-width: 150px;
@@ -256,62 +241,34 @@ const padStart2 = (num) => {
 }
 
 /* 头部、季标签、批量工具栏固定，只有剧集列表滚动。
-   选择器带上 .tv-detail 是为了压过 Quasar 的 .q-panel-parent / .q-tab-panel 默认值 */
-.tv-detail .tv-detail__panels {
+   选择器带上 .csf-drawer 是为了压过 Quasar 的 .q-panel-parent / .q-tab-panel 默认值 */
+.csf-drawer .tv-detail__panels {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   background: transparent;
 }
 
-.tv-detail .tv-detail__panel {
+.csf-drawer .tv-detail__panel {
   padding: 0;
 }
 
-.tv-detail__episode {
-  font-size: 14px;
-  color: var(--csf-text);
-}
-
-/* 行内操作：全部统一成同尺寸圆形图标，悬停反馈一致 */
+/* 一集的操作比字幕行多，窄屏允许换行并靠右 */
 .tv-detail__actions {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
   justify-content: flex-end;
-  gap: var(--csf-space-1);
 }
 
-/* 内置字幕标记：与圆形图标按钮同高，视觉上区分于可点击操作 */
-.tv-detail__embedded {
-  display: inline-flex;
+/* 剧集标题后面跟着胶囊，用 flex 让两者垂直居中并排 */
+.csf-drawer .tv-detail__panel .csf-drawer-row__title {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  height: 32px;
-  max-width: 180px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--csf-bg-muted);
-  color: var(--csf-info);
-  font-size: 12px;
-  font-weight: 600;
+  gap: 8px;
   white-space: nowrap;
-}
-
-.tv-detail__embedded-text {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.tv-detail__actions :deep(.q-btn) {
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
-  padding: 0;
-  border-radius: 50%;
-}
-
-.tv-detail__actions :deep(.q-btn .q-icon) {
-  font-size: 18px;
+  -webkit-box-orient: unset;
+  -webkit-line-clamp: unset;
 }
 </style>

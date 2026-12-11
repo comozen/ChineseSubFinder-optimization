@@ -1,7 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import LibraryApi from 'src/api/LibraryApi';
 import { SystemMessage } from 'src/utils/message';
-import { until } from '@vueuse/core';
 import config from 'src/config';
 import { LocalStorage } from 'quasar';
 import { useSettings } from 'pages/settings/use-settings';
@@ -27,22 +26,22 @@ const tvs = computed(() =>
 
 export const libraryRefreshStatus = ref(null);
 export const subtitleUploadList = ref([]);
-export const subtitleJobResults = ref({});
+export const timelineFixTasks = ref([]);
 
 export const refreshCacheLoading = computed(() => libraryRefreshStatus.value === 'running');
-
-let getRefreshStatusTimer = null;
 
 const sleep = (ms) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
 
-export const getTimelineFixJobKey = ({ videoPath, subPath }) => `fix_timeline_only|${videoPath}|${subPath}`;
-
 export const getLibraryRefreshStatus = async () => {
-  const [res] = await LibraryApi.getRefreshStatus();
+  const [res, err] = await LibraryApi.getRefreshStatus();
+  if (err !== null) {
+    return false;
+  }
   libraryRefreshStatus.value = res.status;
+  return true;
 };
 
 export const getLibraryList = async () => {
@@ -55,15 +54,26 @@ export const getLibraryList = async () => {
   }
 };
 
+const pollRefreshStatusOnce = async () => {
+  await sleep(1000);
+  return getLibraryRefreshStatus();
+};
+
 export const checkLibraryRefreshStatus = async () => {
   libraryRefreshStatus.value = null;
-  await getLibraryRefreshStatus();
-  getRefreshStatusTimer = setInterval(() => {
-    getLibraryRefreshStatus();
-  }, 1000);
-  await until(libraryRefreshStatus).toBe('stopped');
-  clearInterval(getRefreshStatusTimer);
-  getRefreshStatusTimer = null;
+
+  // 接口失败（比如掉登录）就不再轮询，重新登录后页面会重新拉列表
+  if ((await getLibraryRefreshStatus()) === false) {
+    return;
+  }
+
+  while (libraryRefreshStatus.value === 'running') {
+    // eslint-disable-next-line no-await-in-loop
+    if ((await pollRefreshStatusOnce()) === false) {
+      return;
+    }
+  }
+
   await getLibraryList();
 };
 
@@ -78,60 +88,54 @@ export const refreshLibrary = async () => {
 };
 
 export const getSubtitleUploadList = async () => {
-  const [res] = await LibraryApi.getSubTitleQueueList();
-  subtitleUploadList.value = res.jobs;
-};
-
-export const getManualSubtitleJobResult = async ({ videoPath, subPath, mode = '' }) => {
-  const [res, err] = await LibraryApi.getManualSubtitleResult({
-    video_f_path: videoPath,
-    sub_f_path: subPath,
-    mode,
-  });
+  const [res, err] = await LibraryApi.getSubTitleQueueList();
   if (err !== null) {
-    return [null, err];
+    return false;
   }
-  return [res?.message ?? '', null];
+  subtitleUploadList.value = res.jobs;
+  return true;
 };
 
-export const getTimelineFixJobStatus = ({ videoPath, subPath }) => {
-  const isQueued = subtitleUploadList.value.some(
-    (item) => item.video_f_path === videoPath && item.sub_f_path === subPath && item.mode === 'fix_timeline_only'
-  );
-  if (isQueued) {
+export const getTimelineFixTasks = async () => {
+  const [res, err] = await LibraryApi.getTasks();
+  if (err !== null) {
+    return false;
+  }
+  timelineFixTasks.value = (res ?? []).filter((item) => item.kind === 'timeline_fix');
+  return true;
+};
+
+export const getTimelineFixStatus = ({ videoPath, subPath }) => {
+  // 列表按 id 倒序，命中的是这条字幕最新一次任务
+  const task = timelineFixTasks.value.find((item) => item.video_f_path === videoPath && item.sub_f_path === subPath);
+  if (!task) {
+    return '';
+  }
+  if (task.status === 'pending' || task.status === 'running') {
     return 'pending';
   }
-  return subtitleJobResults.value[getTimelineFixJobKey({ videoPath, subPath })] ?? '';
+  return task.status === 'done' ? 'done' : 'failed';
 };
 
-const waitForTimelineFixResult = async ({ videoPath, subPath, deadline }) => {
+const waitForTimelineFixResult = async ({ taskId, deadline }) => {
   if (Date.now() >= deadline) {
     return { status: 'timeout', message: '' };
   }
 
   await sleep(1500);
-  await getSubtitleUploadList();
+  await getTimelineFixTasks();
 
-  if (getTimelineFixJobStatus({ videoPath, subPath }) === 'pending') {
-    return waitForTimelineFixResult({ videoPath, subPath, deadline });
+  const task = timelineFixTasks.value.find((item) => item.id === taskId);
+  if (!task) {
+    return { status: 'failed', message: '任务记录已被删除' };
   }
-
-  const [result, resultErr] = await getManualSubtitleJobResult({
-    videoPath,
-    subPath,
-    mode: 'fix_timeline_only',
-  });
-  if (resultErr !== null) {
-    return { status: 'failed', message: resultErr.message };
+  if (task.status === 'pending' || task.status === 'running') {
+    return waitForTimelineFixResult({ taskId, deadline });
   }
-  if (result === 'ok') {
-    return { status: 'done', message: '' };
+  if (task.status === 'done') {
+    return { status: 'done', message: task.result_message ?? '' };
   }
-  if (result) {
-    return { status: 'failed', message: result };
-  }
-
-  return waitForTimelineFixResult({ videoPath, subPath, deadline });
+  return { status: 'failed', message: task.error_message || '任务已终止' };
 };
 
 export const useLibrary = () => {
@@ -139,17 +143,18 @@ export const useLibrary = () => {
 
   const getSubtitleUploadListTimer = setInterval(() => {
     getSubtitleUploadList();
+    getTimelineFixTasks();
   }, 5000);
 
   onMounted(() => {
     getLibraryList();
     getLibraryRefreshStatus();
     getSubtitleUploadList();
+    getTimelineFixTasks();
     checkLibraryRefreshStatus();
   });
 
   onBeforeUnmount(() => {
-    clearInterval(getRefreshStatusTimer);
     clearInterval(getSubtitleUploadListTimer);
   });
 
@@ -162,7 +167,7 @@ export const useLibrary = () => {
 };
 
 export const doFixSubtitleTimeline = async ({ videoPath, subPath }) => {
-  const [, err] = await LibraryApi.fixSubtitleTimeline({
+  const [res, err] = await LibraryApi.fixSubtitleTimeline({
     video_f_path: videoPath,
     sub_f_path: subPath,
   });
@@ -171,31 +176,19 @@ export const doFixSubtitleTimeline = async ({ videoPath, subPath }) => {
     return;
   }
 
-  const jobKey = getTimelineFixJobKey({ videoPath, subPath });
-  subtitleJobResults.value = {
-    ...subtitleJobResults.value,
-    [jobKey]: 'pending',
-  };
-
   SystemMessage.info('已加入时间轴校准队列，正在等待处理结果。', {
     timeout: 3000,
   });
-  await getSubtitleUploadList();
+  await getTimelineFixTasks();
 
   const { status, message } = await waitForTimelineFixResult({
-    videoPath,
-    subPath,
+    taskId: res.task_id,
     deadline: Date.now() + 120000,
   });
 
-  subtitleJobResults.value = {
-    ...subtitleJobResults.value,
-    [jobKey]: status,
-  };
-
   if (status === 'done') {
-    SystemMessage.success('时间轴校准完成。', {
-      timeout: 2500,
+    SystemMessage.success(message || '时间轴校准完成。', {
+      timeout: 3000,
     });
     await getLibraryList();
     return;

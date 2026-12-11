@@ -55,7 +55,7 @@ command -v docker >/dev/null || {
 LOCAL_IMAGE="${IMAGE_NAME}:${TAG}"
 
 echo "==> 构建 ${LOCAL_IMAGE}（${PLATFORM}）"
-docker build --platform "$PLATFORM" -t "$LOCAL_IMAGE" .
+docker build --platform "$PLATFORM" --provenance=false -t "$LOCAL_IMAGE" .
 
 echo "==> 镜像信息"
 docker images --tree "$LOCAL_IMAGE"

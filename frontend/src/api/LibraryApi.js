@@ -8,8 +8,6 @@ class LibraryApi extends BaseApi {
 
   getList = () => this.http('/v1/video/list/video_main_list');
 
-  getImdbId = (data) => this.http('/v1/preview/video_f_path_2_imdb_info', data, 'POST');
-
   getMoviePoster = (data) => this.http(`/v1/video/list/movie_poster`, data, 'POST');
 
   getTvPoster = (data) => this.http(`/v1/video/list/series_poster`, data, 'POST');
@@ -23,11 +21,13 @@ class LibraryApi extends BaseApi {
   // 翻译已改成后台任务，接口立即返回记录 ID
   translateEmbeddedSub = (data) => this.http(`/v1/subtitles/translate_embedded`, data, 'POST');
 
-  getTranslateRecords = () => this.http('/v1/subtitles/translate_records');
+  getTasks = () => this.http('/v1/tasks');
 
-  deleteTranslateRecord = (id) => this.http(`/v1/subtitles/translate_records/${id}`, {}, 'DELETE');
+  deleteTask = (id) => this.http(`/v1/tasks/${id}`, {}, 'DELETE');
 
-  getTranslateRecordCompare = (data) => this.http('/v1/subtitles/translate_record_compare', data, 'POST');
+  cancelTask = (id) => this.http(`/v1/tasks/${id}/cancel`, {}, 'POST');
+
+  getTaskCompare = (id) => this.http(`/v1/tasks/${id}/compare`, {}, 'POST');
 
   getSubtitleQueueStatus = (data) => this.http(`/v1/subtitles/is_manual_upload_2_local_in_queue`, data, 'POST');
 
@@ -41,8 +41,6 @@ class LibraryApi extends BaseApi {
   fixSubtitleTimeline = (data) => this.http(`/v1/subtitles/fix_timeline`, data, 'POST');
 
   deleteSubtitle = (data) => this.http(`/v1/subtitles/delete_one`, data, 'POST');
-
-  getManualSubtitleResult = (data) => this.http(`/v1/subtitles/manual_upload_result`, data, 'POST');
 
   refreshMediaServerSubList = () => this.http(`/v1/subtitles/refresh_media_server_sub_list`, {}, 'POST');
 

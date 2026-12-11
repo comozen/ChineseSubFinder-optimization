@@ -27,7 +27,7 @@ func NewStaticFileSystemBackEnd(logger *logrus.Logger) *StaticFileSystemBackEnd 
 	}
 }
 
-// GetPathUrlMap x://电影 -- /movie_dir_0  or x://电视剧 -- /series_dir_0
+// GetPathUrlMap x://电影 -- /movie_dir_0  or x://剧集 -- /series_dir_0
 func (s *StaticFileSystemBackEnd) GetPathUrlMap() map[string]string {
 	return s.pathUrlMap
 }

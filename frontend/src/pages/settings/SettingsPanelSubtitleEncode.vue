@@ -1,6 +1,6 @@
 <template>
   <div class="csf-field-group">
-    <div class="csf-field-row csf-field-row--toggle csf-field-row--expandable">
+    <div class="csf-field-row csf-field-row--toggle">
       <div class="csf-field-row__label">
         <div class="csf-field-row__title">自动转换字幕文件编码</div>
         <div class="csf-field-row__hint">自动转换到目标编码。如果不是特殊情况，不建议开启，仅对新下载字幕生效。</div>
@@ -77,12 +77,6 @@ const convertLangOptions = Object.keys(AUTO_CONVERT_LANG_NAME_MAP).map((k) => ({
 </script>
 
 <style scoped lang="scss">
-/* 开关行下方的展开区：跨满两列，开关关闭时不占位 */
-.csf-field-row__extra {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
 .encode-settings {
   display: grid;
   gap: var(--csf-space-3);

@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
 	"time"
 
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/translate_eval"
 )
 
@@ -19,6 +21,7 @@ func main() {
 	apiKey := flag.String("api-key", "", "翻译 API key")
 	model := flag.String("model", "", "翻译模型")
 	maxTokens := flag.Int("max-tokens", 32000, "单次调用的输出 token 上限")
+	systemPrompt := flag.String("system-prompt", settings.DefaultTranslateSystemPrompt, "翻译提示词")
 	judgeProvider := flag.String("judge-provider", "", "评审服务商，留空则跳过 L2")
 	judgeBaseUrl := flag.String("judge-base-url", "", "评审接口地址")
 	judgeApiKey := flag.String("judge-api-key", "", "评审 API key")
@@ -95,7 +98,7 @@ func main() {
 			Difficulty: oneCase.Difficulty,
 		}
 
-		translated, usage, err := translate_eval.Translate(translator, oneCase.Source)
+		translated, usage, err := translate_eval.Translate(context.Background(), translator, oneCase.Source, *systemPrompt)
 		caseReport.Usage = usage
 		if err != nil {
 			caseReport.Error = err.Error()
@@ -114,7 +117,7 @@ func main() {
 		}
 
 		if judge != nil {
-			judgeResult, err := translate_eval.Judge(judge, oneCase.Source, translated)
+			judgeResult, err := translate_eval.Judge(context.Background(), judge, oneCase.Source, translated)
 			if err != nil {
 				caseReport.Error = "judge: " + err.Error()
 			} else {

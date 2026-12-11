@@ -14,6 +14,6 @@
 
 ## 常用入口
 
-- 仓库主页：[ChineseSubFinder Optimization](https://github.com/morningstar-ski/ChineseSubFinder-optimization)
-- Docker 文档：[docker/readme.md](https://github.com/morningstar-ski/ChineseSubFinder-optimization/blob/main/docker/readme.md)
-- 问题反馈：[Issues](https://github.com/morningstar-ski/ChineseSubFinder-optimization/issues)
+- 仓库主页：[SubHUB](https://github.com/comozen/SubHUB)
+- Docker 文档：[docker/readme.md](https://github.com/comozen/SubHUB/blob/main/docker/readme.md)
+- 问题反馈：[Issues](https://github.com/comozen/SubHUB/issues)

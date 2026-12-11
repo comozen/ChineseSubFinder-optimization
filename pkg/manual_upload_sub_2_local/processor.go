@@ -5,6 +5,8 @@ import (
 
 	"github.com/pkg/errors"
 
+	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
+	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
 	embyHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/emby_helper"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/save_sub_helper"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
@@ -34,21 +36,24 @@ type ManualUploadSub2Local struct {
 	addOneSignal     chan interface{}
 	addLocker        sync.Mutex
 	subParserHub     *sub_parser_hub.SubParserHub
-	workingJob       *Job // 正在操作的任务的路径
+	workingJob       *Job                    // 正在操作的任务的路径
+	onSubFilesChange func(videoFPath string) // 字幕文件落盘后回调，用于更新字幕信息缓存
 }
 
-func NewManualUploadSub2Local(log *logrus.Logger, saveSubHelper *save_sub_helper.SaveSubHelper, embyHelper *embyHelper.EmbyHelper) *ManualUploadSub2Local {
+func NewManualUploadSub2Local(log *logrus.Logger, saveSubHelper *save_sub_helper.SaveSubHelper, embyHelper *embyHelper.EmbyHelper,
+	onSubFilesChange func(videoFPath string)) *ManualUploadSub2Local {
 
 	m := &ManualUploadSub2Local{
-		log:           log,
-		saveSubHelper: saveSubHelper,
-		embyHelper:    embyHelper,
-		processQueue:  llq.New(),
-		jobSet:        hashset.New(),
-		jobResultMap:  sync.Map{},
-		addOneSignal:  make(chan interface{}, 1),
-		subParserHub:  sub_parser_hub.NewSubParserHub(log, ass.NewParser(log), srt.NewParser(log)),
-		workingJob:    nil,
+		log:              log,
+		saveSubHelper:    saveSubHelper,
+		embyHelper:       embyHelper,
+		processQueue:     llq.New(),
+		jobSet:           hashset.New(),
+		jobResultMap:     sync.Map{},
+		addOneSignal:     make(chan interface{}, 1),
+		subParserHub:     sub_parser_hub.NewSubParserHub(log, ass.NewParser(log), srt.NewParser(log)),
+		workingJob:       nil,
+		onSubFilesChange: onSubFilesChange,
 	}
 
 	// 这里就不单独弄一个 settings.SubNameFormatter 字段来传递值了，因为 inSubFormatter 就已经知道是什么 formatter 了
@@ -170,25 +175,37 @@ func (m *ManualUploadSub2Local) dealers() {
 func (m *ManualUploadSub2Local) processSub(job *Job) error {
 
 	var err error
+	var successMsg string
 	defer func() {
 		// 任务处理完了
 		m.addLocker.Lock()
 		m.workingJob = nil
 		m.addLocker.Unlock()
 
+		// 落库的任务（时间轴校准）把结果写回任务表，不再走内存结果
+		m.syncTaskRecord(job, err, successMsg)
+		if job.TaskID > 0 {
+			return
+		}
+
 		if err != nil {
 			m.jobResultMap.Store(job.Identity(), err.Error())
+		} else if successMsg != "" {
+			m.jobResultMap.Store(job.Identity(), "ok|"+successMsg)
 		} else {
 			m.jobResultMap.Store(job.Identity(), "ok")
 		}
 	}()
 
+	m.markTaskRunning(job)
+
 	if job.Mode == "fix_timeline_only" {
-		err = m.saveSubHelper.FixSubFileTimeline(job.VideoFPath, job.SubFPath)
-		if err != nil {
-			err = errors.New("FixSubFileTimeline," + job.VideoFPath + "," + job.SubFPath + "," + err.Error())
+		msg, fixErr := m.saveSubHelper.FixSubFileTimeline(job.VideoFPath, job.SubFPath)
+		if fixErr != nil {
+			err = errors.New("FixSubFileTimeline," + job.VideoFPath + "," + job.SubFPath + "," + fixErr.Error())
 			return err
 		}
+		successMsg = msg
 		go m.refreshEmbyOneVideoSubList(job.VideoFPath)
 		return nil
 	}
@@ -225,6 +242,11 @@ func (m *ManualUploadSub2Local) processSub(job *Job) error {
 		}
 	}
 
+	// 字幕已落盘，只更新这一个视频的缓存条目
+	if m.onSubFilesChange != nil {
+		m.onSubFilesChange(job.VideoFPath)
+	}
+
 	go m.refreshEmbyOneVideoSubList(job.VideoFPath)
 
 	return nil
@@ -246,10 +268,49 @@ func (m *ManualUploadSub2Local) refreshEmbyOneVideoSubList(videoFPath string) {
 	}
 }
 
+// markTaskRunning 任务开始执行时把状态从排队改成执行中
+func (m *ManualUploadSub2Local) markTaskRunning(job *Job) {
+	if job.TaskID == 0 {
+		return
+	}
+	err := dao.GetDb().Model(&models.TaskRecord{}).
+		Where("id = ? AND status = ?", job.TaskID, models.TaskStatusPending).
+		Update("status", models.TaskStatusRunning).Error
+	if err != nil {
+		m.log.Errorln("markTaskRunning", job.TaskID, err)
+	}
+}
+
+// syncTaskRecord 把任务结果写回任务表；记录被删除或已终止时不覆盖
+func (m *ManualUploadSub2Local) syncTaskRecord(job *Job, runErr error, successMsg string) {
+	if job.TaskID == 0 {
+		return
+	}
+	values := map[string]interface{}{
+		"status":         models.TaskStatusDone,
+		"error_message":  "",
+		"result_message": successMsg,
+	}
+	if runErr != nil {
+		values["status"] = models.TaskStatusFailed
+		values["error_message"] = runErr.Error()
+		values["result_message"] = ""
+	}
+	err := dao.GetDb().Model(&models.TaskRecord{}).
+		Where("id = ? AND status IN ?", job.TaskID,
+			[]string{models.TaskStatusPending, models.TaskStatusRunning}).
+		Updates(values).Error
+	if err != nil {
+		m.log.Errorln("syncTaskRecord", job.TaskID, err)
+	}
+}
+
 type Job struct {
 	VideoFPath string `json:"video_f_path"`
 	SubFPath   string `json:"sub_f_path"`
 	Mode       string `json:"mode"`
+	// TaskID 关联任务表记录，0 表示不落库的上传任务
+	TaskID uint `json:"-"`
 }
 
 func (j *Job) Identity() string {

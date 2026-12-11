@@ -18,9 +18,9 @@ type FFMPEGInfo struct {
 	log              *logrus.Logger
 	VideoFullPath    string                // 视频文件的路径
 	Duration         float64               // 视频的时长
-	AudioInfoList    []AudioInfo           // 内置音频列表
-	SubtitleInfoList []SubtitleInfo        // 内置字幕列表
-	ExternalSubInfos []*subparser.FileInfo // 外置字幕列表
+	AudioInfoList    []AudioInfo           // 内封音频列表
+	SubtitleInfoList []SubtitleInfo        // 内封字幕列表
+	ExternalSubInfos []*subparser.FileInfo // 外挂字幕列表
 }
 
 func NewFFMPEGInfo(log *logrus.Logger, videoFullPath string) *FFMPEGInfo {

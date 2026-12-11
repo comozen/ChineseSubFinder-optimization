@@ -27,7 +27,7 @@
           </q-input>
         </div>
         <div class="csf-field-row__action">
-          <q-btn label="重新生成密钥" color="primary" size="sm" @click="generateApiKey" />
+          <q-btn class="csf-btn-soft" label="重新生成密钥" color="primary" @click="generateApiKey" />
         </div>
       </div>
     </template>
@@ -59,26 +59,3 @@ const generateApiKey = () => {
   formModel.experimental_function.api_key_settings.key = generateUuid();
 };
 </script>
-
-<style scoped lang="scss">
-/* 输入留在控件列，操作按钮贴整行最右侧，与开关行的右对齐位置一致 */
-.csf-field-row--action {
-  grid-template-columns: var(--csf-field-label-width) minmax(0, 1fr) auto;
-}
-
-/* 输入框底部预留了校验提示空间，顶对齐才能和可见输入框齐平 */
-.csf-field-row__action {
-  align-self: start;
-  justify-self: end;
-}
-
-@media (max-width: 768px) {
-  .csf-field-row--action {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .csf-field-row__action {
-    justify-self: start;
-  }
-}
-</style>

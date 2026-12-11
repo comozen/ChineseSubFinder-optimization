@@ -608,5 +608,5 @@ func Sha256File(fileFPath string) (string, int, error) {
 
 var (
 	_wantedExtMap = make(map[string]string) // 人工确认的需要监控的视频后缀名
-	_defExtMap    = make(map[string]string) // 内置支持的视频后缀名列表
+	_defExtMap    = make(map[string]string) // 内封支持的视频后缀名列表
 )

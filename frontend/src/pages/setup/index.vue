@@ -9,7 +9,7 @@
           <admin-account-form ref="adminAccountForm" />
         </q-step>
 
-        <q-step name="2" prefix="2" :done="step > '2'" title="电影、连续剧目录设置">
+        <q-step name="2" prefix="2" :done="step > '2'" title="电影、剧集目录设置">
           <scan-folder-form ref="scanFolderForm" />
         </q-step>
 
@@ -32,10 +32,9 @@
             <q-btn
               v-if="step > '1'"
               flat
-              color="deep-orange"
               @click="$refs.stepper.previous()"
               label="上一步"
-              class="q-ml-sm"
+              class="q-ml-sm csf-btn-ghost"
             />
           </q-stepper-navigation>
         </template>
@@ -97,7 +96,7 @@ const showSubmitButton = computed(() => {
 
 const submit = async () => {
   if (isRunningInDocker.value) {
-    // 检测电影和连续剧目录是否以 /media 开头
+    // 检测电影和剧集目录是否以 /media 开头
     const isMovieStartsWithMedia = setupState.form.movieFolder.every((item) => item.startsWith('/media'));
     const isSeriesStartsWithMedia = setupState.form.seriesFolder.every((item) => item.startsWith('/media'));
     if (!isMovieStartsWithMedia || !isSeriesStartsWithMedia) {
@@ -105,7 +104,7 @@ const submit = async () => {
         title: '请修改相关配置后继续',
         html: true,
         message:
-          '软件运行在Docker中，请将电影和电视剧目录修改为 <b>/media</b> 下的目录，否则可能会因为权限问题导致无法正确的加载媒体库',
+          '软件运行在Docker中，请将电影和剧集目录修改为 <b>/media</b> 下的目录，否则可能会因为权限问题导致无法正确的加载媒体库',
         persistent: true,
         ok: '确定',
       });
@@ -136,9 +135,6 @@ const submit = async () => {
       address_url: setupState.form.emby.url,
       api_key: setupState.form.emby.apiKey,
       max_request_video_number: setupState.form.emby.limitCount,
-      auto_or_manual: setupState.form.emby.autoOrManual,
-      movie_paths_mapping: setupState.form.emby.movieFolderMap,
-      series_paths_mapping: setupState.form.emby.seriesFolderMap,
     };
   } else {
     formData.advanced_settings.sub_name_formatter = SUB_NAME_FORMAT_NORMAL;

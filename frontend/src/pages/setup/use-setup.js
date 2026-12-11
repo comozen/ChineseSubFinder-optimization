@@ -1,4 +1,4 @@
-import { onMounted, reactive, watch } from 'vue';
+import { onMounted, reactive } from 'vue';
 import CommonApi from 'src/api/CommonApi';
 import { SystemMessage } from 'src/utils/message';
 
@@ -15,9 +15,6 @@ export const setupState = reactive({
       url: '',
       apiKey: '',
       limitCount: 3000,
-      autoOrManual: true,
-      movieFolderMap: {},
-      seriesFolderMap: {},
     },
   },
 });
@@ -30,38 +27,6 @@ const getDefaultSettings = async () => {
   }
   setupState.defaultSettings = res;
 };
-
-const getFolderMap = (folders, maps) =>
-  folders.reduce((r, a) => {
-    if (Object.keys(maps).includes(a)) {
-      r[a] = maps[a];
-    } else {
-      r[a] = '';
-    }
-    return r;
-  }, {});
-
-watch(
-  () => setupState.form.movieFolder,
-  () => {
-    setupState.form.emby.movieFolderMap = getFolderMap(
-      setupState.form.movieFolder,
-      setupState.form.emby.movieFolderMap
-    );
-  },
-  { deep: true }
-);
-
-watch(
-  () => setupState.form.seriesFolder,
-  () => {
-    setupState.form.emby.seriesFolderMap = getFolderMap(
-      setupState.form.seriesFolder,
-      setupState.form.emby.seriesFolderMap
-    );
-  },
-  { deep: true }
-);
 
 export const useSetup = () => {
   onMounted(() => {

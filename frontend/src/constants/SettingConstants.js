@@ -47,7 +47,7 @@ export const VIDEO_TYPE_TV = 1;
 
 export const VIDEO_TYPE_NAME_MAP = {
   [VIDEO_TYPE_MOVIE]: '电影',
-  [VIDEO_TYPE_TV]: '电视剧',
+  [VIDEO_TYPE_TV]: '剧集',
 };
 
 export const AI_PROVIDER_OPENAI = 'openai';

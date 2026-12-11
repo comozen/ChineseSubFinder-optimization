@@ -6,6 +6,7 @@ import (
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/search"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
 	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
 
 	seriesHelper "github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/series_helper"
@@ -13,12 +14,22 @@ import (
 )
 
 type VideoListHelper struct {
-	log *logrus.Logger // 日志实例
+	log          *logrus.Logger // 日志实例
+	subInfoCache *SubInfoCache  // 字幕信息落盘缓存
 }
 
 func NewVideoListHelper(log *logrus.Logger) *VideoListHelper {
 	return &VideoListHelper{
-		log: log,
+		log:          log,
+		subInfoCache: NewSubInfoCache(log),
+	}
+}
+
+// NewVideoListHelperWithCacheFolder 指定字幕信息缓存目录，测试用
+func NewVideoListHelperWithCacheFolder(log *logrus.Logger, cacheFolder string) *VideoListHelper {
+	return &VideoListHelper{
+		log:          log,
+		subInfoCache: newSubInfoCacheAt(log, cacheFolder),
 	}
 }
 
@@ -77,4 +88,39 @@ func (v *VideoListHelper) RefreshMainList() (*backend2.NormalScanVideoResult, er
 	}
 
 	return &normalScanResult, nil
+}
+
+// GetMovieSubCache 命中则直接返回字幕文件列表和内封字幕轨，免去扫盘和 ffprobe
+func (v *VideoListHelper) GetMovieSubCache(videoFPath string) (MovieSubCacheEntry, bool) {
+	return v.subInfoCache.GetMovie(videoFPath)
+}
+
+func (v *VideoListHelper) PutMovieSubCache(videoFPath string, entry MovieSubCacheEntry) {
+	v.subInfoCache.PutMovie(videoFPath, entry)
+}
+
+func (v *VideoListHelper) GetSeriesSubCache(rootDirPath string) (*backend2.SeasonInfo, bool) {
+	return v.subInfoCache.GetSeries(rootDirPath)
+}
+
+func (v *VideoListHelper) PutSeriesSubCache(rootDirPath string, seasonInfo *backend2.SeasonInfo) {
+	v.subInfoCache.PutSeries(rootDirPath, seasonInfo)
+}
+
+// ClearSubInfoCache 手动刷新媒体库时调用，下次打开媒体库重新扫盘和 ffprobe
+func (v *VideoListHelper) ClearSubInfoCache() {
+	v.subInfoCache.Clear()
+}
+
+// RefreshOneVideoSubs 字幕文件增删后只更新这一个视频的缓存条目；
+// 只重扫目录拿文件列表，不重新 ffprobe（内封字幕轨不随字幕文件变化）
+func (v *VideoListHelper) RefreshOneVideoSubs(videoFPath string) {
+
+	subFPathList, err := sub_helper.SearchMatchedSubFileByOneVideo(v.log, videoFPath)
+	if err != nil {
+		v.log.Errorln("RefreshOneVideoSubs.SearchMatchedSubFileByOneVideo", videoFPath, err)
+		return
+	}
+
+	v.subInfoCache.UpdateVideoSubFPaths(videoFPath, subFPathList)
 }

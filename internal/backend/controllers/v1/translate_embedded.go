@@ -1,11 +1,13 @@
 package v1
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
 	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
@@ -19,10 +21,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// translateMaxTokens 推理模型的 reasoning_content 会先占掉输出额度，按整片规模留足余量
-const translateMaxTokens = 128000
+// translateTasks 记录每条正在进行的翻译任务，用于终止
+var translateTasks sync.Map // uint -> context.CancelFunc
 
-// TranslateEmbeddedSub 受理一条内置字幕轨的 AI 翻译，立即返回记录 ID。
+// TranslateEmbeddedSub 受理一条内封字幕轨的 AI 翻译，立即返回记录 ID。
 // 导出源字幕轨在 4K 文件上要扫描全片，耗时以分钟计，所以整条链路都放在后台。
 func (cb *ControllerBase) TranslateEmbeddedSub(c *gin.Context) {
 
@@ -59,16 +61,37 @@ func (cb *ControllerBase) TranslateEmbeddedSub(c *gin.Context) {
 		}
 	}
 
-	record := models.TranslateRecord{
+	// 之前导出的源字幕直接复用，避免重复扫描整个视频文件。
+	// 按视频所在目录匹配，同一部电影换了片源也能命中；老记录没有目录字段时退回完整路径匹配。
+	movieDir := filepath.Base(filepath.Dir(req.VideoFPath))
+	var reusedCues []translate_eval.Cue
+	var lastRecord models.TaskRecord
+	if ferr := dao.GetDb().
+		Where("stream_index = ? AND source_sub_content <> '' AND (movie_dir = ? OR video_f_path = ?)",
+			req.StreamIndex, movieDir, req.VideoFPath).
+		Order("id desc").First(&lastRecord).Error; ferr == nil {
+		if cues, perr := translate_eval.ParseSrt(lastRecord.SourceSubContent); perr == nil {
+			reusedCues = cues
+		}
+	}
+
+	record := models.TaskRecord{
+		Kind:        models.TaskKindTranslate,
 		VideoFPath:  req.VideoFPath,
 		VideoName:   filepath.Base(req.VideoFPath),
+		MovieDir:    movieDir,
 		StreamIndex: req.StreamIndex,
 		SourceLang:  sourceLang,
 		TargetLang:  "zh",
 		ModelName:   aiSettings.Model,
-		Status:      models.TranslateStatusRunning,
+		Status:      models.TaskStatusRunning,
 		Stage:       models.TranslateStageExporting,
-		BatchSize:   sub_translate.DefaultBatchSize,
+		BatchSize:   aiSettings.BatchSize,
+	}
+	if len(reusedCues) > 0 {
+		record.Stage = models.TranslateStageTranslating
+		record.TotalCues = len(reusedCues)
+		record.CueCount = len(reusedCues)
 	}
 	err = dao.GetDb().Create(&record).Error
 	if err != nil {
@@ -81,28 +104,33 @@ func (cb *ControllerBase) TranslateEmbeddedSub(c *gin.Context) {
 		APIKey:      aiSettings.APIKey,
 		Model:       aiSettings.Model,
 		ProxyUrl:    local_http_proxy_server.GetProxyUrl(),
-		Temperature: 0.2,
-		MaxTokens:   translateMaxTokens,
+		Temperature: aiSettings.Temperature,
+		MaxTokens:   aiSettings.MaxTokens,
 	}
 
-	go cb.runTranslate(record.ID, req.VideoFPath, req.StreamIndex, client)
+	ctx, cancel := context.WithCancel(context.Background())
+	translateTasks.Store(record.ID, cancel)
+
+	go cb.runTranslate(ctx, record.ID, req.VideoFPath, req.StreamIndex, client, aiSettings.SystemPrompt, aiSettings.BatchSize, reusedCues)
 
 	cb.log.Infoln("TranslateEmbeddedSub accepted", record.ID, record.VideoName, "stream", req.StreamIndex)
 
 	c.JSON(http.StatusOK, backend2.ReplyTranslateEmbedded{
 		RecordID: record.ID,
-		Status:   models.TranslateStatusRunning,
+		Status:   models.TaskStatusRunning,
 	})
 }
 
 // runTranslate 在后台完成导出、翻译与落盘，请求断开不影响它继续跑
-func (cb *ControllerBase) runTranslate(recordID uint, videoFPath string, streamIndex int,
-	client *translate_eval.LLMClient) {
+func (cb *ControllerBase) runTranslate(ctx context.Context, recordID uint, videoFPath string, streamIndex int,
+	client *translate_eval.LLMClient, systemPrompt string, batchSize int,
+	reusedCues []translate_eval.Cue) {
 
 	db := dao.GetDb()
+	defer translateTasks.Delete(recordID)
 
 	updateRecord := func(values map[string]interface{}) {
-		if err := db.Model(&models.TranslateRecord{}).Where("id = ?", recordID).Updates(values).Error; err != nil {
+		if err := db.Model(&models.TaskRecord{}).Where("id = ?", recordID).Updates(values).Error; err != nil {
 			cb.log.Errorln("runTranslate.UpdateRecord", recordID, err)
 		}
 	}
@@ -110,41 +138,53 @@ func (cb *ControllerBase) runTranslate(recordID uint, videoFPath string, streamI
 	fail := func(reason string) {
 		cb.log.Errorln("runTranslate", recordID, reason)
 		updateRecord(map[string]interface{}{
-			"status":        models.TranslateStatusFailed,
+			"status":        models.TaskStatusFailed,
 			"error_message": reason,
 		})
 	}
 
-	srtContent, err := ffmpeg_helper.ExportEmbeddedSubContent(videoFPath, streamIndex)
-	if err != nil {
-		fail(err.Error())
-		return
+	var sourceCues []translate_eval.Cue
+	if len(reusedCues) > 0 {
+		sourceCues = reusedCues
+		cb.log.Infoln("runTranslate reuse exported subtitle", recordID, len(reusedCues), "cues")
+	} else {
+		srtContent, exportErr := ffmpeg_helper.ExportEmbeddedSubContent(videoFPath, streamIndex)
+		if exportErr != nil {
+			fail(exportErr.Error())
+			return
+		}
+
+		sourceCues, exportErr = translate_eval.ParseSrt(srtContent)
+		if exportErr != nil {
+			fail(exportErr.Error())
+			return
+		}
+
+		updateRecord(map[string]interface{}{
+			"stage":              models.TranslateStageTranslating,
+			"total_cues":         len(sourceCues),
+			"cue_count":          len(sourceCues),
+			"source_sub_content": srtContent,
+		})
 	}
 
-	sourceCues, err := translate_eval.ParseSrt(srtContent)
-	if err != nil {
-		fail(err.Error())
-		return
-	}
-
-	updateRecord(map[string]interface{}{
-		"stage":              models.TranslateStageTranslating,
-		"total_cues":         len(sourceCues),
-		"cue_count":          len(sourceCues),
-		"source_sub_content": srtContent,
-	})
-
-	translated, usage, err := sub_translate.Translate(client, sourceCues, 0, func(doneCues int) {
+	translated, usage, err := sub_translate.Translate(ctx, client, sourceCues, systemPrompt, batchSize, func(doneCues int) {
 		updateRecord(map[string]interface{}{"done_cues": doneCues})
 	})
 	if err != nil {
+		status := models.TaskStatusFailed
+		message := err.Error()
+		if errors.Is(err, context.Canceled) {
+			status = models.TaskStatusCancelled
+			message = "用户已终止"
+		}
 		updateRecord(map[string]interface{}{
-			"status":            models.TranslateStatusFailed,
-			"error_message":     err.Error(),
+			"status":            status,
+			"error_message":     message,
 			"prompt_tokens":     usage.PromptTokens,
 			"completion_tokens": usage.CompletionTokens,
 		})
-		cb.log.Errorln("runTranslate", recordID, err)
+		cb.log.Infoln("runTranslate stopped", recordID, message)
 		return
 	}
 
@@ -160,7 +200,7 @@ func (cb *ControllerBase) runTranslate(recordID uint, videoFPath string, streamI
 	}
 
 	updateRecord(map[string]interface{}{
-		"status":            models.TranslateStatusDone,
+		"status":            models.TaskStatusDone,
 		"stage":             models.TranslateStageDone,
 		"sub_f_path":        subFPath,
 		"cue_count":         len(translated),
@@ -172,5 +212,6 @@ func (cb *ControllerBase) runTranslate(recordID uint, videoFPath string, streamI
 	cb.log.Infoln("runTranslate done", recordID, subFPath, len(translated), "cues",
 		usage.PromptTokens, usage.CompletionTokens)
 
+	cb.videoListHelper.RefreshOneVideoSubs(videoFPath)
 	cb.refreshEmbyAfterSubtitleChange(videoFPath)
 }

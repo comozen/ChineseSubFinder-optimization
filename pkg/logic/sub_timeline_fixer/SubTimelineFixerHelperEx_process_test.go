@@ -26,11 +26,36 @@ func TestProcessReturnsErrorWhenDependenciesAreNotReady(t *testing.T) {
 	}
 
 	helper := NewSubTimelineFixerHelperEx(logrus.New(), *settings.NewTimelineFixerSettings())
-	err := helper.Process("video.mkv", "subtitle.srt")
+	_, err := helper.Process("video.mkv", "subtitle.srt")
 	if err == nil {
 		t.Fatal("expected Process() to return error when dependencies are unavailable")
 	}
 	if !strings.Contains(err.Error(), "ffmpeg/ffprobe not ready") {
 		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestParseFFSubSyncReport(t *testing.T) {
+	output := `
+           INFO     score: 604299.000                           ffsubsync.py:255
+           INFO     offset seconds: -3.500                       ffsubsync.py:256
+           INFO     framerate scale factor: 1.001               ffsubsync.py:257
+`
+	report, ok := parseFFSubSyncReport(output)
+	if !ok {
+		t.Fatal("expected report to be parsed")
+	}
+	if report.OffsetSeconds != -3.5 {
+		t.Fatalf("offset = %v, want -3.5", report.OffsetSeconds)
+	}
+	if report.ScaleFactor != 1.001 {
+		t.Fatalf("scale = %v, want 1.001", report.ScaleFactor)
+	}
+	if report.Score != 604299 {
+		t.Fatalf("score = %v, want 604299", report.Score)
+	}
+
+	if _, ok := parseFFSubSyncReport("no useful output here"); ok {
+		t.Fatal("expected report parse to fail without offset line")
 	}
 }

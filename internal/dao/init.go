@@ -76,10 +76,21 @@ func InitDb() error {
 		&models.MediaInfo{},
 		&models.LowVideoSubInfo{},
 		&models.Info{},
-		&models.TranslateRecord{},
+		&models.TaskRecord{},
 	)
 	if err != nil {
 		return errors.New(fmt.Sprintf("db AutoMigrate error, %s", err.Error()))
+	}
+
+	// 内存队列和后台协程随进程重启丢失，未完成的任务不会再有人推进，统一标记为中断
+	err = db.Model(&models.TaskRecord{}).
+		Where("status IN ?", []string{models.TaskStatusPending, models.TaskStatusRunning}).
+		Updates(map[string]interface{}{
+			"status":        models.TaskStatusFailed,
+			"error_message": "服务重启，任务已中断",
+		}).Error
+	if err != nil {
+		return errors.New(fmt.Sprintf("db reset unfinished tasks error, %s", err.Error()))
 	}
 	return nil
 

@@ -10,10 +10,10 @@
     </div>
 
     <template v-if="form.enable">
-      <div class="csf-field-row">
+      <div class="csf-field-row csf-field-row--with-action">
         <div class="csf-field-row__label">
           <div class="csf-field-row__title">服务商</div>
-          <div class="csf-field-row__hint">选择预设会自动填入接口地址，之后仍可手动修改。</div>
+          <div class="csf-field-row__hint">选择预设会自动填入接口地址。检测按钮验证地址与 API key 是否可用。</div>
         </div>
         <div class="csf-field-row__control">
           <q-select
@@ -25,6 +25,9 @@
             map-options
             @update:model-value="onProviderChange"
           />
+        </div>
+        <div class="csf-field-row__action">
+          <btn-check-ai />
         </div>
       </div>
 
@@ -72,11 +75,67 @@
 
       <div class="csf-field-row">
         <div class="csf-field-row__label">
-          <div class="csf-field-row__title">连接测试</div>
-          <div class="csf-field-row__hint">验证接口地址与 API key 是否可用</div>
+          <div class="csf-field-row__title">最大输出长度</div>
+          <div class="csf-field-row__hint">按模型的输出上限填，思考模型最大 384K。默认 384K 可以杜绝截断。</div>
         </div>
-        <div class="csf-field-row__control csf-field-row__control--inline">
-          <btn-check-ai />
+        <div class="csf-field-row__control">
+          <q-input
+            v-model.number="form.max_tokens"
+            type="number"
+            standout
+            dense
+            :rules="[(val) => (Number.isInteger(val) && val > 0) || '必须是正整数']"
+          />
+        </div>
+      </div>
+
+      <div class="csf-field-row">
+        <div class="csf-field-row__label">
+          <div class="csf-field-row__title">单次翻译行数</div>
+          <div class="csf-field-row__hint">每批送多少条字幕给模型，越小越稳但批次更多。</div>
+        </div>
+        <div class="csf-field-row__control">
+          <q-input
+            v-model.number="form.batch_size"
+            type="number"
+            standout
+            dense
+            :rules="[(val) => (Number.isInteger(val) && val > 0) || '必须是正整数']"
+          />
+        </div>
+      </div>
+
+      <div class="csf-field-row">
+        <div class="csf-field-row__label">
+          <div class="csf-field-row__title">Temperature</div>
+          <div class="csf-field-row__hint">控制翻译发散程度，0.1 到 0.3 之间比较合适。</div>
+        </div>
+        <div class="csf-field-row__control">
+          <q-input
+            v-model.number="form.temperature"
+            type="number"
+            standout
+            dense
+            step="0.1"
+            :rules="[(val) => (typeof val === 'number' && val > 0 && val <= 2) || '需要大于 0 且不超过 2']"
+          />
+        </div>
+      </div>
+
+      <div class="csf-field-row csf-field-row--stacked">
+        <div class="csf-field-row__label">
+          <div class="csf-field-row__title">翻译提示词</div>
+          <div class="csf-field-row__hint">发给模型的系统提示词，决定翻译风格与字幕排版规则。</div>
+        </div>
+        <div class="csf-field-row__control">
+          <q-input
+            v-model="form.system_prompt"
+            type="textarea"
+            standout
+            dense
+            rows="14"
+            :rules="[(val) => !!val || '不能为空']"
+          />
         </div>
       </div>
     </template>
@@ -107,3 +166,14 @@ const onProviderChange = (provider) => {
   form.value.base_url = AI_PROVIDER_BASE_URL_MAP[provider] ?? '';
 };
 </script>
+
+<style scoped lang="scss">
+/* 检测按钮单独占一列，服务商下拉和下面的输入框保持同宽 */
+.csf-field-row--with-action {
+  grid-template-columns: var(--csf-field-label-width) minmax(0, 1fr) auto;
+}
+
+.csf-field-row__action {
+  align-self: center;
+}
+</style>

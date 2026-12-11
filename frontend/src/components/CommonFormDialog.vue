@@ -15,11 +15,11 @@
           <slot></slot>
         </q-card-section>
         <q-separator />
-        <q-card-actions align="right">
-          <q-btn class="q-px-md" v-close-popup flat color="primary" label="关闭" />
-          <q-btn class="q-px-md" type="submit" color="primary" :loading="submitting" label="提交">
+        <q-card-actions align="right" class="csf-dialog-actions">
+          <q-btn class="csf-btn-ghost" v-close-popup flat color="primary" label="关闭" />
+          <q-btn class="csf-btn-soft" type="submit" color="primary" :loading="submitting" label="提交">
             <template v-slot:loading>
-              <q-spinner-facebook />
+              <q-spinner />
             </template>
           </q-btn>
         </q-card-actions>
@@ -60,9 +60,3 @@ const submit = async () => {
   submitting.value = false;
 };
 </script>
-
-<style scoped>
-::v-deep(.q-card__actions .q-btn) {
-  padding: 8px 18px;
-}
-</style>

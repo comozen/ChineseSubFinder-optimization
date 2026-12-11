@@ -11,7 +11,7 @@ on:
         required: true
 
 env:
-  IMAGE_NAME: ghcr.io/morningstar-ski/chinesesubfinder-optimization
+  IMAGE_NAME: ghcr.io/comozen/subhub
 
 jobs:
   test:
@@ -91,6 +91,7 @@ jobs:
           file: Dockerfile.release
           push: true
           platforms: linux/amd64
+          provenance: false
           build-args: |
             APP_VERSION=${{ steps.version.outputs.version }}
           tags: |

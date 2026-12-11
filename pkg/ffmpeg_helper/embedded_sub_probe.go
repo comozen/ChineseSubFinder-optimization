@@ -16,7 +16,7 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-// EmbeddedSubInfo 视频内置的文本型字幕轨
+// EmbeddedSubInfo 视频内封的文本型字幕轨
 type EmbeddedSubInfo struct {
 	Index     int    `json:"index"`
 	Codec     string `json:"codec"`
@@ -26,7 +26,7 @@ type EmbeddedSubInfo struct {
 	IsForced  bool   `json:"is_forced"`
 }
 
-// 内置字幕轨只随视频文件本身变化，用 mtime + size 判断缓存是否还有效
+// 内封字幕轨只随视频文件本身变化，用 mtime + size 判断缓存是否还有效
 type embeddedSubCacheEntry struct {
 	subs    []EmbeddedSubInfo
 	modTime time.Time
@@ -38,7 +38,7 @@ var embeddedSubCache = struct {
 	entries map[string]embeddedSubCacheEntry
 }{entries: make(map[string]embeddedSubCacheEntry)}
 
-// ProbeEmbeddedTextSubs 只读文件头，列出视频内置的文本型字幕轨，位图字幕（PGS/VobSub）不在其中
+// ProbeEmbeddedTextSubs 只读文件头，列出视频内封的文本型字幕轨，位图字幕（PGS/VobSub）不在其中
 func ProbeEmbeddedTextSubs(videoFileFullPath string) ([]EmbeddedSubInfo, error) {
 
 	// ISO 镜像和 BDMV 伪视频路径 ffprobe 识别不了，直接返回空，免得每次请求都重跑并刷警告
@@ -113,7 +113,7 @@ func probeEmbeddedTextSubs(videoFileFullPath string) ([]EmbeddedSubInfo, error) 
 	return subs, nil
 }
 
-// ExportEmbeddedSubContent 按流索引把内置字幕导出为 SRT 文本，不落盘。
+// ExportEmbeddedSubContent 按流索引把内封字幕导出为 SRT 文本，不落盘。
 // -c copy 直接拷贝字幕包，不经过编码器，实测比走 srt 编码器快不少。
 func ExportEmbeddedSubContent(videoFileFullPath string, streamIndex int) (string, error) {
 

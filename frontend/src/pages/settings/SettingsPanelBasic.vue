@@ -18,13 +18,14 @@
               :rules="[(val) => !!val || '不能为空', validateRemotePath]"
             />
             <q-btn
-              icon="remove"
+              v-if="form.movie_paths.length > 1"
+              icon="delete_outline"
               color="negative"
+              flat
               dense
-              rounded
-              size="xs"
+              round
+              class="csf-icon-btn--md"
               title="删除"
-              :disable="form.movie_paths.length === 1"
               @click="form.movie_paths.splice(i, 1)"
             ></q-btn>
           </div>
@@ -52,20 +53,21 @@
             <q-input
               v-model="form.series_paths[i]"
               class="csf-list-editor__input"
-              placeholder="/media/连续剧"
+              placeholder="/media/剧集"
               standout
               dense
               lazy-rules
               :rules="[(val) => !!val || '不能为空', validateRemotePath]"
             />
             <q-btn
-              icon="remove"
+              v-if="form.series_paths.length > 1"
+              icon="delete_outline"
               color="negative"
+              flat
               dense
-              rounded
-              size="xs"
+              round
+              class="csf-icon-btn--md"
               title="删除"
-              :disable="form.series_paths.length === 1"
               @click="form.series_paths.splice(i, 1)"
             ></q-btn>
           </div>
@@ -98,11 +100,12 @@
               :rules="[(val) => !!val || '不能为空']"
             />
             <q-btn
-              icon="remove"
+              icon="delete_outline"
               color="negative"
+              flat
               dense
-              rounded
-              size="xs"
+              round
+              class="csf-icon-btn--md"
               title="删除"
               @click="advanced.custom_video_exts.splice(i, 1)"
             ></q-btn>

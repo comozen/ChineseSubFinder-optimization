@@ -18,11 +18,12 @@
               :rules="[(val) => !!val || '不能为空']"
             />
             <q-btn
-              icon="remove"
+              icon="delete_outline"
               color="negative"
+              flat
               dense
-              rounded
-              size="xs"
+              round
+              class="csf-icon-btn--md"
               title="删除"
               @click="advanced.subtitle_search_sites.splice(i, 1)"
             ></q-btn>

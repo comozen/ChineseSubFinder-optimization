@@ -31,14 +31,14 @@ export const isDanmakuSub = (pathOrName) => /danmu/i.test(String(pathOrName).spl
 export const hasNonDanmakuSub = (list = []) => list.some((pathOrName) => !isDanmakuSub(pathOrName));
 
 /**
- * 把字幕列表按「字幕 / 弹幕」分组，index 保留在原列表中的位置
+ * 把字幕列表按「外挂字幕 / 外挂弹幕」分组，index 保留在原列表中的位置
  * @param {string[]} urlList
  * @returns {{key: string, label: string, items: {url: string, name: string, index: number}[]}[]}
  */
 export const groupSubtitles = (urlList = []) => {
   const groups = [
-    { key: 'sub', label: '字幕', items: [] },
-    { key: 'danmaku', label: '弹幕', items: [] },
+    { key: 'sub', label: '外挂字幕', items: [] },
+    { key: 'danmaku', label: '外挂弹幕', items: [] },
   ];
 
   urlList.forEach((url, index) => {
@@ -50,7 +50,7 @@ export const groupSubtitles = (urlList = []) => {
 };
 
 /**
- * 内置字幕轨的展示名：语言 · 编码 · 标题
+ * 内封字幕轨的展示名：语言 · 编码 · 标题
  * @param {{language: string, codec: string, title: string}} sub
  * @returns {string}
  */
@@ -63,7 +63,7 @@ export const embeddedSubName = (sub) => {
 };
 
 /**
- * 内置字幕轨的完整描述，用于悬停提示
+ * 内封字幕轨的完整描述，用于悬停提示
  * @param {{index: number, language: string, codec: string, title: string, is_default: boolean, is_forced: boolean}} sub
  * @returns {string}
  */

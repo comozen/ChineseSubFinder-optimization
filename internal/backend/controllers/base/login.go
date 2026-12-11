@@ -9,6 +9,7 @@ import (
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/common"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/web_token"
 	"github.com/gin-gonic/gin"
 )
 
@@ -40,6 +41,10 @@ func (cb *ControllerBase) LoginHandler(c *gin.Context) {
 		// 用户账号密码匹配
 		nowAccessToken := pkg.GenerateAccessToken()
 		common.SetAccessToken(nowAccessToken)
+		if saveErr := web_token.Save(nowAccessToken); saveErr != nil {
+			// 落盘失败只影响重启后要重新登录，不影响本次登录
+			cb.fileDownloader.Log.Warningln("LoginHandler.SaveAccessToken", saveErr)
+		}
 		c.JSON(http.StatusOK, backend2.ReplyLogin{AccessToken: nowAccessToken,
 			Settings: *settings.Get().GetNoPasswordSettings()})
 		return

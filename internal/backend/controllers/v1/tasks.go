@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -18,26 +19,39 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// TranslateRecords 翻译记录列表
-func (cb *ControllerBase) TranslateRecords(c *gin.Context) {
+// ListTasks 任务列表，翻译与时间轴校准按 Kind 区分
+func (cb *ControllerBase) ListTasks(c *gin.Context) {
 
 	var err error
 	defer func() {
 		// 统一的异常处理
-		cb.ErrorProcess(c, "TranslateRecords", err)
+		cb.ErrorProcess(c, "ListTasks", err)
 	}()
 
-	var records []models.TranslateRecord
+	var records []models.TaskRecord
 	err = dao.GetDb().Order("id desc").Find(&records).Error
 	if err != nil {
 		return
 	}
 
-	out := make([]backend2.ReplyTranslateRecord, 0, len(records))
+	out := make([]backend2.ReplyTaskRecord, 0, len(records))
 	for _, record := range records {
-		out = append(out, backend2.ReplyTranslateRecord{
+		kind := record.Kind
+		if kind == "" {
+			// 旧数据没有 Kind 字段，全部是翻译任务
+			kind = models.TaskKindTranslate
+		}
+		subName := ""
+		if record.SubFPath != "" {
+			subName = filepath.Base(record.SubFPath)
+		}
+		out = append(out, backend2.ReplyTaskRecord{
 			ID:               record.ID,
+			Kind:             kind,
 			VideoName:        record.VideoName,
+			VideoFPath:       record.VideoFPath,
+			SubFPath:         record.SubFPath,
+			SubName:          subName,
 			PosterUrl:        cb.getRecordPosterUrl(record.VideoFPath),
 			SourceLang:       record.SourceLang,
 			TargetLang:       record.TargetLang,
@@ -51,6 +65,7 @@ func (cb *ControllerBase) TranslateRecords(c *gin.Context) {
 			DoneCues:         record.DoneCues,
 			BatchSize:        record.BatchSize,
 			ErrorMessage:     record.ErrorMessage,
+			ResultMessage:    record.ResultMessage,
 			CreatedAt:        record.CreatedAt,
 		})
 	}
@@ -58,24 +73,23 @@ func (cb *ControllerBase) TranslateRecords(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-// TranslateRecordCompare 读回源字幕与译文，按顺序对齐后返回中英对照。
+// TaskCompare 读回源字幕与译文，按顺序对齐后返回中英对照。
 // 旧记录没存源字幕时，导出要扫整个视频文件，所以放到后台补缓存，前端轮询等它就绪。
-func (cb *ControllerBase) TranslateRecordCompare(c *gin.Context) {
+func (cb *ControllerBase) TaskCompare(c *gin.Context) {
 
 	var err error
 	defer func() {
 		// 统一的异常处理
-		cb.ErrorProcess(c, "TranslateRecordCompare", err)
+		cb.ErrorProcess(c, "TaskCompare", err)
 	}()
 
-	req := backend2.ReqTranslateRecordCompare{}
-	err = c.ShouldBindJSON(&req)
+	recordID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
 		return
 	}
 
-	var record models.TranslateRecord
-	err = dao.GetDb().First(&record, req.ID).Error
+	var record models.TaskRecord
+	err = dao.GetDb().First(&record, recordID).Error
 	if err != nil {
 		return
 	}
@@ -84,7 +98,7 @@ func (cb *ControllerBase) TranslateRecordCompare(c *gin.Context) {
 		if _, loaded := preparingCompare.LoadOrStore(record.ID, struct{}{}); loaded == false {
 			go cb.ensureSourceSub(record.ID, record.VideoFPath, record.StreamIndex)
 		}
-		c.JSON(http.StatusOK, backend2.ReplyTranslateRecordCompare{
+		c.JSON(http.StatusOK, backend2.ReplyTaskCompare{
 			VideoName:  record.VideoName,
 			SourceLang: record.SourceLang,
 			TargetLang: record.TargetLang,
@@ -124,7 +138,7 @@ func (cb *ControllerBase) TranslateRecordCompare(c *gin.Context) {
 		cues = append(cues, oneCue)
 	}
 
-	c.JSON(http.StatusOK, backend2.ReplyTranslateRecordCompare{
+	c.JSON(http.StatusOK, backend2.ReplyTaskCompare{
 		VideoName:  record.VideoName,
 		SourceLang: record.SourceLang,
 		TargetLang: record.TargetLang,
@@ -144,7 +158,7 @@ func (cb *ControllerBase) ensureSourceSub(recordID uint, videoFPath string, stre
 		return
 	}
 
-	err = dao.GetDb().Model(&models.TranslateRecord{}).Where("id = ?", recordID).
+	err = dao.GetDb().Model(&models.TaskRecord{}).Where("id = ?", recordID).
 		Update("source_sub_content", srtContent).Error
 	if err != nil {
 		cb.log.Errorln("ensureSourceSub.Update", recordID, err)

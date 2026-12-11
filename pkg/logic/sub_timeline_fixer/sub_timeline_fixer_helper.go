@@ -134,7 +134,7 @@ package sub_timeline_fixer
 //	}
 //
 //	s.log.Debugln("internalEngSub:", len(internalEngSub), "containChineseSubFile:", len(containChineseSubFile))
-//	// 需要先把原有的外置字幕带有 -fix 的删除，然后再做修正
+//	// 需要先把原有的外挂字幕带有 -fix 的删除，然后再做修正
 //	// 不然如果调整了条件，之前修复的本次其实就不修正了，那么就会“残留”下来，误以为是本次配置的信息导致的
 //	for _, exSubInfo := range containChineseSubFile {
 //		// 没有编辑的就跳过
@@ -243,7 +243,7 @@ package sub_timeline_fixer
 //			return false, nil, fixedSubName, err
 //		}
 //	}
-//	// 写入内置字幕、外置字幕原始文件
+//	// 写入内封字幕、外挂字幕原始文件
 //	err = s.saveSubFile(filepath.Join(cacheTmpPath, infoBaseNameWithOutExt+".chinese(inside)"+infoBase.Ext), infoBase.Content)
 //	if err != nil {
 //		return false, nil, fixedSubName, err

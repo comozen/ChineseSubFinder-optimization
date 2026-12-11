@@ -1,7 +1,7 @@
 <template>
   <q-btn label="推送字幕" v-if="show" color="primary" icon="send" @click="confirm">
     <template v-slot:loading>
-      <q-spinner-hourglass class="on-left" />
+      <q-spinner class="on-left" />
       推送字幕中...
     </template>
   </q-btn>
@@ -25,8 +25,8 @@ const confirm = () => {
       '通知媒体服务器重新扫描字幕文件，让新增或删除的字幕在播放器里生效。' +
       '提交后异步执行，无需频繁点击触发。生效时间取决于媒体服务器的媒体文件数量。',
     persistent: true,
-    ok: '确定',
-    cancel: '取消',
+    ok: { flat: true, class: 'csf-btn-soft' },
+    cancel: { flat: true, class: 'csf-btn-ghost' },
   }).onOk(async () => {
     const [, err] = await LibraryApi.refreshMediaServerSubList();
     if (err !== null) {

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"github.com/ChineseSubFinder/ChineseSubFinder/internal/dao"
+	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/manual_upload_sub_2_local"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
@@ -98,6 +100,9 @@ func (cb *ControllerBase) DeleteSubtitle(c *gin.Context) {
 		return
 	}
 
+	// 只更新这一个视频的字幕缓存条目，不用等下次手动刷新
+	cb.videoListHelper.RefreshOneVideoSubs(req.VideoFPath)
+
 	// 异步刷新 Emby 中这个视频的字幕列表，失败或查不到都不影响删除结果
 	go cb.downloader.RefreshEmbyOneVideoSubList(req.VideoFPath)
 
@@ -145,6 +150,7 @@ func (cb *ControllerBase) ManualUploadSubtitle2Local(c *gin.Context) {
 	return
 }
 
+// FixSubtitleTimeline 受理一条时间轴校准任务，落任务记录后再入队，立即返回任务 ID
 func (cb *ControllerBase) FixSubtitleTimeline(c *gin.Context) {
 	var err error
 	defer func() {
@@ -169,13 +175,40 @@ func (cb *ControllerBase) FixSubtitleTimeline(c *gin.Context) {
 		return
 	}
 
+	// 同一字幕已有排队或执行中的任务时直接复用，避免重复排队
+	var active models.TaskRecord
+	if ferr := dao.GetDb().
+		Where("kind = ? AND video_f_path = ? AND sub_f_path = ? AND status IN ?",
+			models.TaskKindTimelineFix, req.VideoFPath, req.SubFPath,
+			[]string{models.TaskStatusPending, models.TaskStatusRunning}).
+		Order("id desc").First(&active).Error; ferr == nil {
+		c.JSON(http.StatusOK, backend2.ReplyTaskAccepted{TaskID: active.ID, Status: active.Status})
+		return
+	}
+
+	record := models.TaskRecord{
+		Kind:       models.TaskKindTimelineFix,
+		VideoFPath: req.VideoFPath,
+		VideoName:  filepath.Base(req.VideoFPath),
+		MovieDir:   filepath.Base(filepath.Dir(req.VideoFPath)),
+		SubFPath:   req.SubFPath,
+		Status:     models.TaskStatusPending,
+	}
+	err = dao.GetDb().Create(&record).Error
+	if err != nil {
+		return
+	}
+
 	cb.downloader.ManualUploadSub2Local.Add(&manual_upload_sub_2_local.Job{
 		VideoFPath: req.VideoFPath,
 		SubFPath:   req.SubFPath,
 		Mode:       "fix_timeline_only",
+		TaskID:     record.ID,
 	})
 
-	c.JSON(http.StatusOK, backend2.ReplyCommon{Message: "ok"})
+	cb.log.Infoln("FixSubtitleTimeline accepted", record.ID, record.VideoName, req.SubFPath)
+
+	c.JSON(http.StatusOK, backend2.ReplyTaskAccepted{TaskID: record.ID, Status: record.Status})
 }
 
 // ListManualUploadSubtitle2LocalJob 列举人工上传字幕到本地的任务列表

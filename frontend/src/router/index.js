@@ -1,6 +1,7 @@
 import { route } from 'quasar/wrappers';
 import { createRouter, createMemoryHistory, createWebHistory, createWebHashHistory } from 'vue-router';
 import { getInfo, systemState } from 'src/store/systemState';
+import { userState } from 'src/store/userState';
 import routes from './routes';
 
 /*
@@ -33,14 +34,29 @@ Router.beforeEach(async (to, from, next) => {
   if (!systemState.systemInfo) {
     await getInfo();
   }
-  // 未初始化时跳转到初始化页面
-  if (systemState.systemInfo?.is_setup === false && to.path !== '/setup') {
+
+  // 未初始化时只能去初始化页面
+  if (systemState.systemInfo?.is_setup === false) {
+    if (to.path === '/setup') {
+      next();
+      return;
+    }
     next('/setup');
+    return;
   }
+
   // 初始化后禁用初始化页面
-  if (systemState.systemInfo?.is_setup === true && to.path === '/setup') {
+  if (to.path === '/setup') {
     next('/');
+    return;
   }
+
+  // 没登录（或服务端 token 已失效）只能去登录页，避免进页面后一堆 401
+  if (!userState.accessToken && to.path !== '/access/login') {
+    next('/access/login');
+    return;
+  }
+
   next();
 });
 

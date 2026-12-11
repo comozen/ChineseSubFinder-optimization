@@ -14,6 +14,7 @@ import (
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/ffmpeg_helper"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/sub_helper"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/video_list_helper"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/path_helper"
 	backend2 "github.com/ChineseSubFinder/ChineseSubFinder/pkg/types/backend"
@@ -73,6 +74,8 @@ func (cb *ControllerBase) RefreshMainList(c *gin.Context) {
 			cb.videoScanAndRefreshHelperErrMessage = err2.Error()
 			return
 		}
+		// 手动刷新媒体库时字幕信息缓存一并作废，下次打开媒体库重新扫盘和 ffprobe
+		cb.videoListHelper.ClearSubInfoCache()
 
 		embySettings := settings.Get().EmbySettings
 		if embySettings != nil && embySettings.Enable == true {
@@ -186,27 +189,37 @@ func (cb *ControllerBase) OneMovieSubs(c *gin.Context) {
 	// 然后还需要将这个全路径信息转换为 静态文件服务器对应的路径返回给前端
 	desUrl, found := findSharePrefixPath(cb.GetPathUrlMap(), movieInfo.MainRootDirFPath)
 
-	matchedSubs, err := sub_helper.SearchMatchedSubFileByOneVideo(cb.log, movieInfo.VideoFPath)
-	if err != nil {
-		cb.log.Errorln("OneMovieSubs.SearchMatchedSubFileByOneVideo", err)
-		return
+	// 命中缓存就不再扫盘和 ffprobe
+	cacheEntry, hit := cb.videoListHelper.GetMovieSubCache(movieInfo.VideoFPath)
+	if hit == false {
+		var matchedSubs []string
+		matchedSubs, err = sub_helper.SearchMatchedSubFileByOneVideo(cb.log, movieInfo.VideoFPath)
+		if err != nil {
+			cb.log.Errorln("OneMovieSubs.SearchMatchedSubFileByOneVideo", err)
+			return
+		}
+		cacheEntry = video_list_helper.MovieSubCacheEntry{
+			SubFPathList: matchedSubs,
+			EmbeddedSubs: cb.probeEmbeddedSubs(movieInfo.VideoFPath),
+		}
+		cb.videoListHelper.PutMovieSubCache(movieInfo.VideoFPath, cacheEntry)
 	}
 
+	subFPathList := cacheEntry.SubFPathList
 	movieSubsInfo := backend2.MovieSubsInfo{
 		SubUrlList:   make([]string, 0),
-		EmbeddedSubs: cb.probeEmbeddedSubs(movieInfo.VideoFPath),
+		SubFPathList: append(make([]string, 0), subFPathList...),
+		EmbeddedSubs: cacheEntry.EmbeddedSubs,
 	}
 	if found == false {
 		cb.log.Warningln(fmt.Sprintf("OneMovieSubs.GetPathUrlMap can not find url for path %s", movieInfo.MainRootDirFPath))
-		movieSubsInfo.SubFPathList = append(movieSubsInfo.SubFPathList, matchedSubs...)
 		c.JSON(http.StatusOK, movieSubsInfo)
 		return
 	}
 	// 将匹配到的字幕文件转换为 URL
-	for _, sub := range matchedSubs {
+	for _, sub := range subFPathList {
 		subUrl := path_helper.ChangePhysicalPathToSharePath(sub, movieInfo.MainRootDirFPath, desUrl)
 		movieSubsInfo.SubUrlList = append(movieSubsInfo.SubUrlList, subUrl)
-		movieSubsInfo.SubFPathList = append(movieSubsInfo.SubFPathList, sub)
 	}
 	movieSubsInfo.VideoUrl = path_helper.ChangePhysicalPathToSharePath(movieInfo.VideoFPath, movieInfo.MainRootDirFPath, desUrl)
 
@@ -230,13 +243,18 @@ func (cb *ControllerBase) OneSeriesSubs(c *gin.Context) {
 	// 然后还需要将这个全路径信息转换为 静态文件服务器对应的路径返回给前端
 	desUrl, found := findSharePrefixPath(cb.GetPathUrlMap(), seriesInfo.MainRootDirFPath)
 
-	seasonInfo, err := search.SeriesAllEpsAndSubtitles(cb.log, seriesInfo.RootDirPath)
-	if err != nil {
-		cb.log.Errorln("OneSeriesSubs.SeriesAllEpsAndSubtitles", err)
-		return
-	}
+	// 命中缓存就不再遍历目录和 ffprobe
+	seasonInfo, hit := cb.videoListHelper.GetSeriesSubCache(seriesInfo.RootDirPath)
+	if hit == false {
+		seasonInfo, err = search.SeriesAllEpsAndSubtitles(cb.log, seriesInfo.RootDirPath)
+		if err != nil {
+			cb.log.Errorln("OneSeriesSubs.SeriesAllEpsAndSubtitles", err)
+			return
+		}
 
-	cb.fillSeriesEmbeddedSubs(seasonInfo)
+		cb.fillSeriesEmbeddedSubs(seasonInfo)
+		cb.videoListHelper.PutSeriesSubCache(seriesInfo.RootDirPath, seasonInfo)
+	}
 
 	if found == false {
 		cb.log.Warningln(fmt.Sprintf("OneSeriesSubs.GetPathUrlMap can not find url for path %s", seriesInfo.MainRootDirFPath))
@@ -257,7 +275,7 @@ func (cb *ControllerBase) OneSeriesSubs(c *gin.Context) {
 	c.JSON(http.StatusOK, seasonInfo)
 }
 
-// EmbeddedSubContent 把视频内置的某条字幕轨导出为文本，供前端预览
+// EmbeddedSubContent 把视频内封字幕的某条字幕轨导出为文本，供前端预览
 func (cb *ControllerBase) EmbeddedSubContent(c *gin.Context) {
 
 	var err error

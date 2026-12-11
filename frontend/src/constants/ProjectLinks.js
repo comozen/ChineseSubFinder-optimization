@@ -1,4 +1,4 @@
-export const PROJECT_REPO_URL = 'https://github.com/morningstar-ski/ChineseSubFinder-optimization';
+export const PROJECT_REPO_URL = 'https://github.com/comozen/SubHUB';
 export const PROJECT_HELP_URL = PROJECT_REPO_URL;
 export const PROJECT_DOCKER_DOC_URL = `${PROJECT_REPO_URL}/blob/main/docker/readme.md`;
 export const PROJECT_ISSUES_URL = `${PROJECT_REPO_URL}/issues`;

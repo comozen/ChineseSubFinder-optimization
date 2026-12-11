@@ -11,32 +11,9 @@ const { startLoading } = useAppStatusLoading();
 
 export const formModel = reactive({});
 
-// 更新emby目录映射
-const updateFolderMap = () => {
-  const getFolderMap = (folders, maps) =>
-    folders.reduce((r, a) => {
-      if (Object.keys(maps).includes(a)) {
-        r[a] = maps[a];
-      } else {
-        r[a] = '';
-      }
-      return r;
-    }, {});
-
-  const commonSettings = settingsState.settings?.common_settings;
-  const embySettings = settingsState.settings.emby_settings;
-
-  embySettings.movie_paths_mapping = getFolderMap(commonSettings.movie_paths, embySettings.movie_paths_mapping || {});
-  embySettings.series_paths_mapping = getFolderMap(
-    commonSettings.series_paths,
-    embySettings.series_paths_mapping || {}
-  );
-};
-
 watch(
   () => settingsState.settings,
   () => {
-    updateFolderMap();
     Object.assign(formModel, deepCopy(settingsState.settings));
   }
 );
@@ -71,7 +48,7 @@ export const submitAll = async () => {
         title: '请修改相关配置后继续',
         html: true,
         message:
-          '软件运行在Docker中，请将基础设置中的电影和电视剧目录修改为 <b>/media</b> 下的目录，否则可能会因为权限问题导致无法正确的加载媒体库',
+          '软件运行在Docker中，请将基础设置中的电影和剧集目录修改为 <b>/media</b> 下的目录，否则可能会因为权限问题导致无法正确的加载媒体库',
         persistent: true,
         ok: '确定',
       });

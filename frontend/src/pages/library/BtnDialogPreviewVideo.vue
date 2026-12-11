@@ -1,5 +1,14 @@
 <template>
-  <q-btn color="primary" icon="smart_display" flat dense v-bind="$attrs" @click="handleBtnClick" title="预览" />
+  <q-btn
+    color="primary"
+    icon="smart_display"
+    flat
+    dense
+    class="csf-icon-btn"
+    v-bind="$attrs"
+    @click="handleBtnClick"
+    title="预览"
+  />
 
   <q-dialog
     v-model="visible"
@@ -10,23 +19,62 @@
   >
     <q-card class="preview-dialog">
       <q-card-section class="preview-dialog__header">
-        <div class="preview-dialog__heading">
-          <div class="preview-dialog__title">{{ fileName }}</div>
+        <div class="preview-dialog__title" :title="fileName">{{ fileName }}</div>
 
-          <div v-if="subtitleUrlList.length" class="preview-dialog__sub">
-            <span class="preview-dialog__sub-name" title="点击切换字幕" @click="showSelectSubtitleDialog">
-              字幕：{{ selectedSubName }}
-            </span>
+        <div v-if="subtitleUrls.length || moviSubTracks.length" class="preview-dialog__sub">
+          <div class="preview-dialog__sub-picker-wrap">
+            <button type="button" class="preview-dialog__sub-picker" title="切换字幕">
+              <q-icon name="subtitles" size="18px" />
+              <span class="preview-dialog__sub-picker-label">字幕</span>
+              <span class="preview-dialog__sub-picker-name">{{ selectedSubName }}</span>
+              <q-icon name="arrow_drop_down" size="20px" />
+            </button>
 
-            <q-btn flat dense round icon="remove" title="缩小字幕" @click="stepSubFontSize(-1)" />
-            <span class="preview-dialog__sub-size">{{ subFontSize }}px</span>
-            <q-btn flat dense round icon="add" title="放大字幕" @click="stepSubFontSize(1)" />
-
-            <span v-if="subLoadError" class="text-negative">{{ subLoadError }}</span>
+            <q-menu v-model="subMenuVisible" anchor="bottom left" self="top left" :offset="[0, 4]">
+              <q-list dense class="preview-dialog__sub-options">
+                <q-item
+                  v-for="option in subtitleOptions"
+                  :key="option.value || '__off__'"
+                  v-close-popup
+                  clickable
+                  :active="option.value === currentSelection"
+                  @click="applySubtitleSelection(option.value)"
+                >
+                  <q-item-section>{{ option.label }}</q-item-section>
+                  <q-item-section v-if="option.value === currentSelection" side>
+                    <q-icon name="check" size="18px" />
+                  </q-item-section>
+                </q-item>
+              </q-list>
+            </q-menu>
           </div>
+
+          <div class="preview-dialog__sub-size" role="group" aria-label="字幕字号">
+            <button
+              type="button"
+              class="preview-dialog__sub-step"
+              title="缩小字幕"
+              :disabled="isMinFontSize"
+              @click="stepSubFontSize(-1)"
+            >
+              <q-icon name="remove" size="18px" />
+            </button>
+            <span class="preview-dialog__sub-size-value">{{ subFontSize }}px</span>
+            <button
+              type="button"
+              class="preview-dialog__sub-step"
+              title="放大字幕"
+              :disabled="isMaxFontSize"
+              @click="stepSubFontSize(1)"
+            >
+              <q-icon name="add" size="18px" />
+            </button>
+          </div>
+
+          <span v-if="subLoadError" class="text-negative">{{ subLoadError }}</span>
         </div>
 
-        <q-btn icon="close" flat round dense v-close-popup title="关闭" />
+        <q-btn icon="close" flat round dense class="csf-icon-btn--md" v-close-popup title="关闭" />
       </q-card-section>
 
       <q-separator />
@@ -34,16 +82,23 @@
       <q-card-section class="preview-dialog__body">
         <div v-if="playError" class="preview-dialog__error">
           <q-icon name="error_outline" size="3rem" color="negative" />
-          <div class="text-body1">当前浏览器无法直接播放这个文件</div>
+          <div class="text-body1">这个文件播放失败了</div>
           <div class="text-muted">{{ playError }}</div>
         </div>
 
         <div v-else class="preview-dialog__stage">
-          <artplayer
+          <MoviPlayer
+            ref="moviRef"
             class="preview-dialog__player"
-            :option="artOption"
-            @get-instance="handleGetArtInstance"
-          ></artplayer>
+            :src="playUrl"
+            controls
+            autoplay
+            controlslist="nocc"
+            @ready="handleMoviReady"
+            @timeupdate="handleTimeUpdate"
+            @error="handleMoviError"
+            @errordisplay="handleMoviErrorDisplay"
+          />
 
           <div v-if="activeTexts.length" class="preview-dialog__subtitle" :style="{ fontSize: `${subFontSize}px` }">
             <p v-for="(text, index) in activeTexts" :key="index">{{ text }}</p>
@@ -55,13 +110,13 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
-import { LocalStorage, useQuasar } from 'quasar';
-import Artplayer from 'components/Artplayer';
+import { computed, defineAsyncComponent, ref } from 'vue';
+import { LocalStorage } from 'quasar';
 import { getUrl } from 'pages/library/use-library';
 import { decodeSubtitle, parseSubtitle, subTimeToSeconds } from 'src/utils/subtitle';
 
-const $q = useQuasar();
+// movi-player 默认构建把 FFmpeg WASM 内嵌在 JS 里（约 12MB），所以只在打开预览时才加载
+const MoviPlayer = defineAsyncComponent(() => import('movi-player/vue').then((m) => m.MoviPlayer));
 
 const props = defineProps({
   path: String,
@@ -76,23 +131,64 @@ const props = defineProps({
 const SUB_FONT_SIZES = [20, 24, 28, 32, 38, 44];
 
 const visible = ref(false);
-const artInstance = ref(null);
+const subMenuVisible = ref(false);
+const moviRef = ref(null);
+const moviEl = ref(null);
 const selectedSub = ref('');
+const moviSubTracks = ref([]);
+const selectedMoviTrackId = ref(null);
 const playError = ref('');
+const playUrl = ref('');
 const subLoadError = ref('');
 const cues = ref([]);
 const activeTexts = ref([]);
 const subFontSize = ref(Number(LocalStorage.getItem('previewSubFontSize')) || 28);
 
 const fileName = computed(() => (props.path ?? '').split(/\/|\\/).pop());
-const selectedSubName = computed(() => (selectedSub.value ?? '').split(/\/|\\/).pop());
+// 剧集接口的 sub_url_list 可能是 null，统一按空数组兜底
+const subtitleUrls = computed(() => props.subtitleUrlList ?? []);
 
-const updateActiveTexts = () => {
-  const time = artInstance.value?.video?.currentTime ?? 0;
+const isMinFontSize = computed(() => subFontSize.value <= SUB_FONT_SIZES[0]);
+const isMaxFontSize = computed(() => subFontSize.value >= SUB_FONT_SIZES[SUB_FONT_SIZES.length - 1]);
+
+const moviTrackLabel = (track) => track.label || track.language || track.codec;
+
+// 选择器的取值：'' 关闭 / 外挂字幕 URL / `movi:<内嵌轨 id>`
+const currentSelection = computed(() =>
+  selectedMoviTrackId.value === null ? selectedSub.value : `movi:${selectedMoviTrackId.value}`
+);
+
+const subtitleOptions = computed(() => [
+  { label: '关闭字幕', value: '' },
+  ...subtitleUrls.value.map((url) => ({ label: url.split(/\/|\\/).pop(), value: url })),
+  ...moviSubTracks.value.map((track) => ({ label: `内嵌 · ${moviTrackLabel(track)}`, value: `movi:${track.id}` })),
+]);
+
+const selectedSubName = computed(() => {
+  if (selectedMoviTrackId.value !== null) {
+    const track = moviSubTracks.value.find((t) => t.id === selectedMoviTrackId.value);
+    return track ? `内嵌 · ${moviTrackLabel(track)}` : '内嵌字幕';
+  }
+  if (selectedSub.value === '') {
+    return '已关闭';
+  }
+  return selectedSub.value.split(/\/|\\/).pop();
+});
+
+const applyActiveTexts = (time) => {
   activeTexts.value = cues.value
     .filter((cue) => cue.start <= time && time < cue.end)
     .map((cue) => cue.text)
     .filter((text) => text !== '');
+};
+
+const updateActiveTexts = () => {
+  applyActiveTexts(moviEl.value?.currentTime ?? 0);
+};
+
+// timeupdate 的 detail 就是当前播放时间，直接用它，不依赖元素引用是否已经就绪
+const handleTimeUpdate = (detail) => {
+  applyActiveTexts(typeof detail === 'number' ? detail : moviEl.value?.currentTime ?? 0);
 };
 
 const loadSubtitle = async (url) => {
@@ -127,49 +223,34 @@ const loadSubtitle = async (url) => {
   updateActiveTexts();
 };
 
-const showSelectSubtitleDialog = () => {
-  $q.dialog({
-    title: '选择字幕',
-    style: 'width: 800px',
-    options: {
-      type: 'radio',
-      model: selectedSub.value,
-      items: props.subtitleUrlList.map((e) => ({ label: e.split(/\/|\\/).pop(), value: e })),
-    },
-    cancel: true,
-    persistent: true,
-  }).onOk((data) => {
-    if (data === selectedSub.value) {
-      return;
-    }
-    selectedSub.value = data;
-    loadSubtitle(data);
-  });
+// 播放器自带的内嵌字幕轨只在底层 player 上能读写（元素层只暴露外挂字幕的语言接口），
+// 默认关掉它，字幕统一走头部这个选择器，避免和我们的叠加层同时出字
+const syncMoviSubtitleTracks = () => {
+  const player = moviEl.value?.player;
+  const tracks = player?.getSubtitleTracks?.() ?? [];
+  moviSubTracks.value = tracks;
+
+  if (selectedMoviTrackId.value === null && tracks.length > 0) {
+    player?.selectSubtitleTrack?.(null);
+  }
 };
 
-// 字幕由组件自己解析并按 currentTime 叠加渲染，不走 Artplayer 的 track 管线
-const artOption = computed(() => ({
-  autoplay: true,
-  autoSize: true,
-  url: getUrl(props.videoUrl),
-  controls:
-    props.subtitleUrlList.length === 0
-      ? []
-      : [
-          {
-            disable: false,
-            name: 'button',
-            index: 10,
-            position: 'right',
-            html: '选择字幕',
-            tooltip: '选择字幕',
-            style: { color: 'var(--csf-primary)' },
-            click() {
-              showSelectSubtitleDialog();
-            },
-          },
-        ],
-}));
+const applySubtitleSelection = (value) => {
+  const player = moviEl.value?.player;
+
+  if (typeof value === 'string' && value.startsWith('movi:')) {
+    selectedMoviTrackId.value = Number(value.slice('movi:'.length));
+    selectedSub.value = '';
+    loadSubtitle('');
+    player?.selectSubtitleTrack?.(selectedMoviTrackId.value);
+    return;
+  }
+
+  selectedMoviTrackId.value = null;
+  player?.selectSubtitleTrack?.(null);
+  selectedSub.value = value;
+  loadSubtitle(value);
+};
 
 const handleBtnClick = () => {
   if (props.onBtnClick) {
@@ -180,21 +261,6 @@ const handleBtnClick = () => {
     });
   } else {
     visible.value = true;
-  }
-};
-
-const describeMediaError = (error) => {
-  switch (error?.code) {
-    case 1:
-      return '播放被中止';
-    case 2:
-      return '读取视频文件失败';
-    case 3:
-      return '解码失败，浏览器不支持该编码';
-    case 4:
-      return '浏览器不支持该封装或编码（常见于 MKV、HEVC、杜比音轨）';
-    default:
-      return '未知错误';
   }
 };
 
@@ -209,34 +275,48 @@ const stepSubFontSize = (step) => {
   LocalStorage.set('previewSubFontSize', next);
 };
 
-const handleGetArtInstance = (instance) => {
-  artInstance.value = instance;
-
-  instance.video?.addEventListener('error', () => {
-    playError.value = describeMediaError(instance.video.error);
-  });
-  instance.video?.addEventListener('timeupdate', updateActiveTexts);
-  instance.video?.addEventListener('seeked', updateActiveTexts);
-
+const handleMoviReady = (el) => {
+  moviEl.value = el;
+  // 封装只桥接了 timeupdate，拖动后要立刻刷新叠加字幕得自己听 seeked
+  el?.addEventListener?.('seeked', updateActiveTexts);
+  // 轨道列表要等源加载完才有，ready 时可能还是空的
+  el?.addEventListener?.('trackschange', syncMoviSubtitleTracks);
+  el?.addEventListener?.('loadedmetadata', syncMoviSubtitleTracks);
+  syncMoviSubtitleTracks();
   updateActiveTexts();
 };
 
-// 关闭时立刻中止视频请求：只 destroy 播放器不保证马上断掉已经发出的 Range 请求，
+const handleMoviErrorDisplay = (detail) => {
+  playError.value = typeof detail === 'string' ? detail : detail?.message ?? '未知错误';
+};
+
+const handleMoviError = (detail) => {
+  if (playError.value === '') {
+    playError.value = detail?.message ?? String(detail ?? '未知错误');
+  }
+};
+
+// 关闭时立刻中止视频请求：只销毁播放器不保证马上断掉已经发出的 Range 请求，
 // 残留连接会占着同域并发连接数，让其它接口请求排队
 const stopPlayback = () => {
-  const video = artInstance.value?.video;
-  if (!video) {
+  const el = moviEl.value;
+  moviEl.value = null;
+  if (!el) {
     return;
   }
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
+  el.pause?.();
+  el.removeAttribute?.('src');
+  el.load?.();
 };
 
 const handleBeforeShow = () => {
   playError.value = props.videoUrl ? '' : '没有拿到视频直链，媒体目录可能没有挂载到静态路由';
-  selectedSub.value = props.subtitleUrlList?.[0] ?? '';
-  loadSubtitle(selectedSub.value);
+  playUrl.value = props.videoUrl ? getUrl(props.videoUrl) : '';
+  moviSubTracks.value = [];
+  selectedMoviTrackId.value = null;
+  // 默认不显示字幕，要看再自己选
+  selectedSub.value = '';
+  loadSubtitle('');
 };
 </script>
 
@@ -250,17 +330,19 @@ const handleBeforeShow = () => {
 
 .preview-dialog__header {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--csf-space-3);
   padding: var(--csf-space-4) var(--csf-space-5);
 }
 
-.preview-dialog__heading {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
+/* 标题占满剩余宽度，太长就省略，不把右侧控件和关闭按钮挤出去 */
 .preview-dialog__title {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 16px;
   font-weight: 700;
   line-height: 1.4;
@@ -269,28 +351,115 @@ const handleBeforeShow = () => {
 
 .preview-dialog__sub {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--csf-space-2);
+  /* 窄屏换行后也靠右，和关闭按钮挨在一起 */
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--csf-text);
+}
+
+.preview-dialog__sub-picker-wrap {
+  display: inline-flex;
+}
+
+.preview-dialog__sub-options {
+  min-width: 240px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.preview-dialog__sub-picker,
+.preview-dialog__sub-size {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  border: 1px solid var(--csf-border);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-field);
+}
+
+.preview-dialog__sub-picker {
   gap: var(--csf-space-1);
-  margin-top: var(--csf-space-1);
-  font-size: 12px;
+  padding: 0 var(--csf-space-2) 0 var(--csf-space-3);
+  color: var(--csf-text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.preview-dialog__sub-picker:hover,
+.preview-dialog__sub-picker:focus-visible {
+  border-color: var(--csf-primary);
+  background: var(--csf-primary-soft);
+  outline: none;
+}
+
+.preview-dialog__sub-picker-label {
   color: var(--csf-text-muted);
 }
 
-.preview-dialog__sub-name {
-  min-width: 0;
+.preview-dialog__sub-picker-name {
+  max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
-}
-
-.preview-dialog__sub-name:hover {
-  color: var(--csf-primary);
+  font-weight: 600;
 }
 
 .preview-dialog__sub-size {
-  min-width: 40px;
+  gap: 2px;
+  padding: 0 2px;
+}
+
+.preview-dialog__sub-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--csf-radius-sm);
+  background: transparent;
+  color: var(--csf-text);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.preview-dialog__sub-step:hover:not(:disabled),
+.preview-dialog__sub-step:focus-visible {
+  background: var(--csf-primary-soft);
+  color: var(--csf-primary);
+  outline: none;
+}
+
+.preview-dialog__sub-step:disabled {
+  color: var(--csf-text-subtle);
+  cursor: not-allowed;
+}
+
+.preview-dialog__sub-size-value {
+  min-width: 44px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 触屏和窄屏：控件放大到手指能点准的尺寸 */
+@media (max-width: 599px), (pointer: coarse) {
+  .preview-dialog__sub-picker,
+  .preview-dialog__sub-size {
+    height: 44px;
+  }
+
+  .preview-dialog__sub-step {
+    width: 40px;
+    height: 40px;
+  }
+
+  .preview-dialog__sub-picker-name {
+    max-width: 180px;
+  }
 }
 
 .preview-dialog__body {
@@ -301,14 +470,15 @@ const handleBeforeShow = () => {
   position: relative;
 }
 
-/* 播放器宽度跟随弹层，高度按 16:9 预留，实际比例由 Artplayer 的 autoSize 在容器内对齐 */
+/* 播放器宽度跟随弹层，高度按 16:9 预留 */
 .preview-dialog__player {
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   max-height: 70vh;
 }
 
-/* Artplayer 根节点是 z-index: 20 的层叠上下文，字幕层作为兄弟节点必须高于它才不会被盖住 */
+/* 字幕层作为播放器兄弟节点，必须高于播放器自己的层叠上下文才不会被盖住 */
 .preview-dialog__subtitle {
   position: absolute;
   left: 0;
@@ -316,10 +486,11 @@ const handleBeforeShow = () => {
   bottom: 64px;
   z-index: 30;
   padding: 0 var(--csf-space-5);
-  color: #fff;
+  color: var(--csf-on-media);
   line-height: 1.3;
   text-align: center;
-  text-shadow: #000 1px 0 1px, #000 0 1px 1px, #000 -1px 0 1px, #000 0 -1px 1px;
+  text-shadow: var(--csf-on-media-shadow) 1px 0 1px, var(--csf-on-media-shadow) 0 1px 1px,
+    var(--csf-on-media-shadow) -1px 0 1px, var(--csf-on-media-shadow) 0 -1px 1px;
   pointer-events: none;
 }
 

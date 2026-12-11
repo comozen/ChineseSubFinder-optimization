@@ -95,30 +95,6 @@ func (em *EmbyApi) RefreshRecentlyVideoInfo(embySettings *settings.EmbySettings,
 	return nil
 }
 
-func (em *EmbyApi) GetRecentItemsByUserID(embySettings *settings.EmbySettings, userId string, maxRequestVideoNumber int) (emby.EmbyRecentlyItems, error) {
-
-	var tmpRecItems emby.EmbyRecentlyItems
-	// 获取指定用户的视频列表
-	_, err := em.createClient().R().
-		SetQueryParams(map[string]string{
-			"api_key":          embySettings.APIKey,
-			"IsUnaired":        "false",
-			"Limit":            fmt.Sprintf("%d", maxRequestVideoNumber),
-			"Recursive":        "true",
-			"SortOrder":        "Descending",
-			"IncludeItemTypes": "Episode,Movie",
-			"Filters":          "IsNotFolder",
-			"SortBy":           "DateCreated",
-		}).
-		SetResult(&tmpRecItems).
-		Get(embySettings.AddressUrl + "/emby/Users/" + userId + "/Items")
-	if err != nil {
-		return emby.EmbyRecentlyItems{}, err
-	}
-
-	return tmpRecItems, nil
-}
-
 // GetRecentlyItems 获取近期的视频
 // 在 API 调试界面 -- ItemsService
 func (em *EmbyApi) GetRecentlyItems(embySettings *settings.EmbySettings, maxRequestVideoNumber int) (emby.EmbyRecentlyItems, error) {
@@ -166,61 +142,6 @@ func (em *EmbyApi) GetUserIdList(embySettings *settings.EmbySettings) (emby.Emby
 	return recItems, nil
 }
 
-// GetItemAncestors 获取父级信息，在 API 调试界面 -- LibraryService
-func (em *EmbyApi) GetItemAncestors(embySettings *settings.EmbySettings, id string) ([]emby.EmbyItemsAncestors, error) {
-
-	var recItems []emby.EmbyItemsAncestors
-
-	_, err := em.createClient().R().
-		SetQueryParams(map[string]string{
-			"api_key": embySettings.APIKey,
-		}).
-		SetResult(&recItems).
-		Get(embySettings.AddressUrl + "/emby/Items/" + id + "/Ancestors")
-	if err != nil {
-		return nil, err
-	}
-
-	return recItems, nil
-}
-
-// GetItemVideoInfo 在 API 调试界面 -- UserLibraryService，如果是电影，那么是可以从 ProviderIds 得到 IMDB ID 的
-// 如果是连续剧，那么不能使用一集的ID取获取，需要是这个剧集的 ID，注意一季的ID也是不行的
-func (em *EmbyApi) GetItemVideoInfo(embySettings *settings.EmbySettings, id string) (emby.EmbyVideoInfo, error) {
-
-	var recItem emby.EmbyVideoInfo
-
-	_, err := em.createClient().R().
-		SetQueryParams(map[string]string{
-			"api_key": embySettings.APIKey,
-		}).
-		SetResult(&recItem).
-		Get(embySettings.AddressUrl + "/emby/LiveTv/Programs/" + id)
-	if err != nil {
-		return emby.EmbyVideoInfo{}, err
-	}
-
-	return recItem, nil
-}
-
-// GetItemVideoInfoByUserId 可以拿到这个视频的选择字幕Index，配合 GetItemVideoInfo 使用。 在 API 调试界面 -- UserLibraryService
-func (em *EmbyApi) GetItemVideoInfoByUserId(embySettings *settings.EmbySettings, userId, videoId string) (emby.EmbyVideoInfoByUserId, error) {
-
-	var recItem emby.EmbyVideoInfoByUserId
-
-	_, err := em.createClient().R().
-		SetQueryParams(map[string]string{
-			"api_key": embySettings.APIKey,
-		}).
-		SetResult(&recItem).
-		Get(embySettings.AddressUrl + "/emby/Users/" + userId + "/Items/" + videoId)
-	if err != nil {
-		return emby.EmbyVideoInfoByUserId{}, err
-	}
-
-	return recItem, nil
-}
-
 // UpdateVideoSubList 更新字幕列表， 在 API 调试界面 -- ItemRefreshService
 func (em *EmbyApi) UpdateVideoSubList(embySettings *settings.EmbySettings, id string) error {
 
@@ -235,18 +156,6 @@ func (em *EmbyApi) UpdateVideoSubList(embySettings *settings.EmbySettings, id st
 	}
 
 	return nil
-}
-
-// GetSubFileData 下载字幕 subExt -> .ass or .srt , 在 API 调试界面 -- SubtitleService
-func (em *EmbyApi) GetSubFileData(embySettings *settings.EmbySettings, videoId, mediaSourceId, subIndex, subExt string) (string, error) {
-
-	response, err := em.createClient().R().
-		Get(embySettings.AddressUrl + "/emby/Videos/" + videoId + "/" + mediaSourceId + "/Subtitles/" + subIndex + "/Stream" + subExt)
-	if err != nil {
-		return "", err
-	}
-
-	return response.String(), nil
 }
 
 func (em *EmbyApi) createClient() *resty.Client {

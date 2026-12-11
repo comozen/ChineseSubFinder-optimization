@@ -11,11 +11,13 @@ import (
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/frontend/dist"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/common"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/downloader"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/local_http_proxy_server"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/file_downloader"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/logic/pre_job"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/web_token"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
@@ -71,6 +73,8 @@ func (b *BackEnd) start() {
 	engine.Use(cors.Default())
 
 	b.preJob = pre_job.NewPreJob(b.logger)
+	// 恢复上次登录留下的 token，服务重启后浏览器里的会话不用重新登录
+	common.SetAccessToken(web_token.Load())
 	cbBase, v1Router := InitRouter(engine, b.fileDownloader, b.downloader, b.restartSignal, b.preJob)
 
 	engine.GET("/", func(c *gin.Context) {

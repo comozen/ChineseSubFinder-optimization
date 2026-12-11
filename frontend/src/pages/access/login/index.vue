@@ -53,11 +53,9 @@
             <q-card-actions class="login-panel__actions">
               <q-btn
                 unelevated
-                size="lg"
-                color="primary"
                 type="submit"
                 :loading="submitting"
-                class="full-width text-white"
+                class="full-width text-white login-panel__submit"
                 label="登录"
               />
             </q-card-actions>
@@ -229,6 +227,29 @@ const submit = async () => {
 .login-panel__actions {
   margin-top: 28px;
   padding: 0;
+}
+
+/* 主操作按钮：高度与 56px 输入框对齐，主色微渐变 + 同色柔光，避免整块纯色压在浅色卡片上 */
+.login-panel__submit {
+  min-height: 56px !important;
+  border-radius: var(--csf-radius-sm) !important;
+  background: linear-gradient(180deg, var(--csf-primary) 0%, var(--csf-primary-strong) 100%) !important;
+  box-shadow: var(--csf-shadow-primary) !important;
+  font-size: 16px;
+  transition: box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.login-panel__submit:hover {
+  box-shadow: var(--csf-shadow-primary-hover) !important;
+  filter: brightness(1.04);
+}
+
+.login-panel__submit:active {
+  filter: brightness(0.95);
+}
+
+.login-panel__submit:focus-visible {
+  box-shadow: var(--csf-shadow-primary), 0 0 0 4px var(--csf-primary-soft-strong) !important;
 }
 
 @media (max-width: 599px) {

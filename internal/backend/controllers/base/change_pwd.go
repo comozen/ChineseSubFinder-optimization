@@ -7,6 +7,7 @@ import (
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/common"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
+	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/web_token"
 	"github.com/gin-gonic/gin"
 )
 
@@ -42,6 +43,9 @@ func (cb *ControllerBase) ChangePwdHandler(c *gin.Context) {
 		}
 		// 修改密码成功后，会清理 AccessToken，强制要求重写登录
 		common.SetAccessToken("")
+		if saveErr := web_token.Save(""); saveErr != nil {
+			cb.fileDownloader.Log.Warningln("ChangePwdHandler.SaveAccessToken", saveErr)
+		}
 		c.JSON(http.StatusOK, backend2.ReplyCommon{Message: "ok, need ReLogin"})
 	}
 }

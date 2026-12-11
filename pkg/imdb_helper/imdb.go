@@ -3,10 +3,6 @@ package imdb_helper
 import (
 	"errors"
 	"github.com/jinzhu/now"
-	"path/filepath"
-	"regexp"
-	"strconv"
-	"strings"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/media_info_dealers"
 
@@ -16,42 +12,6 @@ import (
 	"github.com/ChineseSubFinder/ChineseSubFinder/internal/models"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types"
 )
-
-func FallbackVideoNfoInfoFromPath(videoFullPath string, isMovie bool) types.VideoNfoInfo {
-	parseTargets := []string{
-		filepath.Base(filepath.Dir(videoFullPath)),
-		filepath.Base(videoFullPath),
-	}
-	yearPattern := regexp.MustCompile(`\((\d{4})[^)]*\)\s*$`)
-	for _, target := range parseTargets {
-		parsed, err := decode.GetVideoInfoFromFileName(target)
-		info := types.VideoNfoInfo{
-			IsMovie: isMovie,
-		}
-		if parsed != nil {
-			info.Title = parsed.Title
-			if parsed.Year > 0 {
-				info.Year = strconv.Itoa(parsed.Year)
-			}
-		}
-		trimmedTarget := strings.TrimSpace(strings.TrimSuffix(target, filepath.Ext(target)))
-		if info.Title == "" {
-			info.Title = yearPattern.ReplaceAllString(trimmedTarget, "")
-			info.Title = strings.TrimSpace(info.Title)
-		}
-		if info.Year == "" {
-			matches := yearPattern.FindStringSubmatch(trimmedTarget)
-			if len(matches) == 2 {
-				info.Year = matches[1]
-			}
-		}
-		if info.Title != "" || info.Year != "" || err == nil {
-			return info
-		}
-	}
-
-	return types.VideoNfoInfo{IsMovie: isMovie}
-}
 
 // GetIMDBInfoFromVideoFile 先从本地拿缓存，如果没有就从 Web 获取
 func GetIMDBInfoFromVideoFile(dealers *media_info_dealers.Dealers, videoFPath string, isMovie bool) (*models.IMDBInfo, error) {
@@ -186,75 +146,6 @@ func GetIMDBInfoFromVideoNfoInfo(dealers *media_info_dealers.Dealers, videoNfoIn
 		// 都没有，那么就报错
 		dealers.Logger.Debugln("GetIMDBInfoFromVideoNfoInfo IMDB TMDB ID is empty")
 		return nil, errors.New("IMDB TMDB ID is empty")
-	}
-}
-
-// IsChineseVideo 从 imdbID 去查询判断是否是中文视频
-func IsChineseVideo(dealers *media_info_dealers.Dealers, videoNfoInfo types.VideoNfoInfo) (bool, *models.IMDBInfo, error) {
-
-	const chName0 = "chinese"
-	const chName1 = "mandarin"
-	const chName2 = "zh"
-
-	dealers.Logger.Debugln("IsChineseVideo", 0)
-
-	localIMDBInfo, err := GetIMDBInfoFromVideoNfoInfo(dealers, videoNfoInfo)
-	if err != nil {
-		return false, nil, err
-	}
-	if len(localIMDBInfo.Description) <= 0 {
-		// 需要去外网获去补全信息，然后更新本地的信息
-		dealers.Logger.Debugln("IsChineseVideo", 1)
-
-		videoType := ""
-		if videoNfoInfo.IsMovie == true {
-			videoType = "movie"
-		} else {
-			videoType = "series"
-		}
-		mediaInfo, err := dealers.GetMediaInfo(videoNfoInfo.ImdbId, "imdb", videoType)
-		if err != nil {
-			return false, nil, err
-		}
-		parseTime, err := now.Parse(mediaInfo.Year)
-		if err != nil {
-			return false, nil, err
-		}
-
-		dealers.Logger.Debugln("IsChineseVideo", 2)
-
-		name := mediaInfo.TitleCn
-		if name == "" {
-			name = mediaInfo.OriginalTitle
-		}
-
-		localIMDBInfo.Year = parseTime.Year()
-		localIMDBInfo.Name = name
-		localIMDBInfo.AKA = []string{mediaInfo.TitleCn, mediaInfo.TitleEn, mediaInfo.OriginalTitle}
-		localIMDBInfo.Description = mediaInfo.OriginalTitle
-		localIMDBInfo.Languages = []string{mediaInfo.OriginalLanguage}
-
-		dealers.Logger.Debugln("IsChineseVideo", 3)
-
-		dao.GetDb().Save(localIMDBInfo)
-
-		dealers.Logger.Debugln("IsChineseVideo", 4)
-	}
-
-	if len(localIMDBInfo.Languages) < 1 {
-		return false, localIMDBInfo, nil
-	}
-
-	firstLangLowCase := strings.ToLower(localIMDBInfo.Languages[0])
-
-	dealers.Logger.Debugln("IsChineseVideo", 5)
-
-	// 判断第一语言是否是中文
-	switch firstLangLowCase {
-	case chName0, chName1, chName2:
-		return true, localIMDBInfo, nil
-	default:
-		return false, localIMDBInfo, nil
 	}
 }
 

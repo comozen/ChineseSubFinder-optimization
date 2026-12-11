@@ -1,5 +1,5 @@
 <template>
-  <q-btn label="检测Emby服务" color="primary" :loading="loading" @click="checkEmbyServer" />
+  <q-btn class="csf-btn-soft" label="检测Emby服务" color="primary" :loading="loading" @click="checkEmbyServer" />
 </template>
 
 <script setup>

@@ -122,5 +122,4 @@ func (p *PreJob) GetGError() error {
 const (
 	stageNameCHotFix             = "HotFix"
 	stageNameChangeSubNameFormat = "ChangeSubNameFormat"
-	stageNameReloadBrowser       = "ReloadBrowser"
 )

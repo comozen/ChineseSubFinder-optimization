@@ -59,8 +59,8 @@
 
       <q-separator />
 
-      <q-card-actions align="right">
-        <q-btn color="primary" @click="navigateToRepoPage">打开仓库</q-btn>
+      <q-card-actions align="right" class="csf-dialog-actions">
+        <q-btn class="csf-btn-soft" color="primary" @click="navigateToRepoPage">打开仓库</q-btn>
       </q-card-actions>
     </q-card>
   </q-dialog>

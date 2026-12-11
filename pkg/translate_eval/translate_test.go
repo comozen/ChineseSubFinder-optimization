@@ -10,12 +10,15 @@ func TestParseTranslateReply(t *testing.T) {
 
 	reply := `[{"i":0,"zh":"你好"},{"i":1,"zh":"世界"}]`
 
-	texts, err := parseTranslateReply(reply)
+	texts, missing, err := parseTranslateReply(reply, 2)
 	if err != nil {
 		t.Fatalf("parseTranslateReply error: %v", err)
 	}
 	if len(texts) != 2 || texts[0] != "你好" || texts[1] != "世界" {
 		t.Fatalf("unexpected texts: %#v", texts)
+	}
+	if len(missing) != 0 {
+		t.Fatalf("want no missing, got %v", missing)
 	}
 }
 
@@ -23,12 +26,12 @@ func TestParseTranslateReplyWithCodeFence(t *testing.T) {
 
 	reply := "```json\n[{\"i\":0,\"zh\":\"你好\"}]\n```"
 
-	texts, err := parseTranslateReply(reply)
+	texts, missing, err := parseTranslateReply(reply, 1)
 	if err != nil {
 		t.Fatalf("parseTranslateReply error: %v", err)
 	}
-	if len(texts) != 1 || texts[0] != "你好" {
-		t.Fatalf("unexpected texts: %#v", texts)
+	if len(texts) != 1 || texts[0] != "你好" || len(missing) != 0 {
+		t.Fatalf("unexpected result: %#v %v", texts, missing)
 	}
 }
 
@@ -36,7 +39,7 @@ func TestParseTranslateReplyKeepsBracketInsideText(t *testing.T) {
 
 	reply := `[{"i":0,"zh":"数组[0]和列表[1]"}]`
 
-	texts, err := parseTranslateReply(reply)
+	texts, _, err := parseTranslateReply(reply, 1)
 	if err != nil {
 		t.Fatalf("parseTranslateReply error: %v", err)
 	}
@@ -45,10 +48,97 @@ func TestParseTranslateReplyKeepsBracketInsideText(t *testing.T) {
 	}
 }
 
+func TestParseTranslateReplyReportsMissing(t *testing.T) {
+
+	reply := `[{"i":0,"zh":"你好"}]`
+
+	texts, missing, err := parseTranslateReply(reply, 3)
+	if err != nil {
+		t.Fatalf("parseTranslateReply error: %v", err)
+	}
+	if texts[0] != "你好" {
+		t.Errorf("unexpected texts: %#v", texts)
+	}
+	if len(missing) != 2 || missing[0] != 1 || missing[1] != 2 {
+		t.Fatalf("want missing [1 2], got %v", missing)
+	}
+}
+
+func TestParseTranslateReplyTreatsEmptyTextAsMissing(t *testing.T) {
+
+	reply := `[{"i":0,"zh":""},{"i":1,"zh":"世界"}]`
+
+	_, missing, err := parseTranslateReply(reply, 2)
+	if err != nil {
+		t.Fatalf("parseTranslateReply error: %v", err)
+	}
+	if len(missing) != 1 || missing[0] != 0 {
+		t.Fatalf("want missing [0], got %v", missing)
+	}
+}
+
+func TestParseTranslateReplyRejectsDuplicateIndex(t *testing.T) {
+
+	reply := `[{"i":0,"zh":"甲"},{"i":0,"zh":"乙"}]`
+
+	if _, _, err := parseTranslateReply(reply, 2); err == nil {
+		t.Fatal("want error on duplicated index")
+	}
+}
+
+func TestParseTranslateReplyRejectsOutOfRangeIndex(t *testing.T) {
+
+	reply := `[{"i":5,"zh":"你好"}]`
+
+	if _, _, err := parseTranslateReply(reply, 2); err == nil {
+		t.Fatal("want error on out-of-range index")
+	}
+}
+
 func TestParseTranslateReplyWithoutArray(t *testing.T) {
 
-	if _, err := parseTranslateReply("抱歉，我无法翻译。"); err == nil {
+	if _, _, err := parseTranslateReply("抱歉，我无法翻译。", 1); err == nil {
 		t.Fatal("want error when reply has no json array")
+	}
+}
+
+func TestParseTranslateReplyRecoversTruncatedJSON(t *testing.T) {
+
+	// 最后一条被 max_tokens 截断
+	reply := `[{"i":0,"zh":"你好"},{"i":1,"zh":"世界"},{"i":2,"zh":"半截`
+
+	texts, missing, err := parseTranslateReply(reply, 3)
+	if err != nil {
+		t.Fatalf("parseTranslateReply error: %v", err)
+	}
+	if texts[0] != "你好" || texts[1] != "世界" {
+		t.Errorf("recovered texts wrong: %#v", texts)
+	}
+	if len(missing) != 1 || missing[0] != 2 {
+		t.Fatalf("want missing [2], got %v", missing)
+	}
+}
+
+func TestParseTranslateReplyRecoversWhenBraceInsideString(t *testing.T) {
+
+	// 截断点前的字符串里带 }，第一次补 ] 会失败，需要退到更早的对象边界
+	reply := `[{"i":0,"zh":"甲"},{"i":1,"zh":"带}的`
+
+	_, missing, err := parseTranslateReply(reply, 2)
+	if err != nil {
+		t.Fatalf("parseTranslateReply error: %v", err)
+	}
+	if len(missing) != 1 || missing[0] != 1 {
+		t.Fatalf("want missing [1], got %v", missing)
+	}
+}
+
+func TestParseTranslateReplyFailsWithoutAnyCompleteItem(t *testing.T) {
+
+	reply := `[{"i":0,"zh":"半截`
+
+	if _, _, err := parseTranslateReply(reply, 1); err == nil {
+		t.Fatal("want error when no complete item can be recovered")
 	}
 }
 

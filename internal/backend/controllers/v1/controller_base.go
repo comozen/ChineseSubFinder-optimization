@@ -36,7 +36,7 @@ func NewControllerBase(
 		fileDownloader:                  fileDownloader,
 		downloader:                      downloader,
 		pathUrlMap:                      make(map[string]string),
-		videoListHelper:                 video_list_helper.NewVideoListHelper(fileDownloader.Log),
+		videoListHelper:                 downloader.VideoListHelper,
 		hslCenter:                       hls_center.NewCenter(fileDownloader.Log),
 		videoScanAndRefreshHelperLocker: lock.NewLock(),
 		restartSignal:                   restartSignal,
@@ -49,7 +49,7 @@ func (cb *ControllerBase) SetPathUrlMapItem(path string, url string) {
 	cb.pathUrlMap[path] = url
 }
 
-// GetPathUrlMap x://电影 -- /movie_dir_0  or x://电视剧 -- /series_dir_0
+// GetPathUrlMap x://电影 -- /movie_dir_0  or x://剧集 -- /series_dir_0
 func (cb *ControllerBase) GetPathUrlMap() map[string]string {
 	return cb.pathUrlMap
 }

@@ -57,7 +57,7 @@ func (v *VideoListHelper) GetMoviePoster(movieFPath string) string {
 	return ""
 }
 
-// GetSeriesPoster 获取电视剧的海报，如果为空就是没有找到
+// GetSeriesPoster 获取剧集的海报，如果为空就是没有找到
 func (v *VideoListHelper) GetSeriesPoster(seriesDir string) string {
 	/*
 		参考 TMM 的设置

@@ -1,8 +1,8 @@
 # SubHUB（原ChineseSubFinder）
 
-自托管的媒体库字幕管理面板：扫描本地电影/剧集目录，管理外挂字幕与视频内置字幕轨，用 AI 把内置字幕轨翻译成中文字幕，校准时间轴，在线预览，并把结果推送到 Emby。
+自托管的媒体库字幕管理面板：扫描本地电影/剧集目录，管理外挂字幕与视频内封字幕轨，用 AI 把内封字幕轨翻译成中文字幕，校准时间轴，在线预览，并把结果推送到 Emby。
 
-**本项目不抓取、不下载任何第三方字幕站点的内容。** 字幕只有两个来源：你自己上传的外挂字幕，以及视频文件自带的内置字幕轨。
+**本项目不抓取、不下载任何第三方字幕站点的内容。** 字幕只有两个来源：你自己上传的外挂字幕，以及视频文件自带的内封字幕轨。
 
 <img width="1844" height="1263" alt="image" src="https://github.com/user-attachments/assets/c04cdec3-e732-4fd0-8395-999a124f3ca9" />
 
@@ -11,7 +11,7 @@
 当前仓库建立在 [ChineseSubFinder](https://github.com/ChineseSubFinder/ChineseSubFinder) 和 [narrator-z/ChineseSubFinder-optimization](https://github.com/narrator-z/ChineseSubFinder-optimization) 的长期工作之上，媒体库扫描、字幕整理、时间轴处理和 WebUI 能力都继承自原项目。
 
 - 上游仓库：[ChineseSubFinder](https://github.com/ChineseSubFinder/ChineseSubFinder) [narrator-z/ChineseSubFinder-optimization](https://github.com/narrator-z/ChineseSubFinder-optimization)
-- 当前仓库：[comozen/ChineseSubFinder-optimization](https://github.com/comozen/ChineseSubFinder-optimization)
+- 当前仓库：[comozen/SubHUB](https://github.com/comozen/SubHUB)
 
 因为上游已经放弃维护，考虑再三，当前爬取质量实在难以保证日常观影，字幕经常是错误的，`subhub-nocrawl` 分支在保留上述能力的前提下，物理删除了整条字幕爬取链路（整体定位也发生了不同，更偏向字幕管理和翻译）：
 
@@ -32,13 +32,13 @@
 
 **字幕管理**
 
-- 每个视频一个字幕列表面板：外挂字幕可预览内容、打开原文件、校时间轴、删除；内置字幕轨可预览内容、AI 翻译
+- 每个视频一个字幕列表面板：外挂字幕可预览内容、打开原文件、校时间轴、删除；内封字幕轨可预览内容、AI 翻译
 - 手动上传字幕：单集上传、剧集整季上传
-- 内置字幕探测：用 ffprobe 只读文件头列出文本型字幕轨（位图字幕 PGS/VobSub 不在其中），按 mtime + size 做进程内缓存；ISO 与 BDMV 直接跳过
+- 内封字幕探测：用 ffprobe 只读文件头列出文本型字幕轨（位图字幕 PGS/VobSub 不在其中），按 mtime + size 做进程内缓存；ISO 与 BDMV 直接跳过
 
 **AI 翻译**
 
-- 把视频内置字幕轨导出为 SRT，分批（800 条/批）送 LLM 直译，写回视频同目录的 `<视频名>.zh.srt`
+- 把视频内封字幕轨导出为 SRT，分批（800 条/批）送 LLM 直译，写回视频同目录的 `<视频名>.zh.srt`
 - 全程异步，前端按「导出字幕轨 → 翻译中 第 N/M 批 → 写入文件」显示进度
 - 翻译记录页支持中英对照；删除记录不会删除已落盘的译文文件
 - 翻译完成后自动刷新 Emby
@@ -184,7 +184,7 @@ docker compose -f compose.source.yaml up -d --build
 ## 已知限制
 
 - **单视频 Emby 反查当前零命中**：上传/删除/翻译后的自动刷新会退回全库刷新（带 1 分钟防抖），手动「推送字幕」不受影响。
-- **导出内置字幕轨要扫描全片**：耗时取决于存储 I/O，NAS 本地约 26 秒，跨网络挂载（如 SMB）可能到分钟级。
+- **导出内封字幕轨要扫描全片**：耗时取决于存储 I/O，NAS 本地约 26 秒，跨网络挂载（如 SMB）可能到分钟级。
 - **翻译记录里的源字幕缓存不会自动失效**：视频重新封装后，旧记录对照的仍是老字幕。
 - **预览与 API 同源**：共用浏览器每域连接数上限，同时开多个预览可能排队。
 - **外部 API 没有任务队列**：`/api/v1/add-job` 只回执，不入队。
@@ -205,9 +205,9 @@ docs/                  设计、调研与验收文档
 
 ## 相关文档
 
-- [内置字幕探测与 AI 翻译相关的实测记录](./docs)
+- [内封字幕探测与 AI 翻译相关的实测记录](./docs)
 - [Docker 说明（英文旧版）](./docker/readme.md)——其中浏览器缓存、OCR 等描述已随爬取链路一起移除
-- [当前仓库 Issues](https://github.com/comozen/ChineseSubFinder-optimization/issues)
+- [当前仓库 Issues](https://github.com/comozen/SubHUB/issues)
 - [上游使用文档](https://github.com/ChineseSubFinder/ChineseSubFinder/tree/docs/DesignFile)
 - [电影目录结构示例](https://github.com/ChineseSubFinder/ChineseSubFinder/blob/docs/DesignFile/%E7%94%B5%E5%BD%B1%E5%92%8C%E8%BF%9E%E7%BB%AD%E5%89%A7%E7%9B%AE%E5%BD%95%E7%BB%93%E6%9E%84%E7%A4%BA%E4%BE%8B.md)
 - [连续剧目录要求](https://github.com/ChineseSubFinder/ChineseSubFinder/blob/docs/DesignFile/%E8%BF%9E%E7%BB%AD%E5%89%A7%E7%9B%AE%E5%BD%95%E7%BB%93%E6%9E%84%E8%A6%81%E6%B1%82.md)

@@ -21,24 +21,26 @@
         </q-item-section>
       </q-item>
 
-      <q-item tag="label" v-ripple>
+      <q-item tag="label" v-ripple disable>
         <q-item-section avatar>
-          <q-radio v-model="setupState.form.mediaServer" val="jellyfin" />
+          <q-radio v-model="setupState.form.mediaServer" val="jellyfin" disable />
         </q-item-section>
         <q-item-section>
           <q-item-label>
             <img src="images/jellyfin-logo.svg" style="height: 30px" />
+            <span class="text-caption text-grey q-ml-sm">暂不支持</span>
           </q-item-label>
         </q-item-section>
       </q-item>
 
-      <q-item tag="label" v-ripple>
+      <q-item tag="label" v-ripple disable>
         <q-item-section avatar>
-          <q-radio v-model="setupState.form.mediaServer" val="plex" />
+          <q-radio v-model="setupState.form.mediaServer" val="plex" disable />
         </q-item-section>
         <q-item-section>
           <q-item-label>
             <img src="images/plex-logo.svg" style="height: 20px" />
+            <span class="text-caption text-grey q-ml-sm">暂不支持</span>
           </q-item-label>
         </q-item-section>
       </q-item>

@@ -2,7 +2,7 @@
 import { Dialog } from 'quasar';
 import SystemApi from 'src/api/SystemApi';
 import useInterval from 'src/composables/use-interval';
-import { computed, onBeforeUnmount, watch } from 'vue';
+import { computed, getCurrentInstance, onBeforeUnmount, watch } from 'vue';
 import LoadingDialogAppPrepareJobInit from 'components/LoadingDialogAppPrepareError/LoadingDialogAppPrepareJobInit.vue';
 import { systemState } from 'src/store/systemState';
 
@@ -57,9 +57,12 @@ export const useAppStatusLoading = () => {
     }
   );
 
-  onBeforeUnmount(() => {
-    stopInterval();
-  });
+  // 模块顶层也会调用（如 use-settings.js），此时没有组件实例，注册卸载钩子只会报警告
+  if (getCurrentInstance() !== null) {
+    onBeforeUnmount(() => {
+      stopInterval();
+    });
+  }
 
   return {
     startLoading,

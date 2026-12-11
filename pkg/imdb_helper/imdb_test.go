@@ -7,7 +7,6 @@ import (
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/media_info_dealers"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/tmdb_api"
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/types"
 	"testing"
 )
 
@@ -24,60 +23,6 @@ func TestGetVideoInfoFromIMDB(t *testing.T) {
 	//	t.Fatal(err)
 	//}
 	//t.Logf("\n\n Name:  %s\tYear:  %d\tID:  %s", imdbInfo.Name, imdbInfo.Year, imdbInfo.ID)
-}
-
-func TestIsChineseVideo(t *testing.T) {
-	t.Skip("integration test requires external media metadata services and credentials")
-	type args struct {
-		imdbID  string
-		isMovie bool
-	}
-	tests := []struct {
-		name    string
-		args    args
-		want    bool
-		wantErr bool
-	}{
-		{name: "杀死伊芙", args: args{
-			imdbID: "tt7016936", isMovie: false,
-		}, want: false, wantErr: false,
-		},
-		{name: "云南虫谷", args: args{
-			imdbID: "tt15299712", isMovie: false,
-		}, want: true, wantErr: false,
-		},
-		{name: "扫黑风暴", args: args{
-			imdbID: "tt15199554", isMovie: true,
-		}, want: true, wantErr: false,
-		},
-		{name: "倚天屠龙记", args: args{
-			imdbID: "tt1471140", isMovie: false,
-		}, want: true, wantErr: false,
-		},
-		{name: "Only Murders in the Building", args: args{
-			imdbID: "tt12851524", isMovie: false,
-		}, want: false, wantErr: false,
-		},
-	}
-
-	defInstance()
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, imdbInfo, err := IsChineseVideo(dealers, types.VideoNfoInfo{ImdbId: tt.args.imdbID})
-			if (err != nil) != tt.wantErr {
-				t.Errorf("IsChineseVideo() error = %v, wantErr %v", err, tt.wantErr)
-				return
-			}
-			if got != tt.want {
-				t.Errorf("IsChineseVideo() got = %v, want %v", got, tt.want)
-			}
-			println("IsChineseVideo:", got)
-			println(imdbInfo.Name)
-			println(imdbInfo.Year)
-			println(imdbInfo.Languages[0])
-		})
-	}
 }
 
 func defInstance() {

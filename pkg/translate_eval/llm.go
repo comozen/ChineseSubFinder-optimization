@@ -2,21 +2,22 @@ package translate_eval
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
-
-	"github.com/ChineseSubFinder/ChineseSubFinder/pkg/settings"
 )
 
 const (
 	llmRequestTimeout = 300 * time.Second
 	// 整片一次翻译时输出可能上万 token，Claude 必须显式给上限
 	defaultClaudeMaxTokens = 32000
+	llmMaxRetries          = 3
 )
 
 // Usage 单次调用的 token 消耗，用于对比不同流程的成本
@@ -49,29 +50,33 @@ type chatMessage struct {
 }
 
 // Chat 发送一轮对话，返回回复内容与 token 消耗
-func (c *LLMClient) Chat(system, user string) (string, Usage, error) {
+func (c *LLMClient) Chat(ctx context.Context, system, user string) (string, Usage, error) {
 
-	if c.Provider == settings.AiProviderClaude {
-		return c.chatClaude(system, user)
+	spec := specFor(c.Provider)
+	if spec.SystemInTopLevel {
+		return c.chatMessages(ctx, system, user, spec)
 	}
-	return c.chatOpenAICompatible(system, user)
+
+	return c.chatCompletions(ctx, system, user, spec)
 }
 
-func (c *LLMClient) chatOpenAICompatible(system, user string) (string, Usage, error) {
+func (c *LLMClient) chatCompletions(ctx context.Context, system, user string, spec providerSpec) (string, Usage, error) {
 
 	payload := map[string]interface{}{
-		"model":       c.Model,
-		"temperature": c.Temperature,
+		"model": c.Model,
 		"messages": []chatMessage{
 			{Role: "system", Content: system},
 			{Role: "user", Content: user},
 		},
 	}
+	if spec.SupportsTemperature {
+		payload["temperature"] = c.Temperature
+	}
 	if c.MaxTokens > 0 {
-		payload["max_tokens"] = c.MaxTokens
+		payload[spec.MaxTokensField] = c.MaxTokens
 	}
 
-	body, err := c.post("/chat/completions", payload, nil)
+	body, err := c.post(ctx, spec.Path, payload, spec.AuthHeaders(c.APIKey))
 	if err != nil {
 		return "", Usage{}, err
 	}
@@ -98,7 +103,7 @@ func (c *LLMClient) chatOpenAICompatible(system, user string) (string, Usage, er
 	}, nil
 }
 
-func (c *LLMClient) chatClaude(system, user string) (string, Usage, error) {
+func (c *LLMClient) chatMessages(ctx context.Context, system, user string, spec providerSpec) (string, Usage, error) {
 
 	maxTokens := c.MaxTokens
 	if maxTokens <= 0 {
@@ -106,19 +111,16 @@ func (c *LLMClient) chatClaude(system, user string) (string, Usage, error) {
 	}
 
 	payload := map[string]interface{}{
-		"model":       c.Model,
-		"max_tokens":  maxTokens,
-		"temperature": c.Temperature,
-		"system":      system,
-		"messages":    []chatMessage{{Role: "user", Content: user}},
+		"model":             c.Model,
+		spec.MaxTokensField: maxTokens,
+		"system":            system,
+		"messages":          []chatMessage{{Role: "user", Content: user}},
+	}
+	if spec.SupportsTemperature {
+		payload["temperature"] = c.Temperature
 	}
 
-	headers := map[string]string{
-		"x-api-key":         c.APIKey,
-		"anthropic-version": "2023-06-01",
-	}
-
-	body, err := c.post("/messages", payload, headers)
+	body, err := c.post(ctx, spec.Path, payload, spec.AuthHeaders(c.APIKey))
 	if err != nil {
 		return "", Usage{}, err
 	}
@@ -153,7 +155,7 @@ func (c *LLMClient) chatClaude(system, user string) (string, Usage, error) {
 	}, nil
 }
 
-func (c *LLMClient) post(path string, payload interface{}, extraHeaders map[string]string) ([]byte, error) {
+func (c *LLMClient) post(ctx context.Context, path string, payload interface{}, extraHeaders map[string]string) ([]byte, error) {
 
 	endpoint := strings.TrimSuffix(strings.TrimSpace(c.BaseUrl), "/") + path
 	requestBytes, err := json.Marshal(payload)
@@ -161,14 +163,40 @@ func (c *LLMClient) post(path string, payload interface{}, extraHeaders map[stri
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(requestBytes))
+	var lastErr error
+	for attempt := 0; attempt <= llmMaxRetries; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if attempt > 0 {
+			time.Sleep(llmRetryDelay(attempt))
+		}
+
+		body, retryable, err := c.doPost(ctx, endpoint, requestBytes, extraHeaders)
+		if err == nil {
+			return body, nil
+		}
+		if !retryable {
+			return nil, err
+		}
+		lastErr = err
+	}
+
+	return nil, fmt.Errorf("request failed after %d retries: %w", llmMaxRetries, lastErr)
+}
+
+func llmRetryDelay(attempt int) time.Duration {
+	base := time.Second << (attempt - 1)
+	return base + time.Duration(rand.Float64()*0.8+0.1)*time.Second
+}
+
+func (c *LLMClient) doPost(ctx context.Context, endpoint string, requestBytes []byte, extraHeaders map[string]string) ([]byte, bool, error) {
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(requestBytes))
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if c.APIKey != "" {
-		req.Header.Set("Authorization", "Bearer "+c.APIKey)
-	}
 	for key, value := range extraHeaders {
 		req.Header.Set(key, value)
 	}
@@ -177,26 +205,27 @@ func (c *LLMClient) post(path string, payload interface{}, extraHeaders map[stri
 	if c.ProxyUrl != "" {
 		proxy, perr := url.Parse(c.ProxyUrl)
 		if perr != nil {
-			return nil, perr
+			return nil, false, perr
 		}
 		client.Transport = &http.Transport{Proxy: http.ProxyURL(proxy)}
 	}
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, true, err
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, err
+		return nil, true, err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("HTTP %d %s", resp.StatusCode, truncateForError(body))
+		retryable := resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError
+		return nil, retryable, fmt.Errorf("HTTP %d %s", resp.StatusCode, truncateForError(body))
 	}
 
-	return body, nil
+	return body, false, nil
 }
 
 func truncateForError(body []byte) string {

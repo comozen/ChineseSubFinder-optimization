@@ -1,6 +1,7 @@
 package translate_eval
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -49,7 +50,7 @@ type judgeReply struct {
 }
 
 // Judge 逐段送评后取各维度平均分，避免长文本一次性打分带来的漂移
-func Judge(client *LLMClient, source, translated []Cue) (JudgeResult, error) {
+func Judge(ctx context.Context, client *LLMClient, source, translated []Cue) (JudgeResult, error) {
 
 	result := JudgeResult{}
 	if len(source) != len(translated) {
@@ -65,7 +66,7 @@ func Judge(client *LLMClient, source, translated []Cue) (JudgeResult, error) {
 			end = len(source)
 		}
 
-		reply, usage, err := client.Chat(judgeSystemPrompt, buildJudgeUser(source[start:end], translated[start:end]))
+		reply, usage, err := client.Chat(ctx, judgeSystemPrompt, buildJudgeUser(source[start:end], translated[start:end]))
 		result.Usage = result.Usage.Add(usage)
 		if err != nil {
 			return result, err

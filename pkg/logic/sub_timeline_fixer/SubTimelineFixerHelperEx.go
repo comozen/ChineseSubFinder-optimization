@@ -8,6 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/ChineseSubFinder/ChineseSubFinder/pkg"
@@ -83,12 +85,12 @@ func (s *SubTimelineFixerHelperEx) Check() bool {
 	return true
 }
 
-func (s *SubTimelineFixerHelperEx) Process(videoFileFullPath, srcSubFPath string) error {
+func (s *SubTimelineFixerHelperEx) Process(videoFileFullPath, srcSubFPath string) (string, error) {
 
 	if s.needDownloadFFMPeg == false {
 		if err := s.ensureReady(); err != nil {
-			s.log.Errorln("Need Install ffmpeg and ffprobe, Can't Do TimeLine Fix")
-			return err
+			s.log.Errorln("Timeline fix not ready:", err)
+			return "", err
 		}
 	}
 
@@ -206,7 +208,7 @@ func (s *SubTimelineFixerHelperEx) ProcessByAudioFile(baseAudioFileFPath, srcSub
 
 func (s *SubTimelineFixerHelperEx) IsVideoCanExportSubtitleAndAudio(videoFileFullPath string) (bool, *ffmpeg_helper.FFMPEGInfo, []vad.VADInfo, *subparser.FileInfo, error) {
 
-	// 先尝试获取内置字幕的信息
+	// 先尝试获取内封字幕的信息
 	bok, ffmpegInfo, err := s.ffmpegHelper.ExportFFMPEGInfo(videoFileFullPath, ffmpeg_helper.SubtitleAndAudio)
 	if err != nil {
 		return false, nil, nil, nil, err
@@ -233,7 +235,7 @@ func (s *SubTimelineFixerHelperEx) IsVideoCanExportSubtitleAndAudio(videoFileFul
 		return false, nil, nil, nil, nil
 	}
 	// 使用内置的字幕进行时间轴的校正，这里需要考虑一个问题，内置的字幕可能是有问题的（先考虑一种，就是字幕的长度不对，是一小段的）
-	// 那么就可以比较多个内置字幕的大小选择大的去使用
+	// 那么就可以比较多个内封字幕的大小选择大的去使用
 	// 如果有多个内置的字幕，还是要判断下的，选体积最大的那个吧
 	fileSizes := treemap.NewWith(utils.Int64Comparator)
 	for index, info := range ffmpegInfo.SubtitleInfoList {
@@ -356,22 +358,22 @@ func (s *SubTimelineFixerHelperEx) changeTimeLineAndSave(infoSrc *subparser.File
 	return nil
 }
 
-func (s *SubTimelineFixerHelperEx) processWithFFSubSync(videoFileFullPath, srcSubFPath string) error {
+func (s *SubTimelineFixerHelperEx) processWithFFSubSync(videoFileFullPath, srcSubFPath string) (string, error) {
 	if s.fixerConfig.Engine != settings.TimelineFixerEngineFFSubSync {
-		return fmt.Errorf("unsupported timeline fixer engine: %s", s.fixerConfig.Engine)
+		return "", fmt.Errorf("unsupported timeline fixer engine: %s", s.fixerConfig.Engine)
 	}
 
 	videoDuration := s.ffmpegHelper.GetVideoDuration(videoFileFullPath)
 	logDir, err := os.MkdirTemp("", "csf-ffsubsync-")
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer os.RemoveAll(logDir)
 
 	tmpOutputPath := timelineFixTempOutputPath(srcSubFPath)
 	if pkg.IsFile(tmpOutputPath) == true {
 		if err := os.Remove(tmpOutputPath); err != nil {
-			return err
+			return "", err
 		}
 	}
 
@@ -379,67 +381,118 @@ func (s *SubTimelineFixerHelperEx) processWithFFSubSync(videoFileFullPath, srcSu
 
 	ffsubsyncBin, err := findFFSubSyncBin()
 	if err != nil {
-		return err
+		return "", err
 	}
 	cmd := exec.Command(ffsubsyncBin, args...)
 	output := bytes.NewBuffer(nil)
 	cmd.Stdout = output
 	cmd.Stderr = output
 	if err := cmd.Run(); err != nil && pkg.IsFile(tmpOutputPath) == false {
-		return fmt.Errorf("ffsubsync failed: %w; output=%s", err, strings.TrimSpace(output.String()))
+		return "", fmt.Errorf("ffsubsync failed: %w; output=%s", err, strings.TrimSpace(output.String()))
 	}
 	if pkg.IsFile(tmpOutputPath) == false {
-		return fmt.Errorf("ffsubsync produced no output: %s; output=%s", srcSubFPath, strings.TrimSpace(output.String()))
+		return "", fmt.Errorf("ffsubsync produced no output: %s; output=%s", srcSubFPath, strings.TrimSpace(output.String()))
+	}
+
+	cmdOutput := output.String()
+	report, reported := parseFFSubSyncReport(cmdOutput)
+	if reported {
+		s.log.Infoln(fmt.Sprintf("ffsubsync reported offset %+.3fs, scale %.3f, score %.0f", report.OffsetSeconds, report.ScaleFactor, report.Score))
 	}
 
 	bFind, fixedInfo, parseErr := s.subParserHub.DetermineFileTypeFromFile(tmpOutputPath)
 	if parseErr != nil {
 		_ = os.Remove(tmpOutputPath)
-		return parseErr
+		return "", parseErr
 	}
 	if bFind == false || fixedInfo == nil {
 		_ = os.Remove(tmpOutputPath)
-		return errors.New("timeline fixed subtitle could not be parsed")
+		return "", errors.New("timeline fixed subtitle could not be parsed")
 	}
 	if reason := invalidTimelineFixedSubtitleReason(fixedInfo, videoDuration); reason != "" {
 		_ = os.Remove(tmpOutputPath)
-		return errors.New("timeline fix produced invalid subtitle: " + reason)
+		return "", errors.New("timeline fix produced invalid subtitle: " + reason)
 	}
 
-	offsetSeconds, err := s.estimateOffsetSeconds(srcSubFPath, tmpOutputPath)
-	if err != nil {
-		_ = os.Remove(tmpOutputPath)
-		return err
+	offsetSeconds := report.OffsetSeconds
+	if reported == false {
+		estimated, err := s.estimateOffsetSeconds(srcSubFPath, tmpOutputPath)
+		if err != nil {
+			_ = os.Remove(tmpOutputPath)
+			return "", err
+		}
+		offsetSeconds = estimated
+		s.log.Warnln("ffsubsync offset not found in output, fallback to first dialogue estimate:", offsetSeconds)
 	}
 	if math.Abs(offsetSeconds) < s.fixerConfig.MinOffset {
 		_ = os.Remove(tmpOutputPath)
-		s.log.Infoln("Skip TimeLine Fix -- OffsetTime:", offsetSeconds, srcSubFPath)
-		return nil
+		msg := fmt.Sprintf("已同步，无需修改（偏移 %+.2fs）", offsetSeconds)
+		s.log.Infoln("Skip TimeLine Fix --", msg, srcSubFPath)
+		return msg, nil
 	}
 
 	if pkg.IsFile(srcSubFPath+sub_timeline_fixer.BackUpExt) == true {
 		if err := os.Remove(srcSubFPath + sub_timeline_fixer.BackUpExt); err != nil {
 			_ = os.Remove(tmpOutputPath)
-			return err
+			return "", err
 		}
 	}
 	if err := os.Rename(srcSubFPath, srcSubFPath+sub_timeline_fixer.BackUpExt); err != nil {
 		_ = os.Remove(tmpOutputPath)
-		return err
+		return "", err
 	}
 	if err := os.Rename(tmpOutputPath, srcSubFPath); err != nil {
 		_ = os.Rename(srcSubFPath+sub_timeline_fixer.BackUpExt, srcSubFPath)
 		_ = os.Remove(tmpOutputPath)
-		return err
+		return "", err
 	}
 
 	s.log.Infoln("TimeLine Fix -- Engine:", s.fixerConfig.Engine, srcSubFPath)
 	s.log.Infoln("Fix Offset:", offsetSeconds, srcSubFPath)
 	s.log.Infoln("BackUp Org SubFile:", srcSubFPath+sub_timeline_fixer.BackUpExt)
-	if trimmed := strings.TrimSpace(output.String()); trimmed != "" {
+	if trimmed := strings.TrimSpace(cmdOutput); trimmed != "" {
 		s.log.Debugln("ffsubsync:", trimmed)
 	}
-	return nil
+	return fmt.Sprintf("已校准（偏移 %+.2fs）", offsetSeconds), nil
+}
+
+type ffSubSyncReport struct {
+	OffsetSeconds float64
+	ScaleFactor   float64
+	Score         float64
+}
+
+var (
+	ffSubSyncOffsetPattern = regexp.MustCompile(`offset seconds:\s*(-?\d+(?:\.\d+)?)`)
+	ffSubSyncScalePattern  = regexp.MustCompile(`framerate scale factor:\s*(-?\d+(?:\.\d+)?)`)
+	ffSubSyncScorePattern  = regexp.MustCompile(`score:\s*(-?\d+(?:\.\d+)?)`)
+)
+
+// parseFFSubSyncReport 从 ffsubsync 输出中读取它自己判定的偏移与匹配信息
+func parseFFSubSyncReport(output string) (ffSubSyncReport, bool) {
+	report := ffSubSyncReport{}
+
+	offsetMatch := ffSubSyncOffsetPattern.FindStringSubmatch(output)
+	if len(offsetMatch) != 2 {
+		return report, false
+	}
+	offset, err := strconv.ParseFloat(offsetMatch[1], 64)
+	if err != nil {
+		return report, false
+	}
+	report.OffsetSeconds = offset
+
+	if m := ffSubSyncScalePattern.FindStringSubmatch(output); len(m) == 2 {
+		if v, err := strconv.ParseFloat(m[1], 64); err == nil {
+			report.ScaleFactor = v
+		}
+	}
+	if m := ffSubSyncScorePattern.FindStringSubmatch(output); len(m) == 2 {
+		if v, err := strconv.ParseFloat(m[1], 64); err == nil {
+			report.Score = v
+		}
+	}
+	return report, true
 }
 
 func buildFFSubSyncArgs(videoFileFullPath, srcSubFPath, tmpOutputPath, logDir string, maxOffsetSeconds int) []string {
@@ -493,6 +546,10 @@ func findFFSubSyncBin() (string, error) {
 		"ffsubsync",
 		"/opt/csf-ocr/bin/ffsubsync",
 		"/usr/local/bin/ffsubsync",
+	}
+	// uv/pipx 等用户级安装通常落在 ~/.local/bin，不依赖启动进程的 PATH
+	if homeDir, err := os.UserHomeDir(); err == nil {
+		candidates = append(candidates, filepath.Join(homeDir, ".local", "bin", "ffsubsync"))
 	}
 	for _, candidate := range candidates {
 		if strings.TrimSpace(candidate) == "" {

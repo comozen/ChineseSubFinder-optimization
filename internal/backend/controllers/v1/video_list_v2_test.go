@@ -34,7 +34,7 @@ func TestMoviePosterReturnsEmptyPayloadWhenPathMapMisses(t *testing.T) {
 	cb := &ControllerBase{
 		log:             logrus.New(),
 		pathUrlMap:      map[string]string{filepath.Join(t.TempDir(), "坏路径"): "/movie_dir_0"},
-		videoListHelper: video_list_helper.NewVideoListHelper(logrus.New()),
+		videoListHelper: video_list_helper.NewVideoListHelperWithCacheFolder(logrus.New(), t.TempDir()),
 	}
 
 	body, err := json.Marshal(backend2.MovieInfoV2{
@@ -85,7 +85,7 @@ func TestOneMovieSubsReturnsFileListWhenPathMapMisses(t *testing.T) {
 	cb := &ControllerBase{
 		log:             logrus.New(),
 		pathUrlMap:      map[string]string{filepath.Join(t.TempDir(), "坏路径"): "/movie_dir_0"},
-		videoListHelper: video_list_helper.NewVideoListHelper(logrus.New()),
+		videoListHelper: video_list_helper.NewVideoListHelperWithCacheFolder(logrus.New(), t.TempDir()),
 	}
 
 	body, err := json.Marshal(backend2.MovieInfoV2{

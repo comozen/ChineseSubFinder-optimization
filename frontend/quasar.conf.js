@@ -32,6 +32,12 @@ module.exports = configure((ctx) => ({
   // https://v2.quasar.dev/quasar-cli/quasar-conf-js#Property%3A-css
   css: ['app.scss'],
 
+  // movi-player（预览播放器，FFmpeg WASM 内嵌在 JS 里）不能进 vendor chunk，
+  // 否则它会跟着首屏一起加载；排除后它留在打开预览时才请求的异步 chunk 里
+  vendor: {
+    remove: ['node_modules[\\\\/]movi-player'],
+  },
+
   // https://github.com/quasarframework/quasar/tree/dev/extras
   extras: [
     // 'ionicons-v4',
@@ -71,6 +77,12 @@ module.exports = configure((ctx) => ({
     // "chain" is a webpack-chain object https://github.com/neutrinojs/webpack-chain
     chainWebpack(chain) {
       chain.plugin('eslint-webpack-plugin').use(ESLintPlugin, [{ extensions: ['js', 'vue'] }]);
+
+      // Quasar 的 rootDefines 没有这个 flag，Vue 的 esm-bundler 构建会在控制台报「未显式定义」警告
+      chain.plugin('define').tap((args) => {
+        args[0] = { ...args[0], __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' };
+        return args;
+      });
     },
   },
 

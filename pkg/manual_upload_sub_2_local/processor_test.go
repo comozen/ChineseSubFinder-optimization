@@ -14,7 +14,7 @@ func TestNewManualUploadSub2Local(t *testing.T) {
 
 	log := log_helper.GetLogger4Tester()
 	saveSubHelper := save_sub_helper.NewSaveSubHelper(log, normal.NewFormatter(log), nil)
-	got := NewManualUploadSub2Local(log, saveSubHelper, nil)
+	got := NewManualUploadSub2Local(log, saveSubHelper, nil, nil)
 	if got == nil {
 		t.Fatal("NewManualUploadSub2Local() returned nil")
 	}
@@ -26,7 +26,7 @@ func TestNewManualUploadSub2Local(t *testing.T) {
 func TestFixTimelineOnlyJobStoresFailureResult(t *testing.T) {
 	log := log_helper.GetLogger4Tester()
 	saveSubHelper := save_sub_helper.NewSaveSubHelper(log, normal.NewFormatter(log), nil)
-	queue := NewManualUploadSub2Local(log, saveSubHelper, nil)
+	queue := NewManualUploadSub2Local(log, saveSubHelper, nil, nil)
 
 	job := &Job{
 		VideoFPath: "video.mkv",

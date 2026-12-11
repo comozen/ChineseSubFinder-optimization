@@ -96,14 +96,19 @@ func (s *SaveSubHelper) tryFixTimeline(videoFileFullPath, desSubFullPath string)
 		return
 	}
 
-	if err := s.subTimelineFixerHelperEx.Process(videoFileFullPath, desSubFullPath); err != nil {
+	msg, err := s.subTimelineFixerHelperEx.Process(videoFileFullPath, desSubFullPath)
+	if err != nil {
 		s.log.Warnln("Skip TimeLine Fix --", desSubFullPath, err)
+		return
+	}
+	if msg != "" {
+		s.log.Infoln(msg, desSubFullPath)
 	}
 }
 
-func (s *SaveSubHelper) FixSubFileTimeline(videoFileFullPath, subFileFullPath string) error {
+func (s *SaveSubHelper) FixSubFileTimeline(videoFileFullPath, subFileFullPath string) (string, error) {
 	if s.subTimelineFixerHelperEx == nil {
-		return fmt.Errorf("timeline fixer helper is nil: %s", subFileFullPath)
+		return "", fmt.Errorf("timeline fixer helper is nil: %s", subFileFullPath)
 	}
 
 	return s.subTimelineFixerHelperEx.Process(videoFileFullPath, subFileFullPath)

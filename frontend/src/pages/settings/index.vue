@@ -241,8 +241,10 @@ useSettings();
   background: transparent;
 }
 
+/* 底部留 20px：带校验规则的输入框会在下方挂一条绝对定位的提示区（高 20px），
+   不占文档流但会溢出面板，面板自带 overflow: auto，于是长出滚动条 */
 .settings-panels :deep(.q-tab-panel) {
-  padding: 0;
+  padding: 0 0 5px;
 }
 
 /* 分区：不套框，层级只靠标题与间距表达 */

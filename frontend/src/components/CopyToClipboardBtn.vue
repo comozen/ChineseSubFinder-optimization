@@ -1,5 +1,5 @@
 <template>
-  <q-btn flat dense icon="content_copy" color="grey-8" @click="copy" v-bind="$attrs" />
+  <q-btn flat dense icon="content_copy" class="csf-btn-muted" @click="copy" v-bind="$attrs" />
 </template>
 
 <script setup>

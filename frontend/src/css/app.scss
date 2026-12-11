@@ -16,6 +16,10 @@
   --csf-text-subtle: #7f8ea3;
   --csf-link: #3f5f8a;
 
+  /* 压在图片/视频上的文字：底色不可控，固定用白字 + 黑描边保证可读 */
+  --csf-on-media: #ffffff;
+  --csf-on-media-shadow: #000000;
+
   /* 背景层级 */
   --csf-bg: #f4f7fb;
   --csf-bg-elevated: #ffffff;
@@ -29,6 +33,7 @@
   --csf-surface-faint: rgba(255, 255, 255, 0.62);
   --csf-surface-muted: rgba(244, 247, 251, 0.94);
   --csf-surface-muted-soft: rgba(244, 247, 251, 0.86);
+  --csf-surface-chip: rgba(255, 255, 255, 0.8);
   --csf-field: rgba(246, 248, 252, 0.96);
   --csf-overlay: rgba(15, 23, 42, 0.5);
 
@@ -40,6 +45,7 @@
 
   /* 主色及其透明度梯度 */
   --csf-primary: #1677ff;
+  --csf-primary-strong: #0958d9;
   --csf-primary-soft: rgba(22, 119, 255, 0.1);
   --csf-primary-soft-strong: rgba(22, 119, 255, 0.18);
   --csf-primary-ring: rgba(22, 119, 255, 0.28);
@@ -55,6 +61,7 @@
   --csf-negative-soft: rgba(225, 79, 98, 0.1);
   --csf-warning: #f4b84a;
   --csf-warning-soft: rgba(244, 184, 74, 0.14);
+  --csf-warning-text: #94671a;
   --csf-info: #3f9cff;
 
   /* 阴影 */
@@ -73,6 +80,8 @@
   --csf-shadow-field: inset 0 0 0 1px rgba(15, 23, 42, 0.08), 0 10px 26px rgba(15, 23, 42, 0.05);
   --csf-shadow-success-ring: 0 0 0 6px rgba(43, 182, 115, 0.12);
   --csf-shadow-focus-ring: 0 0 0 1px rgba(22, 119, 255, 0.18);
+  --csf-shadow-primary: 0 10px 24px rgba(22, 119, 255, 0.26);
+  --csf-shadow-primary-hover: 0 14px 30px rgba(22, 119, 255, 0.34);
 
   /* 圆角（按容器层级递减：外层大、内层小；胶囊/圆点用 999px 或 50%） */
   --csf-radius-xs: 6px;
@@ -237,11 +246,26 @@ a {
   border: 1px solid var(--csf-border);
 }
 
-.q-btn:not(.q-btn--round) {
+/* 按钮基线只作用于「标准尺寸」按钮：dense / round / rounded 是 Quasar 的显式变体，必须让位。
+   否则 40px 的 min-height 会把 dense 撑大、8px 圆角会把 rounded 压回直角、size 也会只剩字号生效。
+   三个变体写进同一个 :not() 的选择器列表，特异性仍按最高的一项算（0,2,0），
+   和改动前一致，不会反过来压掉 csf-btn-soft / 抽屉按钮那些 (0,2,0) 以上的规则。 */
+.q-btn:not(.q-btn--round, .q-btn--dense, .q-btn--rounded) {
   min-height: 40px;
   border-radius: var(--csf-radius-sm);
   padding-left: 14px;
   padding-right: 14px;
+}
+
+/* Quasar 默认 uppercase，会把按钮文案里的拉丁字母全大写（如「检测Emby服务」→ 检测EMBY服务） */
+.q-btn {
+  text-transform: none;
+}
+
+/* Quasar 的投影画在 ::before 上，写在 .q-btn 自身不生效；按压态的加强投影一并压掉 */
+.q-btn:before,
+.q-btn.q-btn--actionable:active:before,
+.q-btn.q-btn--actionable.q-btn--active:before {
   box-shadow: none;
 }
 
@@ -250,23 +274,60 @@ a {
   letter-spacing: 0;
 }
 
-/* 浅主色底的次级操作按钮（上传本地字幕、添加一行）：与 dense 输入框同高同一套描边反馈 */
-.q-btn.csf-btn-soft:not(.q-btn--round) {
+/* 次级按钮两种形态，同一套尺寸只差背景：csf-btn-soft 浅主色底，csf-btn-ghost 无底蓝字。
+   背景与文字色必须带 !important：非 flat 按钮带 color 时，Quasar 会生成 bg-{color} + text-white
+   两个 !important 调色板类（见 QBtn 的 classes 计算），不加就会被压回实心蓝底白字。 */
+.q-btn.csf-btn-soft:not(.q-btn--round),
+.q-btn.csf-btn-ghost:not(.q-btn--round) {
   min-height: 36px;
   padding: 0 var(--csf-space-3);
   border-radius: var(--csf-radius-sm);
-  background: var(--csf-primary-soft);
-  color: var(--csf-primary);
+  color: var(--csf-primary) !important;
   font-size: 14px;
 }
 
+.q-btn.csf-btn-soft:not(.q-btn--round) {
+  background: var(--csf-primary-soft) !important;
+}
+
+.q-btn.csf-btn-ghost:not(.q-btn--round) {
+  background: transparent !important;
+}
+
 .q-btn.csf-btn-soft .q-icon,
-.q-btn.csf-btn-soft .q-spinner {
+.q-btn.csf-btn-soft .q-spinner,
+.q-btn.csf-btn-ghost .q-icon,
+.q-btn.csf-btn-ghost .q-spinner {
   font-size: 18px;
 }
 
-.q-btn--outline {
-  border-color: var(--csf-border);
+/* 这一级按钮的图标/加载圈到文字的间距统一成 6px：
+   Quasar 默认非 dense 给 12px、dense 给 6px，同级按钮并排时会看出差 */
+.q-btn.csf-btn-soft .on-left,
+.q-btn.csf-btn-ghost .on-left {
+  margin-right: 6px;
+}
+
+/* 弱化态图标按钮（占位、无内容）：颜色走语义 token，不用 Quasar 调色板的 grey-* */
+.q-btn.csf-btn-muted {
+  color: var(--csf-text-subtle);
+}
+
+/* ==========================================================
+   弹窗底部操作区共享规范
+   ----------------------------------------------------------
+   容器：<q-card-actions align="right" class="csf-dialog-actions">
+   按钮：关闭 = csf-btn-ghost，主操作 = csf-btn-soft。
+         尺寸交给按钮自身的语义类，容器只管内边距与间距；
+         不要再用 ::v-deep 去压按钮 padding —— 那会和语义类同特异性，只能靠加载顺序决胜。
+   ========================================================== */
+.csf-dialog-actions {
+  padding: var(--csf-space-3) var(--csf-space-5);
+}
+
+/* Quasar 用 margin-left: 8px 给相邻按钮留缝，这里换到 spacing scale */
+.csf-dialog-actions > .q-btn-item + .q-btn-item {
+  margin-left: var(--csf-space-3);
 }
 
 .q-field--outlined .q-field__control,
@@ -299,6 +360,14 @@ a {
 .q-field--standout.q-field--highlighted .q-field__append,
 .q-field--standout.q-field--highlighted .q-field__input {
   color: var(--csf-text) !important;
+}
+
+/* 带 rules / hint 的输入框会被 Quasar 加 q-field--with-bottom，固定预留 20px 底部空间。
+   行卡片按整格居中时，40px 的可见输入框会比标签文字中心高 10px，看起来没对齐。
+   提示区本身是绝对定位、不占位，消息节点为空时把这 20px 收掉即可；
+   出现提示/错误时 :has() 不再命中，自动恢复 Quasar 默认的预留空间。 */
+.q-field--with-bottom:not(:has(.q-field__messages:not(:empty), .q-field__counter)) {
+  padding-bottom: 0;
 }
 
 .q-field__native,
@@ -350,12 +419,308 @@ a {
   overflow: hidden;
 }
 
+/* 确认弹框标题跟浮层规范对齐，压掉 Quasar 默认的 20px/500 字重和字距 */
+.q-dialog__title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--csf-text);
+}
+
 .q-tabs--dense .q-tab {
   min-height: 42px;
 }
 
 .text-muted {
   color: var(--csf-text-muted);
+}
+
+/* ==========================================================
+   浮层共享规范（左侧抽屉 / 居中弹层通用）
+   ----------------------------------------------------------
+   头部与空状态所有浮层共用，保证观感一致：
+
+     .csf-overlay__header
+       └─ .csf-overlay__heading（.csf-overlay__title + .csf-overlay__hint）
+       └─ 关闭 / 返回按钮
+     .csf-overlay__empty（加载中 / 出错 / 空列表）
+
+   左侧抽屉额外用：
+     .csf-drawer-root（q-dialog 根）> .csf-drawer（q-card）> .csf-drawer__body
+     列表：.csf-drawer-list > .csf-drawer-group（分组胶囊） + .csf-drawer-row
+           行内：.csf-drawer-row__index / __main > __title / __actions
+   ========================================================== */
+
+/* 抽屉内容被 Quasar teleport 到 body，scoped 选择器够不到 .q-dialog__inner，
+   只能靠根节点类名限定：去掉 --minimized 自带的上下 24px 内边距，让抽屉贴满视口高度 */
+.csf-drawer-root .q-dialog__inner {
+  padding: 0;
+}
+
+/* Quasar 给非全屏弹层加了 max-width: 560px 和 max-height: calc(100vh - 48px)
+   （.q-dialog__inner--minimized > div），选择器带上 .q-dialog__inner 才压得过它 */
+.q-dialog__inner--left .csf-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 720px);
+  max-width: min(92vw, 720px);
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0 var(--csf-radius-lg) var(--csf-radius-lg) 0;
+  box-shadow: var(--csf-shadow-drawer);
+}
+
+.csf-overlay__header {
+  display: flex;
+  align-items: center;
+  gap: var(--csf-space-2);
+  padding: var(--csf-space-4) var(--csf-space-5);
+}
+
+.csf-overlay__heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 圆形图标按钮（关闭 / 返回 / 行内操作）：
+   默认透明底，桌面端 hover 由 Quasar focus-helper 按图标当前色铺一层淡色圆底。
+   两级尺寸：默认 32px（行内操作），--md 40px（浮层头部），触屏各放大一档。 */
+.q-btn.csf-icon-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.q-btn.csf-icon-btn .q-icon {
+  font-size: 18px;
+}
+
+.q-btn.csf-icon-btn--md {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.q-btn.csf-icon-btn--md .q-icon {
+  font-size: 24px;
+}
+
+@media (pointer: coarse) {
+  .q-btn.csf-icon-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .q-btn.csf-icon-btn .q-icon {
+    font-size: 20px;
+  }
+
+  .q-btn.csf-icon-btn--md {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .q-btn.csf-icon-btn--md .q-icon {
+    font-size: 28px;
+  }
+}
+
+.csf-overlay__title {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--csf-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csf-overlay__hint {
+  margin-top: var(--csf-space-1);
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--csf-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 头部固定，只有列表滚动 */
+.csf-drawer__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0;
+}
+
+.csf-overlay__empty {
+  padding: var(--csf-space-6);
+  font-size: 13px;
+  color: var(--csf-text-muted);
+  text-align: center;
+}
+
+.csf-drawer-list {
+  padding-bottom: var(--csf-space-2);
+}
+
+/* 行间分隔线用全局的淡描边，别用 Quasar 默认的灰 */
+.csf-drawer-list > .q-item-type + .q-item-type {
+  border-top-color: var(--csf-border-subtle);
+}
+
+/* 分组标题吸顶，滚动时盖住下面的行 */
+.csf-drawer-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--csf-space-3) var(--csf-space-5) var(--csf-space-1);
+  background: var(--csf-surface-strong);
+  line-height: 1.5;
+}
+
+/* 三类分组用不同颜色的胶囊区分：外挂字幕 / 外挂弹幕 / 内封字幕 */
+.csf-drawer-group__pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.csf-drawer-group__pill--sub {
+  background: var(--csf-success-soft);
+  color: var(--csf-success-text);
+}
+
+.csf-drawer-group__pill--danmaku {
+  background: var(--csf-warning-soft);
+  color: var(--csf-warning-text);
+}
+
+.csf-drawer-group__pill--embedded {
+  background: var(--csf-primary-soft);
+  color: var(--csf-primary);
+}
+
+.csf-drawer-row {
+  min-height: 56px;
+  padding: var(--csf-space-2) var(--csf-space-5);
+}
+
+.csf-drawer-row__index {
+  min-width: 40px;
+  font-size: 12px;
+  color: var(--csf-text-subtle);
+}
+
+.csf-drawer-row__main {
+  min-width: 0;
+}
+
+/* 文件名可能很长：最多两行，超出省略 */
+.csf-drawer-row__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--csf-text);
+}
+
+/* 行内操作容器：间距统一，按钮尺寸由 .csf-icon-btn 控制 */
+.csf-drawer-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--csf-space-1);
+}
+
+/* 窄屏铺满：两级抽屉同宽，切换时不会露出下面那层 */
+@media (max-width: 599px) {
+  .q-dialog__inner--left .csf-drawer {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  .csf-overlay__header {
+    padding: var(--csf-space-3) var(--csf-space-4);
+  }
+
+  /* 抽屉滚到头时不要把滚动传给背后的页面（避免下拉刷新/页面跟着滚） */
+  .csf-drawer__body {
+    overscroll-behavior: contain;
+  }
+
+  .csf-drawer-group {
+    padding: var(--csf-space-3) var(--csf-space-4) var(--csf-space-1);
+  }
+
+  .csf-drawer-row {
+    padding: var(--csf-space-2) var(--csf-space-4);
+  }
+
+  /* 窄屏把序号和操作区的间距收紧，把宽度让给文件名 */
+  .csf-drawer-row__index {
+    min-width: 32px;
+    padding-right: var(--csf-space-2);
+  }
+
+  .csf-drawer-row .csf-drawer-row__ops {
+    padding-left: var(--csf-space-2);
+  }
+}
+
+/* ==========================================================
+   内封字幕胶囊（全局，抽屉行内 / TV 封面 / 电影封面共用）
+   视觉完全一致：半透明白底 + 磨砂 + 蓝色边框
+   ---------------------------------------------------------- */
+.tv-card__embedded,
+.movie-card__embedded,
+.tv-detail__embedded {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 180px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--csf-surface-chip);
+  border: 1px solid var(--csf-border-strong);
+  backdrop-filter: blur(4px);
+  color: var(--csf-info);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  .tv-card__embedded-text,
+  .movie-card__embedded-text,
+  .tv-detail__embedded-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* 封面角标特有：绝对定位在海报左上角（TV + 电影都一样） */
+.tv-card__embedded,
+.movie-card__embedded {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  max-width: calc(100% - 32px);
 }
 
 /* ==========================================================
@@ -478,6 +843,23 @@ a {
   justify-content: flex-end;
 }
 
+/* 操作行：标签 | 控件 | 独立操作按钮，按钮贴整行最右侧，与开关行的右对齐位置一致 */
+.csf-field-row--action {
+  grid-template-columns: var(--csf-field-label-width) minmax(0, 1fr) auto;
+}
+
+/* 输入框底部预留了校验提示空间，顶对齐才能和可见输入框齐平 */
+.csf-field-row__action {
+  align-self: start;
+  justify-self: end;
+}
+
+/* 条件展开区：跨满整行放在标签/控件下方，开关关闭时不占位 */
+.csf-field-row__extra {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
 /* 可增删列表：每行一个输入框 + 删除按钮，底部统一「添加一行」 */
 .csf-list-editor {
   display: grid;
@@ -487,13 +869,14 @@ a {
 
 .csf-list-editor__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* 右列固定 40px：只剩一行时删除按钮不渲染，输入框宽度不能跟着变 */
+  grid-template-columns: minmax(0, 1fr) 40px;
   /* 输入框底部预留了校验提示的空间，整格居中会让按钮比可见输入框低一截 */
   align-items: start;
   gap: var(--csf-space-3);
 }
 
-/* 按钮和 40px 高的 dense 输入框对齐成同尺寸方块 */
+/* 删除按钮和 40px 高的 dense 输入框对齐成同尺寸圆形图标 */
 .csf-list-editor__row .q-btn {
   width: 40px;
   height: 40px;
@@ -550,28 +933,6 @@ a {
   margin-right: calc(var(--csf-space-4) * -1);
 }
 
-/* 分段按钮：灰色轨道 + 选中项主色填充；未选中项透明露出轨道，文字不折行 */
-.csf-seg-toggle {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  gap: var(--csf-space-1);
-  padding: var(--csf-space-1);
-  border-radius: var(--csf-radius-sm);
-  background: var(--csf-surface-muted);
-  box-shadow: inset 0 0 0 1px var(--csf-border);
-}
-
-.csf-seg-toggle.q-btn-group > .q-btn {
-  border-radius: var(--csf-radius-sm);
-  white-space: nowrap;
-}
-
-/* 未选中项：透明底 + 次要文字色，选中项保留 toggle-color 的主色填充 */
-.csf-seg-toggle .q-btn:not(.bg-primary) {
-  background: transparent !important;
-  color: var(--csf-text-secondary) !important;
-}
-
 /* 子区块：行内的二级分组（如供应商卡片内部） */
 .csf-field-sub {
   display: grid;
@@ -582,9 +943,26 @@ a {
   background: var(--csf-surface-muted);
 }
 
+/* 子区块底色与输入框底色几乎相同，且全局描边是白色内阴影，落在浅灰底上等于没有边界：
+   这里把底色提亮并补一圈真实描边。聚焦态要单独再声明一次，否则会被上面更高特异性盖掉。 */
+.csf-field-sub .q-field--outlined .q-field__control,
+.csf-field-sub .q-field--standout .q-field__control,
+.csf-field-sub .q-field--filled .q-field__control {
+  background: var(--csf-surface) !important;
+  box-shadow: inset 0 0 0 1px var(--csf-border);
+}
+
+.csf-field-sub .q-field--focused .q-field__control,
+.csf-field-sub .q-field--highlighted .q-field__control {
+  box-shadow:
+    inset 0 0 0 1px var(--csf-primary-ring),
+    0 0 0 4px var(--csf-primary-glow) !important;
+}
+
 @media (max-width: 768px) {
   .csf-field-row,
-  .csf-field-row--stacked {
+  .csf-field-row--stacked,
+  .csf-field-row--action {
     grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
     gap: var(--csf-space-3);
@@ -595,6 +973,10 @@ a {
   .csf-field-row__control--split {
     max-width: none;
     justify-self: stretch;
+  }
+
+  .csf-field-row__action {
+    justify-self: start;
   }
 }
 

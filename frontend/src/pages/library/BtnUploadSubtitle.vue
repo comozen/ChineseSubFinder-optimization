@@ -7,12 +7,12 @@
     icon="upload"
     v-bind="$attrs"
     :loading="isInQueue"
-    :label="dense ? '' : '上传本地字幕'"
-    :title="isInQueue ? '字幕处理中' : '上传本地字幕'"
+    :label="dense ? '' : '上传字幕'"
+    :title="isInQueue ? '字幕处理中' : '上传字幕'"
     @click="handleUploadClick"
   >
     <template v-slot:loading>
-      <q-spinner-hourglass :class="dense ? '' : 'on-left'" />
+      <q-spinner :class="dense ? '' : 'on-left'" />
       <template v-if="!dense">字幕处理中</template>
     </template>
   </q-btn>

@@ -1,20 +1,20 @@
 <template>
   <q-dialog v-model="model">
     <q-card class="compare-dialog">
-      <q-card-section class="compare-dialog__header">
-        <div class="compare-dialog__heading">
-          <div class="compare-dialog__title" :title="data?.video_name">{{ data?.video_name }}</div>
-          <div class="compare-dialog__hint">{{ hint }}</div>
+      <q-card-section class="csf-overlay__header">
+        <div class="csf-overlay__heading">
+          <div class="csf-overlay__title" :title="data?.video_name">{{ data?.video_name }}</div>
+          <div class="csf-overlay__hint">{{ hint }}</div>
         </div>
-        <q-btn icon="close" flat round dense v-close-popup title="关闭" />
+        <q-btn icon="close" flat round dense class="csf-icon-btn--md" v-close-popup title="关闭" />
       </q-card-section>
 
       <q-separator />
 
       <q-card-section class="compare-dialog__body">
-        <div v-if="loading" class="compare-dialog__state">{{ loadingText }}</div>
-        <div v-else-if="error" class="compare-dialog__state text-negative">{{ error }}</div>
-        <div v-else-if="cues.length === 0" class="compare-dialog__state">没有可对照的字幕</div>
+        <div v-if="loading" class="csf-overlay__empty">{{ loadingText }}</div>
+        <div v-else-if="error" class="csf-overlay__empty text-negative">{{ error }}</div>
+        <div v-else-if="cues.length === 0" class="csf-overlay__empty">没有可对照的字幕</div>
 
         <q-virtual-scroll v-else :items="cues" separator class="compare-dialog__list">
           <template #default="{ item }">
@@ -73,7 +73,7 @@ const sleep = (ms) =>
 
 // 旧记录没有源字幕缓存，后端要先把字幕轨从视频里导出来，这一步可能长达几分钟
 const fetchCompare = async (id) => {
-  const [res, err] = await LibraryApi.getTranslateRecordCompare({ id });
+  const [res, err] = await LibraryApi.getTaskCompare(id);
 
   if (err !== null) {
     error.value = `加载失败：${err.message}`;
@@ -122,6 +122,8 @@ watch(
 </script>
 
 <style scoped lang="scss">
+/* 头部和空状态复用 app.scss 的浮层共享规范，这里只放居中弹窗尺寸和对照表行样式 */
+
 /* Quasar 给非全屏弹层加了 max-width: 560px（.q-dialog__inner--minimized > div），
    选择器带上 .q-dialog__inner 才压得过它 */
 .q-dialog__inner .compare-dialog {
@@ -130,35 +132,6 @@ watch(
   width: min(96vw, 1000px);
   max-width: min(96vw, 1000px);
   max-height: 92vh;
-}
-
-.compare-dialog__header {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--csf-space-3);
-  padding: var(--csf-space-4) var(--csf-space-5);
-}
-
-.compare-dialog__heading {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.compare-dialog__title {
-  overflow: hidden;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--csf-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.compare-dialog__hint {
-  margin-top: var(--csf-space-1);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--csf-text-muted);
 }
 
 /* 头部固定，只有对照列表滚动 */
@@ -173,20 +146,13 @@ watch(
   height: 100%;
 }
 
-.compare-dialog__state {
-  padding: var(--csf-space-5);
-  font-size: 13px;
-  color: var(--csf-text-muted);
-  text-align: center;
-}
-
 .compare-dialog__row {
   align-items: flex-start;
-  padding: var(--csf-space-2) var(--csf-space-4);
+  padding: var(--csf-space-2) var(--csf-space-5);
 }
 
 .compare-dialog__time {
-  width: 110px;
+  width: 96px;
   padding-top: 2px;
   font-size: 12px;
   color: var(--csf-text-subtle);
@@ -207,5 +173,35 @@ watch(
   color: var(--csf-text);
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* 窄屏：三列并排会把每列压到几个字，改成时间 / 原文 / 译文各占一行 */
+@media (max-width: 599px) {
+  .q-dialog__inner .compare-dialog {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  .compare-dialog__row {
+    flex-wrap: wrap;
+    padding: var(--csf-space-3) var(--csf-space-4);
+  }
+
+  .compare-dialog__time {
+    flex: 0 0 100%;
+    width: 100%;
+    padding-right: 0;
+  }
+
+  .compare-dialog__source,
+  .compare-dialog__target {
+    flex: 0 0 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  .compare-dialog__target {
+    margin-top: var(--csf-space-1);
+  }
 }
 </style>

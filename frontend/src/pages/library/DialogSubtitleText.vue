@@ -4,7 +4,7 @@
       <q-card-section class="row items-center no-wrap q-pb-sm">
         <div class="text-subtitle2 ellipsis" :title="fileName">{{ fileName }}</div>
         <q-space />
-        <q-btn icon="close" flat round dense v-close-popup title="关闭" />
+        <q-btn icon="close" flat round dense class="csf-icon-btn--md" v-close-popup title="关闭" />
       </q-card-section>
 
       <q-separator />

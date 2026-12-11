@@ -59,16 +59,6 @@
           />
         </div>
       </div>
-
-      <div class="csf-field-row csf-field-row--toggle">
-        <div class="csf-field-row__label">
-          <div class="csf-field-row__title">自动匹配 IMDB ID</div>
-          <div class="csf-field-row__hint">开启后由程序自动匹配，无需手动指定</div>
-        </div>
-        <div class="csf-field-row__control csf-field-row__control--inline">
-          <q-toggle v-model="form.auto_or_manual" :disable="form.auto_or_manual" />
-        </div>
-      </div>
     </template>
   </div>
 </template>

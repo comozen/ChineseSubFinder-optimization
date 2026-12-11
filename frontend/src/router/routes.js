@@ -16,13 +16,13 @@ const routes = [
         name: 'library.tv.list',
         path: 'tvs',
         component: () => import('pages/library/tvs/index.vue'),
-        meta: { title: '连续剧', icon: 'live_tv' },
+        meta: { title: '剧集', icon: 'live_tv' },
       },
       {
-        name: 'translate.records',
-        path: 'translate',
-        component: () => import('pages/translate/index.vue'),
-        meta: { title: '翻译记录', icon: 'translate' },
+        name: 'tasks',
+        path: 'tasks',
+        component: () => import('pages/tasks/index.vue'),
+        meta: { title: '任务', icon: 'task_alt' },
       },
       {
         name: 'settings',

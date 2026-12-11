@@ -4,9 +4,9 @@
       <div v-if="!posterInfo?.url" class="tv-card__cover-placeholder"></div>
       <q-img v-else :src="getUrl(posterInfo.url)" class="tv-card__image" no-spinner style="height: 240px" fit="cover" />
 
-      <div v-if="embeddedVideoCount > 0" class="tv-card__embedded" :title="`${embeddedVideoCount} 集带内置字幕`">
+      <div v-if="embeddedVideoCount > 0" class="tv-card__embedded" :title="`${embeddedVideoCount} 集带内封字幕`">
         <q-icon name="closed_caption" size="13px" />
-        <span class="tv-card__embedded-text">内置 {{ embeddedVideoCount }}/{{ totalVideoCount }}</span>
+        <span class="tv-card__embedded-text">内封 {{ embeddedVideoCount }}/{{ totalVideoCount }}</span>
       </div>
     </div>
 
@@ -105,28 +105,10 @@ onMounted(() => {
   border-color: var(--csf-primary-ring);
 }
 
+/* 封面容器：为左上角胶囊预留 padding */
 .tv-card__cover {
   position: relative;
   padding: 8px;
-}
-
-/* 内置字幕角标：压在封面左上角，不占用卡片正文空间 */
-.tv-card__embedded {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: calc(100% - 32px);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--csf-surface-strong);
-  color: var(--csf-info);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
 }
 
 .tv-card__embedded-text {
@@ -177,6 +159,15 @@ onMounted(() => {
   box-shadow: var(--csf-shadow-focus-ring);
 }
 
+/* 键盘聚焦和悬停同一套描边反馈；可聚焦的是 DialogTVDetail 里的触发 span */
+.tv-card__detail-trigger :deep(> span:focus-visible) {
+  outline: none;
+}
+
+.tv-card__detail-trigger :deep(> span:focus-visible) .tv-card__count {
+  box-shadow: var(--csf-shadow-focus-ring);
+}
+
 .tv-card__count {
   display: inline-flex;
   align-items: center;
@@ -201,21 +192,9 @@ onMounted(() => {
   white-space: nowrap;
 }
 
-/* 上传单独一行放最底部：浅主色底 + 撑满，和上面的图标行区分开 */
-.tv-card__upload {
-  border-radius: var(--csf-radius-sm);
-  background: var(--csf-primary-soft);
-}
-
+/* 上传单独一行放最底部并撑满；底色由按钮自身的 csf-btn-soft 提供，这里不能再叠一层 */
 .tv-card__upload :deep(.q-btn) {
   width: 100%;
-  min-height: 36px;
-  padding: 0 var(--csf-space-3);
-  font-size: 14px;
-}
-
-.tv-card__upload :deep(.q-icon) {
-  font-size: 18px;
 }
 
 .text-ellipsis-line-2 {

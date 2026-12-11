@@ -1,5 +1,5 @@
 <template>
-  <q-btn label="检测 AI 服务" color="primary" :loading="loading" @click="check" />
+  <q-btn class="csf-btn-soft" label="检测 AI 服务" color="primary" :loading="loading" @click="check" />
 </template>
 
 <script setup>

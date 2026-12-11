@@ -1,5 +1,15 @@
 <template>
-  <q-btn color="primary" icon="search" size="sm" flat dense v-bind="$attrs" @click="visible = true" title="字幕搜索" />
+  <q-btn
+    color="primary"
+    icon="manage_search"
+    size="sm"
+    flat
+    dense
+    class="csf-icon-btn"
+    v-bind="$attrs"
+    @click="visible = true"
+    title="字幕搜索"
+  />
 
   <q-dialog v-model="visible">
     <q-card class="sub-search">
@@ -8,7 +18,7 @@
           <div class="sub-search__title">字幕搜索</div>
           <div class="sub-search__hint">点击关键字，在新标签页打开对应站点的搜索结果</div>
         </div>
-        <q-btn icon="close" flat round dense v-close-popup title="关闭" />
+        <q-btn icon="close" flat round dense class="csf-icon-btn--md" v-close-popup title="关闭" />
       </q-card-section>
 
       <q-separator />

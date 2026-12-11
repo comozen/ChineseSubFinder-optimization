@@ -13,7 +13,7 @@
 
       <div v-if="embeddedSubs.length > 0" class="movie-card__embedded" :title="embeddedTitle">
         <q-icon name="closed_caption" size="13px" />
-        <span class="movie-card__embedded-text">内置 {{ embeddedSubs.length }}</span>
+        <span class="movie-card__embedded-text">内封 {{ embeddedSubs.length }}</span>
       </div>
     </div>
 
@@ -23,23 +23,26 @@
       <div class="movie-card__meta">
         <div
           class="movie-card__status"
-          :class="{ 'has-subtitle': hasSubtitle, 'is-clickable': hasAnySubtitle || embeddedSubs.length > 0 }"
+          :class="{ 'has-subtitle': hasSubtitle, 'is-clickable': statusClickable }"
+          :role="statusClickable ? 'button' : undefined"
+          :tabindex="statusClickable ? 0 : undefined"
           :title="statusTitle"
           @click="openSubList"
+          @keydown.enter.prevent="openSubList"
+          @keydown.space.prevent="openSubList"
         >
           <q-icon :name="hasSubtitle ? 'subtitles' : 'subtitles_off'" size="16px" />
           <span>{{ hasSubtitle ? '已匹配字幕' : '待补字幕' }}</span>
         </div>
 
         <div class="movie-card__meta-actions">
+          <btn-dialog-search-subtitle :path="props.data.video_f_path" is-movie />
+
           <btn-dialog-preview-video
-            v-if="hasSubtitle"
             :subtitle-url-list="detialInfo?.sub_url_list"
             :video-url="detialInfo?.video_url"
             :path="data.video_f_path"
           />
-
-          <btn-dialog-search-subtitle :path="props.data.video_f_path" is-movie />
         </div>
       </div>
 
@@ -110,6 +113,7 @@ const getDetailInfo = async () => {
 const hasSubtitle = computed(() => hasNonDanmakuSub(detialInfo.value?.sub_url_list));
 const hasAnySubtitle = computed(() => (detialInfo.value?.sub_url_list?.length ?? 0) > 0);
 const embeddedSubs = computed(() => detialInfo.value?.embedded_subs ?? []);
+const statusClickable = computed(() => hasAnySubtitle.value || embeddedSubs.value.length > 0);
 const embeddedTitle = computed(() => embeddedSubs.value.map(embeddedSubTitle).join('\n'));
 const statusTitle = computed(() => {
   if (hasSubtitle.value) {
@@ -118,7 +122,7 @@ const statusTitle = computed(() => {
   if (hasAnySubtitle.value) {
     return '仅有弹幕，点击查看';
   }
-  return embeddedSubs.value.length > 0 ? '只有内置字幕，点击查看' : '没有字幕';
+  return embeddedSubs.value.length > 0 ? '只有内封字幕，点击查看' : '没有字幕';
 });
 
 const showSubList = ref(false);
@@ -195,30 +199,6 @@ onMounted(() => {
   padding: 8px;
 }
 
-/* 内置字幕角标：压在封面左上角，不占用卡片正文空间 */
-.movie-card__embedded {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: calc(100% - 32px);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--csf-surface-strong);
-  color: var(--csf-info);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.movie-card__embedded-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .movie-card__cover-placeholder,
 .movie-card__image {
   width: 100%;
@@ -278,25 +258,18 @@ onMounted(() => {
   box-shadow: var(--csf-shadow-focus-ring);
 }
 
-/* 图标操作行：所有入口统一成同尺寸圆形图标，悬停反馈一致 */
-/* 预览/搜索两个图标按钮贴在状态徽章右侧 */
+/* 键盘聚焦和悬停同一套描边反馈 */
+.movie-card__status.is-clickable:focus-visible {
+  outline: none;
+  box-shadow: var(--csf-shadow-focus-ring);
+}
+
+/* 图标操作行：预览/搜索两个圆形图标按钮贴在状态徽章右侧，尺寸由 .csf-icon-btn 控制 */
 .movie-card__meta-actions {
   display: flex;
   align-items: center;
   gap: 4px;
   margin-left: auto;
-}
-
-.movie-card__meta-actions :deep(.q-btn) {
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
-  padding: 0;
-  border-radius: 50%;
-}
-
-.movie-card__meta-actions :deep(.q-btn .q-icon) {
-  font-size: 18px;
 }
 
 /* 上传单独一行放最底部：浅主色底 + 撑满，和上面一排扁平图标区分开 */

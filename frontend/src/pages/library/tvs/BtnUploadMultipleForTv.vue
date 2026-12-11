@@ -5,7 +5,7 @@
     flat
     icon="upload"
     v-bind="$attrs"
-    :label="dense ? '' : '本地上传整季字幕'"
+    :label="dense ? '' : '上传整季字幕'"
     @click="handleUploadClick"
     title="选择多个字幕上传"
   />
@@ -23,7 +23,7 @@
   <q-dialog v-model="show" @before-show="handleBeforeShow">
     <q-card
       class="relative-position"
-      style="min-width: 900px"
+      style="min-width: 900px; display: flex; flex-direction: column; max-height: calc(100vh - 48px)"
       @dragover="handleDragenter"
       @drop="handleDrop"
       @dragleave="handleDragleave"
@@ -31,24 +31,27 @@
       <div class="drag-mask row items-center justify-center text-white text-h5" v-if="isDragover">
         放置字幕文件到此处
       </div>
-      <q-card-section>
-        <div class="text-body1">批量上传</div>
+      <q-card-section class="csf-overlay__header">
+        <div class="csf-overlay__heading">
+          <div class="csf-overlay__title">批量上传</div>
+          <div class="csf-overlay__hint">为每个字幕文件选择对应集数</div>
+        </div>
+        <q-btn icon="close" flat round dense class="csf-icon-btn--md" v-close-popup title="关闭" />
       </q-card-section>
 
       <q-separator />
 
-      <q-card-section style="min-height: 500px">
+      <q-card-section style="flex: 1 1 auto; min-height: 0; overflow: auto">
         <div
           v-if="uploadFiles.length === 0"
           class="upload-area column justify-center items-center q-gutter-sm"
-          style="height: 500px"
+          style="min-height: 320px"
         >
           <div>拖拽文件上传</div>
           <div>或者</div>
-          <q-btn color="primary" label="选择文件" dense flat @click="() => qFile.$el.click()" />
+          <q-btn class="csf-btn-soft" color="primary" label="选择文件" dense flat @click="() => qFile.$el.click()" />
         </div>
         <template v-else>
-          <q-btn color="primary" label="添加字幕文件" @click="() => qFile.$el.click()" class="q-mb-sm" />
           <q-list separator>
             <q-item v-for="item in uploadFiles" :key="item.name">
               <q-item-section>{{ item.name }}</q-item-section>
@@ -58,10 +61,9 @@
                   v-model="mapForm[item.name]"
                   :options="items"
                   dense
-                  filled
+                  standout
                   style="width: 200px"
                   label="选择对应的集数"
-                  clearable
                 >
                   <template v-slot:selected>
                     <span v-if="mapForm[item.name]"> 第{{ mapForm[item.name].episode }}集 </span>
@@ -75,7 +77,16 @@
               </q-item-section>
 
               <q-item-section side>
-                <q-btn color="negative" flat icon="close" dense title="删除" rounded @click="handleRemoveFile(item)" />
+                <q-btn
+                  color="negative"
+                  flat
+                  icon="delete_outline"
+                  dense
+                  round
+                  class="csf-icon-btn--md"
+                  title="删除"
+                  @click="handleRemoveFile(item)"
+                />
               </q-item-section>
             </q-item>
           </q-list>
@@ -84,11 +95,21 @@
 
       <q-separator />
 
-      <q-card-actions align="right">
-        <q-btn class="q-px-md" v-close-popup flat color="primary" label="关闭" />
-        <q-btn class="q-px-md" type="submit" color="primary" :loading="submitting" @click="upload" label="上传">
+      <q-card-actions class="csf-dialog-actions row items-center">
+        <q-btn
+          v-if="uploadFiles.length > 0"
+          class="csf-btn-soft"
+          icon="add"
+          label="添加字幕文件"
+          color="primary"
+          flat
+          @click="() => qFile.$el.click()"
+        />
+        <q-space />
+        <q-btn class="csf-btn-ghost" v-close-popup flat color="primary" label="关闭" />
+        <q-btn class="csf-btn-soft" type="submit" color="primary" :loading="submitting" @click="upload" label="上传">
           <template v-slot:loading>
-            <q-spinner-facebook />
+            <q-spinner />
           </template>
         </q-btn>
       </q-card-actions>

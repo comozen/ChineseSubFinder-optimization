@@ -37,7 +37,7 @@
     </template>
 
     <div class="row items-center q-gutter-sm">
-      <div class="text-h6">连续剧目录</div>
+      <div class="text-h6">剧集目录</div>
       <q-btn
         icon="add"
         color="primary"
@@ -54,8 +54,8 @@
           class="col-11"
           filled
           v-model="setupState.form.seriesFolder[i]"
-          :label="`连续剧目录${i > 0 ? i + 1 : ''}`"
-          hint="输入需要扫描的连续剧文件夹目录"
+          :label="`剧集目录${i > 0 ? i + 1 : ''}`"
+          hint="输入需要扫描的剧集文件夹目录"
           lazy-rules
           :rules="[(val) => (val && val.length > 0) || '不能为空', validateRemotePath]"
         />
