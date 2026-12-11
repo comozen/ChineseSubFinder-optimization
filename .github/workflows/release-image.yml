@@ -1,9 +1,10 @@
 name: release-image
 
 on:
-  push:
-    tags:
-      - "v*"
+  # 镜像由本地构建推送，tag 不再触发 CI 构建（避免同一 tag 被两边覆盖）
+  # push:
+  #   tags:
+  #     - "v*"
   workflow_dispatch:
     inputs:
       version:
