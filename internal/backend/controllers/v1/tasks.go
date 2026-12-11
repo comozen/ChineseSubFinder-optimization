@@ -94,6 +94,40 @@ func (cb *ControllerBase) TaskCompare(c *gin.Context) {
 		return
 	}
 
+	// 译文是 ASS 双语时，中英都在这一个文件里，不依赖源字幕缓存
+	if strings.HasSuffix(strings.ToLower(record.SubFPath), ".ass") {
+		var assBytes []byte
+		assBytes, err = os.ReadFile(record.SubFPath)
+		if err != nil {
+			return
+		}
+
+		var bilingual []translate_eval.BilingualCue
+		bilingual, err = translate_eval.ParseBilingualAss(string(assBytes))
+		if err != nil {
+			return
+		}
+
+		cues := make([]backend2.TranslateCompareCue, 0, len(bilingual))
+		for _, oneCue := range bilingual {
+			cues = append(cues, backend2.TranslateCompareCue{
+				Start:  oneCue.Start,
+				End:    oneCue.End,
+				Source: oneCue.English,
+				Target: oneCue.Chinese,
+			})
+		}
+
+		c.JSON(http.StatusOK, backend2.ReplyTaskCompare{
+			VideoName:  record.VideoName,
+			SourceLang: record.SourceLang,
+			TargetLang: record.TargetLang,
+			Status:     backend2.CompareStatusReady,
+			Cues:       cues,
+		})
+		return
+	}
+
 	if record.SourceSubContent == "" {
 		if _, loaded := preparingCompare.LoadOrStore(record.ID, struct{}{}); loaded == false {
 			go cb.ensureSourceSub(record.ID, record.VideoFPath, record.StreamIndex)

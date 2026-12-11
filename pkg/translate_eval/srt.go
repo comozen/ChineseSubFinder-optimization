@@ -81,5 +81,8 @@ func ToSrt(cues []Cue) string {
 		builder.WriteString("\n")
 	}
 
+	// 末尾标记，SRT 解析器会把它当无时间轴的块跳过
+	builder.WriteString("\n; " + subHubMarker + "\n")
+
 	return builder.String()
 }

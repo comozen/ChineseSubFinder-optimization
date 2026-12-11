@@ -3,9 +3,18 @@
     <q-card class="compare-dialog">
       <q-card-section class="csf-overlay__header">
         <div class="csf-overlay__heading">
-          <div class="csf-overlay__title" :title="data?.video_name">{{ data?.video_name }}</div>
+          <div class="csf-overlay__title" :title="data?.video_name">{{ getMediaTitle(data?.video_name) }}</div>
           <div class="csf-overlay__hint">{{ hint }}</div>
         </div>
+        <q-btn
+          label="重新生成 ASS"
+          flat
+          dense
+          class="csf-btn-ghost"
+          :loading="regenerating"
+          :disable="loading || data === null"
+          @click="regenerateAss"
+        />
         <q-btn icon="close" flat round dense class="csf-icon-btn--md" v-close-popup title="关闭" />
       </q-card-section>
 
@@ -35,6 +44,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import LibraryApi from 'src/api/LibraryApi';
+import { SystemMessage } from 'src/utils/message';
+import { getMediaTitle } from 'src/utils/common';
 import { langName } from 'src/utils/language';
 
 const props = defineProps({
@@ -53,6 +64,7 @@ const POLL_INTERVAL = 3000;
 const MAX_POLL = 120;
 
 const loading = ref(false);
+const regenerating = ref(false);
 const loadingText = ref('正在加载…');
 const error = ref('');
 const data = ref(null);
@@ -86,6 +98,24 @@ const fetchCompare = async (id) => {
 
   data.value = res;
   return true;
+};
+
+const regenerateAss = async () => {
+  if (!props.recordId) {
+    return;
+  }
+
+  regenerating.value = true;
+  const [, err] = await LibraryApi.regenerateTaskAss(props.recordId);
+  regenerating.value = false;
+
+  if (err !== null) {
+    SystemMessage.error(err.message);
+    return;
+  }
+
+  SystemMessage.success('已重新生成 ASS');
+  await fetchCompare(props.recordId);
 };
 
 const pollCompare = async (id, attempt = 0) => {

@@ -3,8 +3,9 @@ package backend
 import "time"
 
 type ReqTranslateEmbedded struct {
-	VideoFPath  string `json:"video_f_path"`
-	StreamIndex int    `json:"stream_index"`
+	VideoFPath   string `json:"video_f_path"`
+	StreamIndex  int    `json:"stream_index"`
+	OutputFormat string `json:"output_format"` // srt 单语或 ass 双语，留空按 srt
 }
 
 type ReplyTranslateEmbedded struct {

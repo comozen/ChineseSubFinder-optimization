@@ -88,7 +88,7 @@
               <q-btn
                 class="csf-btn-soft"
                 icon="compare"
-                label="中英对照"
+                label="双语对照"
                 flat
                 dense
                 color="primary"

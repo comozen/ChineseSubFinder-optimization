@@ -29,6 +29,8 @@ class LibraryApi extends BaseApi {
 
   getTaskCompare = (id) => this.http(`/v1/tasks/${id}/compare`, {}, 'POST');
 
+  regenerateTaskAss = (id) => this.http(`/v1/tasks/${id}/regenerate-ass`, {}, 'POST');
+
   getSubtitleQueueStatus = (data) => this.http(`/v1/subtitles/is_manual_upload_2_local_in_queue`, data, 'POST');
 
   uploadSubtitle = (data) =>

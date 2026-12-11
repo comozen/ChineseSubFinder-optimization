@@ -111,7 +111,7 @@ func (cb *ControllerBase) TranslateEmbeddedSub(c *gin.Context) {
 	ctx, cancel := context.WithCancel(context.Background())
 	translateTasks.Store(record.ID, cancel)
 
-	go cb.runTranslate(ctx, record.ID, req.VideoFPath, req.StreamIndex, client, aiSettings.SystemPrompt, aiSettings.BatchSize, reusedCues)
+	go cb.runTranslate(ctx, record.ID, req.VideoFPath, req.StreamIndex, client, aiSettings.SystemPrompt, aiSettings.BatchSize, reusedCues, req.OutputFormat)
 
 	cb.log.Infoln("TranslateEmbeddedSub accepted", record.ID, record.VideoName, "stream", req.StreamIndex)
 
@@ -124,7 +124,7 @@ func (cb *ControllerBase) TranslateEmbeddedSub(c *gin.Context) {
 // runTranslate 在后台完成导出、翻译与落盘，请求断开不影响它继续跑
 func (cb *ControllerBase) runTranslate(ctx context.Context, recordID uint, videoFPath string, streamIndex int,
 	client *translate_eval.LLMClient, systemPrompt string, batchSize int,
-	reusedCues []translate_eval.Cue) {
+	reusedCues []translate_eval.Cue, outputFormat string) {
 
 	db := dao.GetDb()
 	defer translateTasks.Delete(recordID)
@@ -192,9 +192,22 @@ func (cb *ControllerBase) runTranslate(ctx context.Context, recordID uint, video
 
 	videoDir := filepath.Dir(videoFPath)
 	videoName := strings.TrimSuffix(filepath.Base(videoFPath), filepath.Ext(videoFPath))
-	subFPath := filepath.Join(videoDir, videoName+".zh.srt")
 
-	if err = os.WriteFile(subFPath, []byte(translate_eval.ToSrt(translated)), 0644); err != nil {
+	var subFPath string
+	var content string
+	if outputFormat == "ass" {
+		content, err = translate_eval.ToAss(sourceCues, translated)
+		if err != nil {
+			fail(err.Error())
+			return
+		}
+		subFPath = filepath.Join(videoDir, videoName+".zh.ass")
+	} else {
+		content = translate_eval.ToSrt(translated)
+		subFPath = filepath.Join(videoDir, videoName+".zh.srt")
+	}
+
+	if err = os.WriteFile(subFPath, []byte(content), 0644); err != nil {
 		fail(err.Error())
 		return
 	}

@@ -105,10 +105,48 @@
       </q-card-section>
     </q-card>
   </q-dialog>
+
+  <q-dialog v-model="showTranslateDialog" persistent>
+    <q-card class="translate-format-dialog">
+      <q-card-section class="translate-format-dialog__header">
+        <div class="translate-format-dialog__title">AI 翻译</div>
+        <q-btn icon="close" flat round dense class="csf-icon-btn" title="关闭" v-close-popup />
+      </q-card-section>
+
+      <q-card-section class="translate-format-dialog__body">
+        <div class="translate-format-dialog__hint">把这条内封字幕翻译成中文，存成视频同目录下的外挂字幕。</div>
+
+        <div class="translate-format">
+          <button
+            v-for="option in formatOptions"
+            :key="option.value"
+            type="button"
+            class="translate-format__card"
+            :class="{ 'translate-format__card--active': translateFormat === option.value }"
+            @click="translateFormat = option.value"
+          >
+            <span
+              class="translate-format__radio"
+              :class="{ 'translate-format__radio--active': translateFormat === option.value }"
+            ></span>
+            <span class="translate-format__text">
+              <span class="translate-format__label">{{ option.label }}</span>
+              <span class="translate-format__desc">{{ option.desc }}</span>
+            </span>
+          </button>
+        </div>
+      </q-card-section>
+
+      <q-card-actions align="right" class="translate-format-dialog__actions">
+        <q-btn label="取消" flat class="csf-btn-ghost" v-close-popup />
+        <q-btn label="确定" class="csf-btn-soft" @click="startTranslate" />
+      </q-card-actions>
+    </q-card>
+  </q-dialog>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import LibraryApi from 'src/api/LibraryApi';
 import { SystemMessage } from 'src/utils/message';
@@ -210,31 +248,51 @@ const fixTimeline = (item) => {
 
 const translatingKey = ref('');
 
-const confirmTranslate = (item) => {
-  $q.dialog({
-    title: 'AI 翻译',
-    message: '把这条内封字幕翻译成中文，存成视频同目录下的外挂字幕。',
-    ok: { flat: true, class: 'csf-btn-soft' },
-    cancel: { flat: true, class: 'csf-btn-ghost' },
-    persistent: true,
-  }).onOk(async () => {
-    translatingKey.value = item.key;
+const formatOptions = [
+  { value: 'srt', label: 'SRT 格式', desc: '中文单语' },
+  { value: 'ass', label: 'ASS 格式', desc: '中英双语' },
+];
 
-    const [, err] = await LibraryApi.translateEmbeddedSub({
-      video_f_path: props.videoPath,
-      stream_index: item.sub.index,
-    });
+const showTranslateDialog = ref(false);
+const translateFormat = ref('srt');
+const translateItem = ref(null);
 
-    translatingKey.value = '';
-
-    if (err !== null) {
-      SystemMessage.error(err.message);
-      return;
-    }
-
-    SystemMessage.success('翻译已开始，可在任务页查看进度');
+// 打开抽屉时拉一次最新字幕，翻译在后台完成后再打开就能看到
+watch(model, (visible) => {
+  if (visible === true) {
     emit('changed');
+  }
+});
+
+const confirmTranslate = (item) => {
+  translateItem.value = item;
+  translateFormat.value = 'srt';
+  showTranslateDialog.value = true;
+};
+
+const startTranslate = async () => {
+  const item = translateItem.value;
+  if (!item) {
+    return;
+  }
+
+  showTranslateDialog.value = false;
+  translatingKey.value = item.key;
+
+  const [, err] = await LibraryApi.translateEmbeddedSub({
+    video_f_path: props.videoPath,
+    stream_index: item.sub.index,
+    output_format: translateFormat.value,
   });
+
+  translatingKey.value = '';
+
+  if (err !== null) {
+    SystemMessage.error(err.message);
+    return;
+  }
+
+  SystemMessage.success('翻译已开始，可在任务页查看进度');
 };
 
 const confirmDelete = (item) => {
@@ -258,3 +316,116 @@ const confirmDelete = (item) => {
   });
 };
 </script>
+
+<style scoped lang="scss">
+.q-dialog__inner .translate-format-dialog {
+  width: min(92vw, 460px);
+  max-width: min(92vw, 460px);
+}
+
+.translate-format-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: var(--csf-space-3);
+  padding: var(--csf-space-4) var(--csf-space-5) var(--csf-space-2);
+}
+
+.translate-format-dialog__title {
+  flex: 1 1 auto;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--csf-text);
+}
+
+.translate-format-dialog__body {
+  padding: 0 var(--csf-space-5) var(--csf-space-4);
+}
+
+.translate-format-dialog__hint {
+  margin-bottom: var(--csf-space-3);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--csf-text-muted);
+}
+
+.translate-format {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--csf-space-3);
+}
+
+.translate-format__card {
+  display: flex;
+  align-items: center;
+  gap: var(--csf-space-3);
+  padding: var(--csf-space-3) var(--csf-space-4);
+  border: 1px solid var(--csf-border);
+  border-radius: var(--csf-radius-md);
+  background: var(--csf-surface);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.translate-format__card:hover {
+  border-color: var(--csf-primary-ring);
+}
+
+.translate-format__card--active {
+  border-color: var(--csf-primary);
+  background: var(--csf-primary-soft);
+}
+
+.translate-format__radio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--csf-text-subtle);
+  border-radius: 50%;
+}
+
+.translate-format__radio--active {
+  border-color: var(--csf-primary);
+}
+
+.translate-format__radio--active::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--csf-primary);
+}
+
+.translate-format__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.translate-format__label {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--csf-text);
+}
+
+.translate-format__desc {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--csf-text-muted);
+}
+
+.translate-format-dialog__actions {
+  padding: 0 var(--csf-space-5) var(--csf-space-4);
+}
+
+@media (max-width: 599px) {
+  .translate-format {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

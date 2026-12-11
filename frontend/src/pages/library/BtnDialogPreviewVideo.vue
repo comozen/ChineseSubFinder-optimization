@@ -17,9 +17,9 @@
     @before-show="handleBeforeShow"
     @hide="stopPlayback"
   >
-    <q-card class="preview-dialog">
+    <q-card class="preview-dialog" style="max-width: min(94vw, 1280px)">
       <q-card-section class="preview-dialog__header">
-        <div class="preview-dialog__title" :title="fileName">{{ fileName }}</div>
+        <div class="preview-dialog__title" :title="fileName">{{ displayTitle }}</div>
 
         <div v-if="subtitleUrls.length || moviSubTracks.length" class="preview-dialog__sub">
           <div class="preview-dialog__sub-picker-wrap">
@@ -40,7 +40,9 @@
                   :active="option.value === currentSelection"
                   @click="applySubtitleSelection(option.value)"
                 >
-                  <q-item-section>{{ option.label }}</q-item-section>
+                  <q-item-section class="preview-dialog__sub-option-label" :title="option.label">
+                    {{ option.label }}
+                  </q-item-section>
                   <q-item-section v-if="option.value === currentSelection" side>
                     <q-icon name="check" size="18px" />
                   </q-item-section>
@@ -119,6 +121,7 @@ import { computed, defineAsyncComponent, ref } from 'vue';
 import { LocalStorage } from 'quasar';
 import { getUrl } from 'pages/library/use-library';
 import { decodeSubtitle, parseSubtitle, subTimeToSeconds } from 'src/utils/subtitle';
+import { getMediaTitle } from 'src/utils/common';
 
 // movi-player 默认构建把 FFmpeg WASM 内嵌在 JS 里（约 12MB），所以只在打开预览时才加载
 const MoviPlayer = defineAsyncComponent(() => import('movi-player/vue').then((m) => m.MoviPlayer));
@@ -150,7 +153,12 @@ const cues = ref([]);
 const activeTexts = ref([]);
 const subFontSize = ref(Number(LocalStorage.getItem('previewSubFontSize')) || 28);
 
+let lastKnownTime = 0;
+let fullscreenRestoreUntil = 0;
+
 const fileName = computed(() => (props.path ?? '').split(/\/|\\/).pop());
+// 标题只显示正片名，完整文件名放 tooltip；否则长文件名的片子会把头部控件挤走
+const displayTitle = computed(() => getMediaTitle(props.path));
 // 剧集接口的 sub_url_list 可能是 null，统一按空数组兜底
 const subtitleUrls = computed(() => props.subtitleUrlList ?? []);
 
@@ -194,7 +202,21 @@ const updateActiveTexts = () => {
 
 // timeupdate 的 detail 就是当前播放时间，直接用它，不依赖元素引用是否已经就绪
 const handleTimeUpdate = (detail) => {
-  applyActiveTexts(typeof detail === 'number' ? detail : moviEl.value?.currentTime ?? 0);
+  const time = typeof detail === 'number' ? detail : moviEl.value?.currentTime ?? 0;
+
+  // movi-player 退出全屏时会把播放管线重置回 0，发现进度倒退就 seek 回退出前的位置
+  if (performance.now() < fullscreenRestoreUntil && lastKnownTime > 1 && time < lastKnownTime - 1) {
+    fullscreenRestoreUntil = 0;
+    try {
+      moviEl.value.currentTime = lastKnownTime;
+      return;
+    } catch {
+      // 管线还没就绪时 setter 可能被忽略，这次不恢复，等下次播放
+    }
+  }
+
+  lastKnownTime = time;
+  applyActiveTexts(time);
 };
 
 const loadSubtitle = async (url) => {
@@ -281,11 +303,19 @@ const stepSubFontSize = (step) => {
   LocalStorage.set('previewSubFontSize', next);
 };
 
+// 元素只在退出全屏那一刻打标，之后的 timeupdate 才有机会把进度拉回去
+const handleFullscreenChange = (event) => {
+  if (event?.detail?.fullscreen === false) {
+    fullscreenRestoreUntil = performance.now() + 3000;
+  }
+};
+
 const handleMoviReady = (el) => {
   moviEl.value = el;
   playerReady.value = true;
   // 封装只桥接了 timeupdate，拖动后要立刻刷新叠加字幕得自己听 seeked
   el?.addEventListener?.('seeked', updateActiveTexts);
+  el?.addEventListener?.('fullscreenchange', handleFullscreenChange);
   // 轨道列表要等源加载完才有，ready 时可能还是空的
   el?.addEventListener?.('trackschange', syncMoviSubtitleTracks);
   el?.addEventListener?.('loadedmetadata', syncMoviSubtitleTracks);
@@ -320,6 +350,8 @@ const handleBeforeShow = () => {
   playError.value = props.videoUrl ? '' : '没有拿到视频直链，媒体目录可能没有挂载到静态路由';
   playUrl.value = props.videoUrl ? getUrl(props.videoUrl) : '';
   playerReady.value = false;
+  lastKnownTime = 0;
+  fullscreenRestoreUntil = 0;
   moviSubTracks.value = [];
   selectedMoviTrackId.value = null;
   // 默认不显示字幕，要看再自己选
@@ -329,24 +361,27 @@ const handleBeforeShow = () => {
 </script>
 
 <style scoped lang="scss">
-/* Quasar 给非全屏弹层加了 max-width: 560px（.q-dialog__inner--minimized > div），
-   选择器带上 .q-dialog__inner 才压得过它 */
+/* 弹窗宽度跟着视频走：舞台按 16:9 且高度受视口约束，外层不再写死 94vw，
+   否则大屏上视频两侧会留出大片空白，看起来像被“撑开” */
 .q-dialog__inner .preview-dialog {
-  width: min(94vw, 1280px);
   max-width: min(94vw, 1280px);
 }
 
 .preview-dialog__header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--csf-space-3);
+  /* 头部不参与撑开弹窗：宽度跟随卡片正文（width: 0 + min-width: 100% 的常用写法） */
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
   padding: var(--csf-space-4) var(--csf-space-5);
 }
 
 /* 标题占满剩余宽度，太长就省略，不把右侧控件和关闭按钮挤出去 */
 .preview-dialog__title {
-  flex: 1 1 200px;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -364,18 +399,30 @@ const handleBeforeShow = () => {
   gap: var(--csf-space-2);
   /* 窄屏换行后也靠右，和关闭按钮挨在一起 */
   margin-left: auto;
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 13px;
   color: var(--csf-text);
 }
 
 .preview-dialog__sub-picker-wrap {
   display: inline-flex;
+  min-width: 0;
 }
 
+/* 字幕名再长也只占固定宽度并省略，不能被它撑开头部 */
 .preview-dialog__sub-options {
   min-width: 240px;
+  max-width: min(90vw, 460px);
   max-height: 50vh;
   overflow-y: auto;
+}
+
+.preview-dialog__sub-option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .preview-dialog__sub-picker,
@@ -390,6 +437,7 @@ const handleBeforeShow = () => {
 
 .preview-dialog__sub-picker {
   gap: var(--csf-space-1);
+  min-width: 0;
   padding: 0 var(--csf-space-2) 0 var(--csf-space-3);
   color: var(--csf-text);
   font-size: 13px;
@@ -409,7 +457,9 @@ const handleBeforeShow = () => {
 }
 
 .preview-dialog__sub-picker-name {
-  max-width: 320px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -476,8 +526,11 @@ const handleBeforeShow = () => {
 
 .preview-dialog__stage {
   position: relative;
+  /* 宽度由高度推导：高度取 70vh 上限，宽度 = 高度 × 16/9，再受视口和最大宽度限制 */
+  width: min(calc(70vh * 16 / 9), calc(94vw - 40px), 1200px);
   aspect-ratio: 16 / 9;
   max-height: 70vh;
+  margin: 0 auto;
   overflow: hidden;
   border-radius: var(--csf-radius-sm);
   background: var(--csf-bg-sunken);

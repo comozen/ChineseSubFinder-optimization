@@ -105,6 +105,7 @@ func InitRouter(
 		GroupV1.DELETE("/tasks/:id", cbV1.DeleteTask)
 		GroupV1.POST("/tasks/:id/cancel", cbV1.CancelTask)
 		GroupV1.POST("/tasks/:id/compare", cbV1.TaskCompare)
+		GroupV1.POST("/tasks/:id/regenerate-ass", cbV1.RegenerateAss)
 		GroupV1.POST("/subtitles/manual_upload_2_local", cbV1.ManualUploadSubtitle2Local)
 		GroupV1.POST("/subtitles/fix_timeline", cbV1.FixSubtitleTimeline)
 		GroupV1.POST("/subtitles/delete_one", cbV1.DeleteSubtitle)
