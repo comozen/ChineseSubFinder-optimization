@@ -93,6 +93,8 @@ jobs:
           push: true
           platforms: linux/amd64
           provenance: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           build-args: |
             APP_VERSION=${{ steps.version.outputs.version }}
           tags: |
