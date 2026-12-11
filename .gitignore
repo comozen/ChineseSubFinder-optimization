@@ -29,3 +29,10 @@ TestData/*
 *.pyc
 /.workbuddy/
 .DS_Store
+
+.env
+**/web_access_token.json
+/chinesesubfinder
+# pkg/hls_center/cache 是源码目录，不能被 /**/cache 规则吞掉
+!/pkg/hls_center/cache/
+!/pkg/hls_center/cache/**
