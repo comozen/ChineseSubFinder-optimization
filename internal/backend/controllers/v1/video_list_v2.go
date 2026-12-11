@@ -9,7 +9,7 @@ import (
 
 	"github.com/comozen/SubHUB/pkg/search"
 
-	embyHelper "github.com/comozen/SubHUB/pkg/logic/emby_helper"
+	mediaServerHelper "github.com/comozen/SubHUB/pkg/logic/media_server_helper"
 	"github.com/comozen/SubHUB/pkg/settings"
 
 	"github.com/comozen/SubHUB/pkg/ffmpeg_helper"
@@ -77,10 +77,10 @@ func (cb *ControllerBase) RefreshMainList(c *gin.Context) {
 		// 手动刷新媒体库时字幕信息缓存一并作废，下次打开媒体库重新扫盘和 ffprobe
 		cb.videoListHelper.ClearSubInfoCache()
 
-		embySettings := settings.Get().EmbySettings
-		if embySettings != nil && embySettings.Enable == true {
-			emHelper := embyHelper.NewEmbyHelper(cb.fileDownloader.MediaInfoDealers)
-			if err3 := emHelper.RebuildItemIDCache(embySettings); err3 != nil {
+		msSettings := settings.Get().MediaServerSettings
+		if msSettings != nil && msSettings.Enable == true {
+			helper := mediaServerHelper.NewMediaServerHelper(cb.fileDownloader.MediaInfoDealers)
+			if err3 := helper.RebuildItemIDCache(msSettings); err3 != nil {
 				cb.log.Errorln("RefreshMainList.RebuildItemIDCache", err3)
 			}
 		}

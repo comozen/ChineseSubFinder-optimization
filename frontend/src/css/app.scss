@@ -45,7 +45,6 @@
 
   /* 主色及其透明度梯度 */
   --csf-primary: #1677ff;
-  --csf-primary-strong: #0958d9;
   --csf-primary-soft: rgba(22, 119, 255, 0.1);
   --csf-primary-soft-strong: rgba(22, 119, 255, 0.18);
   --csf-primary-ring: rgba(22, 119, 255, 0.28);
@@ -80,8 +79,6 @@
   --csf-shadow-field: inset 0 0 0 1px rgba(15, 23, 42, 0.08), 0 10px 26px rgba(15, 23, 42, 0.05);
   --csf-shadow-success-ring: 0 0 0 6px rgba(43, 182, 115, 0.12);
   --csf-shadow-focus-ring: 0 0 0 1px rgba(22, 119, 255, 0.18);
-  --csf-shadow-primary: 0 10px 24px rgba(22, 119, 255, 0.26);
-  --csf-shadow-primary-hover: 0 14px 30px rgba(22, 119, 255, 0.34);
 
   /* 圆角（按容器层级递减：外层大、内层小；胶囊/圆点用 999px 或 50%） */
   --csf-radius-xs: 6px;

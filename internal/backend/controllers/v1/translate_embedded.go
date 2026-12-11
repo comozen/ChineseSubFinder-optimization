@@ -213,5 +213,5 @@ func (cb *ControllerBase) runTranslate(ctx context.Context, recordID uint, video
 		usage.PromptTokens, usage.CompletionTokens)
 
 	cb.videoListHelper.RefreshOneVideoSubs(videoFPath)
-	cb.refreshEmbyAfterSubtitleChange(videoFPath)
+	cb.refreshMediaServerAfterSubtitleChange(videoFPath)
 }

@@ -100,6 +100,11 @@
             @errordisplay="handleMoviErrorDisplay"
           />
 
+          <div v-if="!playerReady" class="preview-dialog__placeholder">
+            <q-spinner size="42px" color="primary" />
+            <span>正在加载播放器…</span>
+          </div>
+
           <div v-if="activeTexts.length" class="preview-dialog__subtitle" :style="{ fontSize: `${subFontSize}px` }">
             <p v-for="(text, index) in activeTexts" :key="index">{{ text }}</p>
           </div>
@@ -139,6 +144,7 @@ const moviSubTracks = ref([]);
 const selectedMoviTrackId = ref(null);
 const playError = ref('');
 const playUrl = ref('');
+const playerReady = ref(false);
 const subLoadError = ref('');
 const cues = ref([]);
 const activeTexts = ref([]);
@@ -277,6 +283,7 @@ const stepSubFontSize = (step) => {
 
 const handleMoviReady = (el) => {
   moviEl.value = el;
+  playerReady.value = true;
   // 封装只桥接了 timeupdate，拖动后要立刻刷新叠加字幕得自己听 seeked
   el?.addEventListener?.('seeked', updateActiveTexts);
   // 轨道列表要等源加载完才有，ready 时可能还是空的
@@ -312,6 +319,7 @@ const stopPlayback = () => {
 const handleBeforeShow = () => {
   playError.value = props.videoUrl ? '' : '没有拿到视频直链，媒体目录可能没有挂载到静态路由';
   playUrl.value = props.videoUrl ? getUrl(props.videoUrl) : '';
+  playerReady.value = false;
   moviSubTracks.value = [];
   selectedMoviTrackId.value = null;
   // 默认不显示字幕，要看再自己选
@@ -468,14 +476,32 @@ const handleBeforeShow = () => {
 
 .preview-dialog__stage {
   position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+  overflow: hidden;
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-bg-sunken);
 }
 
-/* 播放器宽度跟随弹层，高度按 16:9 预留 */
+/* 播放器加载前占住 16:9 的位置，避免弹窗先塌成一条再撑开 */
+.preview-dialog__placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--csf-space-2);
+  background: var(--csf-bg-sunken);
+  color: var(--csf-text-muted);
+  font-size: 13px;
+}
+
 .preview-dialog__player {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: 70vh;
+  height: 100%;
 }
 
 /* 字幕层作为播放器兄弟节点，必须高于播放器自己的层叠上下文才不会被盖住 */

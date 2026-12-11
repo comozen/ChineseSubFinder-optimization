@@ -248,7 +248,8 @@ func GetSubFormatter(log *logrus.Logger, subNameFormatter int) ifaces.ISubFormat
 		}
 	default:
 		{
-			subFormatter = emby.NewFormatter()
+			// 超出范围按常规格式处理
+			subFormatter = normal.NewFormatter(log)
 			break
 		}
 	}

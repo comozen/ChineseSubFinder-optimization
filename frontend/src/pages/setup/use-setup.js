@@ -11,7 +11,7 @@ export const setupState = reactive({
     movieFolder: [''],
     seriesFolder: [''],
     mediaServer: '',
-    emby: {
+    mediaServerConfig: {
       url: '',
       apiKey: '',
       limitCount: 3000,

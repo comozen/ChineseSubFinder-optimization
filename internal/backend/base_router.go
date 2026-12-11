@@ -75,7 +75,7 @@ func InitRouter(
 
 	router.GET("/def-settings", cbBase.DefSettingsHandler)
 
-	router.POST("/check-emby-settings", cbBase.CheckEmbySettingsHandler)
+	router.POST("/check-media-server-settings", cbBase.CheckMediaServerSettingsHandler)
 
 	router.POST("/check-tmdb-api-settings", cbBase.CheckTmdbApiHandler)
 

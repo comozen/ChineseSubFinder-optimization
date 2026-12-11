@@ -2,13 +2,68 @@ package settings
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/comozen/SubHUB/pkg/strcut_json"
+	subFormatterCommon "github.com/comozen/SubHUB/pkg/sub_formatter/common"
 )
+
+func TestNewSettingsDefaultsToNormalSubNameFormatter(t *testing.T) {
+	cfg := NewSettings(t.TempDir())
+	if cfg.AdvancedSettings.SubNameFormatter != int(subFormatterCommon.Normal) {
+		t.Fatalf("default sub_name_formatter = %d", cfg.AdvancedSettings.SubNameFormatter)
+	}
+	if cfg.SchemaVersion != currentSettingsSchemaVersion {
+		t.Fatalf("schema version = %d", cfg.SchemaVersion)
+	}
+}
+
+func TestSettingsReadMigratesSubNameFormatterSchema(t *testing.T) {
+	cases := []struct {
+		name string
+		old  int
+		want int
+	}{
+		{"old emby 0 -> emby 1", 0, int(subFormatterCommon.Emby)},
+		{"old normal 1 -> normal 0", 1, int(subFormatterCommon.Normal)},
+		{"same as video unchanged", 2, int(subFormatterCommon.SameAsVideoName)},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			configDir := t.TempDir()
+			configPath := filepath.Join(configDir, configName)
+			raw := fmt.Sprintf(`{"advanced_settings":{"sub_name_formatter":%d}}`, tc.old)
+			if err := os.WriteFile(configPath, []byte(raw), 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			cfg := NewSettings(configDir)
+			if err := cfg.read(); err != nil {
+				t.Fatal(err)
+			}
+			if cfg.AdvancedSettings.SubNameFormatter != tc.want {
+				t.Fatalf("sub_name_formatter = %d, want %d", cfg.AdvancedSettings.SubNameFormatter, tc.want)
+			}
+			if cfg.SchemaVersion != currentSettingsSchemaVersion {
+				t.Fatalf("schema version = %d", cfg.SchemaVersion)
+			}
+
+			// 再读一次不能重复换号
+			reloaded := NewSettings(configDir)
+			if err := reloaded.read(); err != nil {
+				t.Fatal(err)
+			}
+			if reloaded.AdvancedSettings.SubNameFormatter != tc.want {
+				t.Fatalf("reloaded sub_name_formatter = %d, want %d", reloaded.AdvancedSettings.SubNameFormatter, tc.want)
+			}
+		})
+	}
+}
 
 func TestNewSettings(t *testing.T) {
 	fileName := filepath.Join(t.TempDir(), "testfile.json")
@@ -34,13 +89,12 @@ func TestNewSettings(t *testing.T) {
 			CustomVideoExts:  []string{"aaa", "bbb"},
 			FixTimeLine:      true,
 		},
-		EmbySettings: &EmbySettings{
+		MediaServerSettings: &MediaServerSettings{
+			Kind:                  MediaServerKindJellyfin,
 			Enable:                true,
-			AddressUrl:            "123456",
+			AddressUrl:            "http://127.0.0.1:8096",
 			APIKey:                "api123",
 			MaxRequestVideoNumber: 1000,
-			MoviePathsMapping:     map[string]string{"aa": "123", "bb": "456"},
-			SeriesPathsMapping:    map[string]string{"aab": "123", "bbc": "456"},
 		},
 	}
 
@@ -91,8 +145,21 @@ func TestSettingsReadIgnoresLegacySubtitleSourceFields(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if cfg.EmbySettings.AddressUrl != "http://127.0.0.1:8096" {
-		t.Fatalf("emby address url = %q", cfg.EmbySettings.AddressUrl)
+	if cfg.MediaServerSettings.AddressUrl != "http://127.0.0.1:8096" {
+		t.Fatalf("media server address url = %q", cfg.MediaServerSettings.AddressUrl)
+	}
+	if cfg.MediaServerSettings.Kind != MediaServerKindEmby {
+		t.Fatalf("migrated kind = %q", cfg.MediaServerSettings.Kind)
+	}
+	saved, err := os.ReadFile(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(saved, []byte(`"emby_settings"`)) {
+		t.Fatalf("legacy emby_settings should be removed after migration: %s", string(saved))
+	}
+	if !bytes.Contains(saved, []byte(`"media_server_settings"`)) {
+		t.Fatalf("media_server_settings missing after migration: %s", string(saved))
 	}
 	if cfg.TimelineFixerSettings.MaxOffsetTime != 700 {
 		t.Fatalf("timeline max_offset_time = %d", cfg.TimelineFixerSettings.MaxOffsetTime)
@@ -125,15 +192,15 @@ func TestSettingsReadAcceptsUTF8BOMConfig(t *testing.T) {
 	if cfg.UserInfo.Username != "bomuser" {
 		t.Fatalf("username = %q", cfg.UserInfo.Username)
 	}
-	if cfg.EmbySettings.AddressUrl != "http://127.0.0.1:8096" {
-		t.Fatalf("emby address url = %q", cfg.EmbySettings.AddressUrl)
+	if cfg.MediaServerSettings.AddressUrl != "http://127.0.0.1:8096" {
+		t.Fatalf("emby address url = %q", cfg.MediaServerSettings.AddressUrl)
 	}
 }
 
 func TestSettingsSaveNormalizesTimelineFixerSettings(t *testing.T) {
 	configDir := t.TempDir()
 	cfg := NewSettings(configDir)
-	cfg.EmbySettings.AddressUrl = "http://127.0.0.1:8096/"
+	cfg.MediaServerSettings.AddressUrl = "http://127.0.0.1:8096/"
 	cfg.TimelineFixerSettings.MaxOffsetTime = 999
 	cfg.TimelineFixerSettings.MinOffset = -1
 	cfg.TimelineFixerSettings.Engine = "unknown"
@@ -161,7 +228,7 @@ func TestSettingsSaveNormalizesTimelineFixerSettings(t *testing.T) {
 func TestSettingsSaveAndReadPreservesChineseMediaPaths(t *testing.T) {
 	configDir := t.TempDir()
 	cfg := NewSettings(configDir)
-	cfg.EmbySettings.AddressUrl = "http://127.0.0.1:8096/"
+	cfg.MediaServerSettings.AddressUrl = "http://127.0.0.1:8096/"
 	cfg.CommonSettings.MoviePaths = []string{"/media/电影"}
 	cfg.CommonSettings.SeriesPaths = []string{"/media/电视剧"}
 

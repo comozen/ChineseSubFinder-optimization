@@ -13,7 +13,7 @@ import (
 
 	"github.com/comozen/SubHUB/pkg"
 
-	embyHelper "github.com/comozen/SubHUB/pkg/logic/emby_helper"
+	mediaServerHelper "github.com/comozen/SubHUB/pkg/logic/media_server_helper"
 	"github.com/comozen/SubHUB/pkg/settings"
 	"github.com/comozen/SubHUB/pkg/sub_helper"
 	backend2 "github.com/comozen/SubHUB/pkg/types/backend"
@@ -39,13 +39,13 @@ func (cb *ControllerBase) RefreshMediaServerSubList(c *gin.Context) {
 		cb.ErrorProcess(c, "RefreshMediaServerSubList", err)
 	}()
 
-	if settings.Get().EmbySettings.Enable == false {
+	if settings.Get().MediaServerSettings.Enable == false {
 		c.JSON(http.StatusOK, backend2.ReplyCommon{Message: "ok"})
 		return
 	}
 
-	emHelper := embyHelper.NewEmbyHelper(cb.fileDownloader.MediaInfoDealers)
-	_, err = emHelper.RefreshEmbySubList(settings.Get().EmbySettings, common.EmbyApiGetItemsLimitMax)
+	helper := mediaServerHelper.NewMediaServerHelper(cb.fileDownloader.MediaInfoDealers)
+	_, err = helper.RefreshMediaServerSubList(settings.Get().MediaServerSettings, common.MediaServerGetItemsLimitMax)
 	if err != nil {
 		cb.log.Errorln("RefreshMediaServerSubList", err)
 		return
@@ -103,8 +103,8 @@ func (cb *ControllerBase) DeleteSubtitle(c *gin.Context) {
 	// 只更新这一个视频的字幕缓存条目，不用等下次手动刷新
 	cb.videoListHelper.RefreshOneVideoSubs(req.VideoFPath)
 
-	// 异步刷新 Emby 中这个视频的字幕列表，失败或查不到都不影响删除结果
-	go cb.downloader.RefreshEmbyOneVideoSubList(req.VideoFPath)
+	// 异步刷新媒体服务器中这个视频的字幕列表，失败或查不到都不影响删除结果
+	go cb.downloader.RefreshMediaServerOneVideoSubList(req.VideoFPath)
 
 	c.JSON(http.StatusOK, backend2.ReplyCommon{Message: "ok"})
 }

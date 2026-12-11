@@ -7,7 +7,7 @@ import (
 
 	"github.com/comozen/SubHUB/internal/dao"
 	"github.com/comozen/SubHUB/internal/models"
-	embyHelper "github.com/comozen/SubHUB/pkg/logic/emby_helper"
+	mediaServerHelper "github.com/comozen/SubHUB/pkg/logic/media_server_helper"
 	"github.com/comozen/SubHUB/pkg/save_sub_helper"
 	"github.com/comozen/SubHUB/pkg/settings"
 	subCommon "github.com/comozen/SubHUB/pkg/sub_formatter/common"
@@ -27,9 +27,9 @@ import (
 
 type ManualUploadSub2Local struct {
 	log              *logrus.Logger
-	saveSubHelper    *save_sub_helper.SaveSubHelper // 保存字幕的逻辑
-	embyHelper       *embyHelper.EmbyHelper         // 刷新 Emby 中这个视频的字幕列表
-	subNameFormatter subCommon.FormatterName        // 从 inSubFormatter 推断出来
+	saveSubHelper    *save_sub_helper.SaveSubHelper       // 保存字幕的逻辑
+	mediaServer      *mediaServerHelper.MediaServerHelper // 刷新媒体服务器中这个视频的字幕列表
+	subNameFormatter subCommon.FormatterName              // 从 inSubFormatter 推断出来
 	processQueue     *llq.Queue
 	jobSet           *hashset.Set
 	jobResultMap     sync.Map
@@ -40,13 +40,13 @@ type ManualUploadSub2Local struct {
 	onSubFilesChange func(videoFPath string) // 字幕文件落盘后回调，用于更新字幕信息缓存
 }
 
-func NewManualUploadSub2Local(log *logrus.Logger, saveSubHelper *save_sub_helper.SaveSubHelper, embyHelper *embyHelper.EmbyHelper,
+func NewManualUploadSub2Local(log *logrus.Logger, saveSubHelper *save_sub_helper.SaveSubHelper, mediaServer *mediaServerHelper.MediaServerHelper,
 	onSubFilesChange func(videoFPath string)) *ManualUploadSub2Local {
 
 	m := &ManualUploadSub2Local{
 		log:              log,
 		saveSubHelper:    saveSubHelper,
-		embyHelper:       embyHelper,
+		mediaServer:      mediaServer,
 		processQueue:     llq.New(),
 		jobSet:           hashset.New(),
 		jobResultMap:     sync.Map{},
@@ -206,7 +206,7 @@ func (m *ManualUploadSub2Local) processSub(job *Job) error {
 			return err
 		}
 		successMsg = msg
-		go m.refreshEmbyOneVideoSubList(job.VideoFPath)
+		go m.refreshMediaServerOneVideoSubList(job.VideoFPath)
 		return nil
 	}
 
@@ -247,24 +247,24 @@ func (m *ManualUploadSub2Local) processSub(job *Job) error {
 		m.onSubFilesChange(job.VideoFPath)
 	}
 
-	go m.refreshEmbyOneVideoSubList(job.VideoFPath)
+	go m.refreshMediaServerOneVideoSubList(job.VideoFPath)
 
 	return nil
 }
 
-// refreshEmbyOneVideoSubList 刷新 Emby 中这个视频的字幕列表，失败或查不到都不影响上传结果
-func (m *ManualUploadSub2Local) refreshEmbyOneVideoSubList(videoFPath string) {
-	if m.embyHelper == nil || settings.Get().EmbySettings.Enable == false {
+// refreshMediaServerOneVideoSubList 刷新媒体服务器中这个视频的字幕列表，失败或查不到都不影响上传结果
+func (m *ManualUploadSub2Local) refreshMediaServerOneVideoSubList(videoFPath string) {
+	if m.mediaServer == nil || settings.Get().MediaServerSettings.Enable == false {
 		return
 	}
 
-	hit, err := m.embyHelper.RefreshOneVideoSubListByPhysicalPath(settings.Get().EmbySettings, videoFPath)
+	hit, err := m.mediaServer.RefreshOneVideoSubListByPhysicalPath(settings.Get().MediaServerSettings, videoFPath)
 	if err != nil {
-		m.log.Errorln("refreshEmbyOneVideoSubList", videoFPath, err)
+		m.log.Errorln("refreshMediaServerOneVideoSubList", videoFPath, err)
 		return
 	}
 	if hit == false {
-		m.log.Infoln("refreshEmbyOneVideoSubList, video not found in Emby item id cache, skip:", videoFPath)
+		m.log.Infoln("refreshMediaServerOneVideoSubList, video not found in media server item id cache, skip:", videoFPath)
 	}
 }
 

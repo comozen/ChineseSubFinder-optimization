@@ -8,9 +8,9 @@ const NoMatchFormatter = "No Match formatter"
 type FormatterName int
 
 const (
-	Emby            FormatterName = iota // Emby 格式 xxx.chinese.(简,shooter).ass
-	Normal                               // 常规  xxx.zh.ass
-	SameAsVideoName                      // 与视频文件名称相同
+	Normal          FormatterName = iota // 0 常规格式 xxx.zh.ass
+	Emby                                 // 1 Emby 格式 xxx.chinese.(简,shooter).ass
+	SameAsVideoName                      // 2 与视频文件名称相同
 )
 
 func (f FormatterName) String() string {

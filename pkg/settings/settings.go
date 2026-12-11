@@ -8,15 +8,18 @@ import (
 	"sync"
 
 	"github.com/comozen/SubHUB/pkg/strcut_json"
+	subFormatterCommon "github.com/comozen/SubHUB/pkg/sub_formatter/common"
 )
 
 type Settings struct {
 	SpeedDevMode          bool
 	configFPath           string
+	SchemaVersion         int                    `json:"schema_version"`
 	UserInfo              *UserInfo              `json:"user_info"`
 	CommonSettings        *CommonSettings        `json:"common_settings"`
 	AdvancedSettings      *AdvancedSettings      `json:"advanced_settings"`
-	EmbySettings          *EmbySettings          `json:"emby_settings"`
+	MediaServerSettings   *MediaServerSettings   `json:"media_server_settings"`
+	LegacyEmbySettings    *MediaServerSettings   `json:"emby_settings,omitempty"` // 仅用于把老配置迁移到 media_server_settings
 	TimelineFixerSettings *TimelineFixerSettings `json:"timeline_fixer_settings"`
 	ExperimentalFunction  *ExperimentalFunction  `json:"experimental_function"`
 	AiSettings            *AiSettings            `json:"ai_settings"`
@@ -68,6 +71,8 @@ func SetFullNewSettings(inSettings *Settings) error {
 	nowConfigFPath := _settings.configFPath
 	_settings = inSettings
 	_settings.configFPath = nowConfigFPath
+	_settings.migrateLegacyMediaServerSettings()
+	_settings.migrateSubNameFormatterSchema()
 	_settings.Check()
 
 	return _settings.Save()
@@ -82,10 +87,11 @@ func NewSettings(configRootDirFPath string) *Settings {
 
 	return &Settings{
 		configFPath:           nowConfigFPath,
+		SchemaVersion:         currentSettingsSchemaVersion,
 		UserInfo:              &UserInfo{},
 		CommonSettings:        NewCommonSettings(),
 		AdvancedSettings:      NewAdvancedSettings(),
-		EmbySettings:          NewEmbySettings(),
+		MediaServerSettings:   NewMediaServerSettings(),
 		TimelineFixerSettings: NewTimelineFixerSettings(),
 		ExperimentalFunction:  NewExperimentalFunction(),
 		AiSettings:            NewAiSettings(),
@@ -93,36 +99,77 @@ func NewSettings(configRootDirFPath string) *Settings {
 }
 
 func (s *Settings) read() error {
-	err := strcut_json.ToStruct(s.configFPath, s)
+	// 先解到零值结构，字段缺失时才能分辨出旧配置需要迁移
+	raw := Settings{}
+	err := strcut_json.ToStruct(s.configFPath, &raw)
 	if err != nil {
 		return err
 	}
+	raw.configFPath = s.configFPath
+	*s = raw
 
+	migratedMediaServer := s.migrateLegacyMediaServerSettings()
 	s.ensureDefaults()
 	s.TimelineFixerSettings.Check()
+	s.MediaServerSettings.Check()
+	migratedFormatter := s.migrateSubNameFormatterSchema()
 
-	newEmbyAddressURL := removeSuffixAddressSlash(s.EmbySettings.AddressUrl)
-	_, err = url.Parse(newEmbyAddressURL)
+	s.MediaServerSettings.AddressUrl = removeSuffixAddressSlash(s.MediaServerSettings.AddressUrl)
+	_, err = url.Parse(s.MediaServerSettings.AddressUrl)
 	if err != nil {
 		return err
 	}
-	s.EmbySettings.AddressUrl = newEmbyAddressURL
 
+	if migratedMediaServer || migratedFormatter {
+		return s.Save()
+	}
 	return nil
 }
 
 func (s *Settings) Save() error {
 	s.ensureDefaults()
 	s.TimelineFixerSettings.Check()
+	s.MediaServerSettings.Check()
 
-	newEmbyAddressURL := removeSuffixAddressSlash(s.EmbySettings.AddressUrl)
-	_, err := url.Parse(newEmbyAddressURL)
+	s.MediaServerSettings.AddressUrl = removeSuffixAddressSlash(s.MediaServerSettings.AddressUrl)
+	_, err := url.Parse(s.MediaServerSettings.AddressUrl)
 	if err != nil {
 		return err
 	}
-	s.EmbySettings.AddressUrl = newEmbyAddressURL
 
 	return strcut_json.ToFile(s.configFPath, s)
+}
+
+// migrateLegacyMediaServerSettings 老配置只有 emby_settings，读到后转成 media_server_settings 并落盘
+func (s *Settings) migrateLegacyMediaServerSettings() bool {
+	if s.LegacyEmbySettings == nil {
+		return false
+	}
+	if s.MediaServerSettings == nil || s.MediaServerSettings.IsConfigured() == false {
+		legacy := *s.LegacyEmbySettings
+		legacy.Kind = MediaServerKindEmby
+		s.MediaServerSettings = &legacy
+	}
+	s.LegacyEmbySettings = nil
+	return true
+}
+
+// migrateSubNameFormatterSchema 字幕命名格式改号前的配置需要转换：
+// 旧编号 0=Emby、1=常规；新编号 0=常规、1=Emby
+func (s *Settings) migrateSubNameFormatterSchema() bool {
+	if s.SchemaVersion >= currentSettingsSchemaVersion {
+		return false
+	}
+	if s.AdvancedSettings != nil {
+		switch s.AdvancedSettings.SubNameFormatter {
+		case 0:
+			s.AdvancedSettings.SubNameFormatter = int(subFormatterCommon.Emby)
+		case 1:
+			s.AdvancedSettings.SubNameFormatter = int(subFormatterCommon.Normal)
+		}
+	}
+	s.SchemaVersion = currentSettingsSchemaVersion
+	return true
 }
 
 func (s *Settings) GetNoPasswordSettings() *Settings {
@@ -138,6 +185,7 @@ func (s *Settings) GetNoPasswordSettings() *Settings {
 func (s *Settings) Check() {
 	s.ensureDefaults()
 	s.TimelineFixerSettings.Check()
+	s.MediaServerSettings.Check()
 
 	if s.CommonSettings.Threads <= 0 || s.CommonSettings.Threads > 6 {
 		s.CommonSettings.Threads = 6
@@ -156,8 +204,8 @@ func (s *Settings) ensureDefaults() {
 	} else {
 		s.AdvancedSettings.ensureDefaults()
 	}
-	if s.EmbySettings == nil {
-		s.EmbySettings = NewEmbySettings()
+	if s.MediaServerSettings == nil {
+		s.MediaServerSettings = NewMediaServerSettings()
 	}
 	if s.TimelineFixerSettings == nil {
 		s.TimelineFixerSettings = NewTimelineFixerSettings()
@@ -222,4 +270,6 @@ var (
 const (
 	noPassword4Show = "******"
 	configName      = "ChineseSubFinderSettings.json"
+
+	currentSettingsSchemaVersion = 1
 )

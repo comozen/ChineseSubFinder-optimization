@@ -6,15 +6,17 @@ import (
 	"github.com/comozen/SubHUB/pkg/settings"
 )
 
-func UpdateInfo(version string, settings *settings.Settings) *models.Info {
+func UpdateInfo(version string, curSettings *settings.Settings) *models.Info {
 	var infos []models.Info
 	GetDb().Find(&infos)
 
-	mediaServerName := ""
-	if settings.EmbySettings.Enable == true {
-		mediaServerName = "Emby"
-	} else {
-		mediaServerName = "None"
+	mediaServerName := "None"
+	if ms := curSettings.MediaServerSettings; ms != nil && ms.Enable == true {
+		if ms.NormalizeKind() == settings.MediaServerKindJellyfin {
+			mediaServerName = "Jellyfin"
+		} else {
+			mediaServerName = "Emby"
+		}
 	}
 	if len(infos) == 0 {
 		// 不存在则新增
@@ -22,7 +24,7 @@ func UpdateInfo(version string, settings *settings.Settings) *models.Info {
 			Id:           pkg.RandStringBytesMaskImprSrcSB(64),
 			MediaServer:  mediaServerName,
 			Version:      version,
-			EnableApiKey: settings.ExperimentalFunction.ApiKeySettings.Enabled,
+			EnableApiKey: curSettings.ExperimentalFunction.ApiKeySettings.Enabled,
 		}
 		GetDb().Save(saveInfo)
 
@@ -31,7 +33,7 @@ func UpdateInfo(version string, settings *settings.Settings) *models.Info {
 		// 存在则更新
 		infos[0].Version = version
 		infos[0].MediaServer = mediaServerName
-		infos[0].EnableApiKey = settings.ExperimentalFunction.ApiKeySettings.Enabled
+		infos[0].EnableApiKey = curSettings.ExperimentalFunction.ApiKeySettings.Enabled
 		GetDb().Save(&infos[0])
 		return &infos[0]
 	}

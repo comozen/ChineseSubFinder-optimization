@@ -7,7 +7,7 @@ class CommonAPi extends BaseApi {
 
   checkPath = (params) => this.http('/check-path', params, 'POST');
 
-  checkEmbyServer = (data) => this.http('/check-emby-settings', data, 'POST');
+  checkMediaServer = (data) => this.http('/check-media-server-settings', data, 'POST');
 
   checkTmdbApiKey = (data) => this.http('/check-tmdb-api-settings', data, 'POST');
 

@@ -3,11 +3,11 @@
     <q-list dense>
       <q-item>
         <q-item-section>
-          <q-item-label>Emby的内网URL</q-item-label>
+          <q-item-label>{{ kindName }}的内网URL</q-item-label>
         </q-item-section>
         <q-item-section>
           <q-input
-            v-model="setupState.form.emby.url"
+            v-model="setupState.form.mediaServerConfig.url"
             standout
             dense
             :rules="[
@@ -20,9 +20,15 @@
       <q-item>
         <q-item-section>
           <q-item-label>APIKey</q-item-label>
+          <q-item-label v-if="isJellyfin" caption>在 Jellyfin 控制台 → API 密钥中创建</q-item-label>
         </q-item-section>
         <q-item-section>
-          <q-input v-model="setupState.form.emby.apiKey" standout dense :rules="[(val) => !!val || '不能为空']" />
+          <q-input
+            v-model="setupState.form.mediaServerConfig.apiKey"
+            standout
+            dense
+            :rules="[(val) => !!val || '不能为空']"
+          />
         </q-item-section>
       </q-item>
       <q-item>
@@ -31,7 +37,7 @@
         </q-item-section>
         <q-item-section>
           <q-input
-            v-model.number="setupState.form.emby.limitCount"
+            v-model.number="setupState.form.mediaServerConfig.limitCount"
             standout
             dense
             :rules="[(val) => !!val || '不能为空', (val) => /^\d+$/.test(val) || '必须是整数']"
@@ -43,5 +49,9 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { setupState } from 'pages/setup/use-setup';
+
+const isJellyfin = computed(() => setupState.form.mediaServer === 'jellyfin');
+const kindName = computed(() => (isJellyfin.value ? 'Jellyfin' : 'Emby'));
 </script>

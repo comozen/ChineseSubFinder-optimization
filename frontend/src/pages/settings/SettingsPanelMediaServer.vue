@@ -2,7 +2,7 @@
   <div class="csf-field-group">
     <div class="csf-field-row csf-field-row--toggle">
       <div class="csf-field-row__label">
-        <div class="csf-field-row__title">启用 Emby</div>
+        <div class="csf-field-row__title">启用媒体服务器</div>
       </div>
       <div class="csf-field-row__control csf-field-row__control--inline">
         <q-toggle v-model="form.enable" />
@@ -12,7 +12,16 @@
     <template v-if="form.enable">
       <div class="csf-field-row">
         <div class="csf-field-row__label">
-          <div class="csf-field-row__title">Emby 内网地址</div>
+          <div class="csf-field-row__title">服务类型</div>
+        </div>
+        <div class="csf-field-row__control">
+          <q-select v-model="form.kind" :options="kindOptions" standout dense emit-value map-options />
+        </div>
+      </div>
+
+      <div class="csf-field-row">
+        <div class="csf-field-row__label">
+          <div class="csf-field-row__title">{{ kindName }} 内网地址</div>
         </div>
         <div class="csf-field-row__control">
           <q-input
@@ -30,6 +39,7 @@
       <div class="csf-field-row">
         <div class="csf-field-row__label">
           <div class="csf-field-row__title">API key</div>
+          <div v-if="isJellyfin" class="csf-field-row__hint">在 Jellyfin 控制台 → API 密钥中创建</div>
         </div>
         <div class="csf-field-row__control">
           <q-input v-model="form.api_key" standout dense :rules="[(val) => (form.enable && !!val) || '不能为空']" />
@@ -42,7 +52,7 @@
           <div class="csf-field-row__hint">验证地址与 API key 是否可用</div>
         </div>
         <div class="csf-field-row__control csf-field-row__control--inline">
-          <btn-check-emby-server />
+          <btn-check-media-server />
         </div>
       </div>
 
@@ -64,9 +74,18 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { formModel } from 'pages/settings/use-settings';
 import { toRefs } from '@vueuse/core';
-import BtnCheckEmbyServer from 'pages/settings/BtnCheckEmbyServer';
+import BtnCheckMediaServer from 'pages/settings/BtnCheckMediaServer';
 
-const { emby_settings: form } = toRefs(formModel);
+const { media_server_settings: form } = toRefs(formModel);
+
+const kindOptions = [
+  { label: 'Emby', value: 'emby' },
+  { label: 'Jellyfin', value: 'jellyfin' },
+];
+
+const isJellyfin = computed(() => formModel.media_server_settings?.kind === 'jellyfin');
+const kindName = computed(() => (isJellyfin.value ? 'Jellyfin' : 'Emby'));
 </script>

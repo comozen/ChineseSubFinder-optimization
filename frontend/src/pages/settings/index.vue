@@ -38,7 +38,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import BasicSettings from 'pages/settings/SettingsPanelBasic';
-import EmbySettings from 'pages/settings/SettingsPanelEmby';
+import MediaServerSettings from 'pages/settings/SettingsPanelMediaServer';
 import SubtitleRuleSettings from 'pages/settings/SettingsPanelSubtitleRule';
 import SubtitleEncodeSettings from 'pages/settings/SettingsPanelSubtitleEncode';
 import SubtitleSiteSettings from 'pages/settings/SettingsPanelSubtitleSite';
@@ -72,10 +72,10 @@ const tabGroups = [
         component: BasicSettings,
       },
       {
-        title: 'Emby 同步',
-        subtitle: '集中管理 Emby 连接、同步方式和媒体服务器联动行为。',
+        title: '媒体服务器',
+        subtitle: '配置 Emby 或 Jellyfin 连接，字幕变更后自动通知媒体服务器重扫。',
         icon: 'tv',
-        component: EmbySettings,
+        component: MediaServerSettings,
       },
     ],
   },

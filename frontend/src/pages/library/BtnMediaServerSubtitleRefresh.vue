@@ -16,7 +16,7 @@ import { settingsState } from 'src/store/settingsState';
 
 const $q = useQuasar();
 
-const show = computed(() => settingsState.settings?.emby_settings.enable);
+const show = computed(() => settingsState.settings?.media_server_settings?.enable);
 
 const confirm = () => {
   $q.dialog({

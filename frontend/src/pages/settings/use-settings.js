@@ -77,8 +77,10 @@ export const getExportSettings = (includeSensitive = false) => {
   if (!includeSensitive) {
     delete data.user_info;
     delete data.advanced_settings.proxy_settings;
-    delete data.emby_settings.api_key;
-    delete data.emby_settings.address_url;
+    if (data.media_server_settings) {
+      delete data.media_server_settings.api_key;
+      delete data.media_server_settings.address_url;
+    }
     delete data.experimental_function.api_key_settings;
     delete data.experimental_function.llm_subtitle_fallback?.api_key;
     delete data.ai_settings?.api_key;

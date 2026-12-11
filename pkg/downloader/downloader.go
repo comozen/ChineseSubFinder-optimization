@@ -4,8 +4,8 @@ import (
 	"sync"
 
 	"github.com/comozen/SubHUB/pkg/ifaces"
-	embyHelper "github.com/comozen/SubHUB/pkg/logic/emby_helper"
 	"github.com/comozen/SubHUB/pkg/logic/file_downloader"
+	mediaServerHelper "github.com/comozen/SubHUB/pkg/logic/media_server_helper"
 	"github.com/comozen/SubHUB/pkg/logic/sub_timeline_fixer"
 	"github.com/comozen/SubHUB/pkg/manual_upload_sub_2_local"
 	"github.com/comozen/SubHUB/pkg/preview_queue"
@@ -23,7 +23,7 @@ type Downloader struct {
 	subFormatter             ifaces.ISubFormatter                             // 字幕格式化命名的实现
 	subNameFormatter         subCommon.FormatterName                          // 从 inSubFormatter 推断出来
 	subTimelineFixerHelperEx *sub_timeline_fixer.SubTimelineFixerHelperEx     // 字幕时间轴校正
-	embyHelper               *embyHelper.EmbyHelper                           // Emby 的实例
+	mediaServer              *mediaServerHelper.MediaServerHelper             // 媒体服务器实例
 	SaveSubHelper            *save_sub_helper.SaveSubHelper                   // 保存字幕的逻辑
 	ManualUploadSub2Local    *manual_upload_sub_2_local.ManualUploadSub2Local // 手动上传字幕到本地
 	PreviewQueue             *preview_queue.PreviewQueue                      // 预览队列
@@ -52,9 +52,9 @@ func NewDownloader(inSubFormatter ifaces.ISubFormatter, fileDownloader *file_dow
 	if settings.Get().AdvancedSettings.FixTimeLine == true {
 		downloader.subTimelineFixerHelperEx.Check()
 	}
-	if settings.Get().EmbySettings.Enable == true {
+	if settings.Get().MediaServerSettings.Enable == true {
 		// 用于字幕下载后的刷新
-		downloader.embyHelper = embyHelper.NewEmbyHelper(downloader.fileDownloader.MediaInfoDealers)
+		downloader.mediaServer = mediaServerHelper.NewMediaServerHelper(downloader.fileDownloader.MediaInfoDealers)
 	}
 
 	downloader.SaveSubHelper = save_sub_helper.NewSaveSubHelper(
@@ -64,7 +64,7 @@ func NewDownloader(inSubFormatter ifaces.ISubFormatter, fileDownloader *file_dow
 
 	downloader.VideoListHelper = video_list_helper.NewVideoListHelper(downloader.log)
 	downloader.ManualUploadSub2Local = manual_upload_sub_2_local.NewManualUploadSub2Local(
-		downloader.log, downloader.SaveSubHelper, downloader.embyHelper, downloader.VideoListHelper.RefreshOneVideoSubs)
+		downloader.log, downloader.SaveSubHelper, downloader.mediaServer, downloader.VideoListHelper.RefreshOneVideoSubs)
 	downloader.PreviewQueue = preview_queue.NewPreviewQueue(downloader.log)
 
 	downloader.movieInfoMap = make(map[string]MovieInfo)
@@ -78,19 +78,33 @@ func NewDownloader(inSubFormatter ifaces.ISubFormatter, fileDownloader *file_dow
 	return &downloader
 }
 
-// RefreshEmbyOneVideoSubList 刷新 Emby 中某一个视频的字幕列表，未启用 Emby 时直接跳过
-func (d *Downloader) RefreshEmbyOneVideoSubList(videoFPath string) {
-	if d.embyHelper == nil || settings.Get().EmbySettings.Enable == false {
+// RefreshMediaServerOneVideoSubList 刷新媒体服务器中某一个视频的字幕列表，未启用时直接跳过
+func (d *Downloader) RefreshMediaServerOneVideoSubList(videoFPath string) {
+	if d.mediaServer == nil || settings.Get().MediaServerSettings.Enable == false {
 		return
 	}
 
-	hit, err := d.embyHelper.RefreshOneVideoSubListByPhysicalPath(settings.Get().EmbySettings, videoFPath)
+	hit, err := d.mediaServer.RefreshOneVideoSubListByPhysicalPath(settings.Get().MediaServerSettings, videoFPath)
 	if err != nil {
-		d.log.Errorln("RefreshEmbyOneVideoSubList", videoFPath, err)
+		d.log.Errorln("RefreshMediaServerOneVideoSubList", videoFPath, err)
 		return
 	}
 	if hit == false {
-		d.log.Infoln("RefreshEmbyOneVideoSubList, video not found in Emby item id cache, skip:", videoFPath)
+		d.log.Infoln("RefreshMediaServerOneVideoSubList, video not found in media server item id cache, skip:", videoFPath)
+	}
+}
+
+// rebuildItemIDCache 设置保存后重建缓存，切换媒体服务器或地址时不用等下次手动更新媒体库
+func (d *Downloader) rebuildItemIDCache() {
+	if d.mediaServer == nil {
+		return
+	}
+	msSettings := settings.Get().MediaServerSettings
+	if msSettings == nil || msSettings.Enable == false {
+		return
+	}
+	if err := d.mediaServer.RebuildItemIDCache(msSettings); err != nil {
+		d.log.Errorln("rebuildItemIDCache", err)
 	}
 }
 
@@ -102,10 +116,11 @@ func (d *Downloader) ReloadSettings(inSubFormatter ifaces.ISubFormatter) error {
 		d.subTimelineFixerHelperEx.Check()
 	}
 
-	if settings.Get().EmbySettings.Enable == true {
-		d.embyHelper = embyHelper.NewEmbyHelper(d.fileDownloader.MediaInfoDealers)
+	if settings.Get().MediaServerSettings.Enable == true {
+		d.mediaServer = mediaServerHelper.NewMediaServerHelper(d.fileDownloader.MediaInfoDealers)
+		go d.rebuildItemIDCache()
 	} else {
-		d.embyHelper = nil
+		d.mediaServer = nil
 	}
 
 	d.SaveSubHelper = save_sub_helper.NewSaveSubHelper(
@@ -117,7 +132,7 @@ func (d *Downloader) ReloadSettings(inSubFormatter ifaces.ISubFormatter) error {
 		onSubFilesChange = d.VideoListHelper.RefreshOneVideoSubs
 	}
 	d.ManualUploadSub2Local = manual_upload_sub_2_local.NewManualUploadSub2Local(
-		d.log, d.SaveSubHelper, d.embyHelper, onSubFilesChange)
+		d.log, d.SaveSubHelper, d.mediaServer, onSubFilesChange)
 	d.PreviewQueue = preview_queue.NewPreviewQueue(d.log)
 
 	return nil

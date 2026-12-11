@@ -9,8 +9,8 @@ const OneMovieProcessTimeOut = 5 * 60 * time.Second // 一部电影，最多的�
 const OneSeriesProcessTimeOut = 30 * 60             // 一部连续剧，最多的处理时间
 const ScanPlayedSubTimeOut = 60 * 60                // 扫描已经播放的字幕进行缓存的时间
 const DownloadSubsPerSite = 1                       // 默认，每个网站下载一个字幕，允许额外传参调整
-const EmbyApiGetItemsLimitMin = 50
-const EmbyApiGetItemsLimitMax = 1000000
+const MediaServerGetItemsLimitMin = 50
+const MediaServerGetItemsLimitMax = 1000000
 
 const (
 	VideoExtMp4  = ".mp4"

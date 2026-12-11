@@ -75,7 +75,7 @@ func (v *VideoListHelper) RefreshMainList() (*backend2.NormalScanVideoResult, er
 		}
 		normalScanResult.SeriesDirMap.Each(func(key interface{}, value interface{}) {
 			for i, s := range value.([]string) {
-				v.log.Debugln("embyHelper == nil GetSeriesList", i, s)
+				v.log.Debugln("GetSeriesList", i, s)
 			}
 		})
 	}()
