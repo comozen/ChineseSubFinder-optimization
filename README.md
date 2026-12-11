@@ -1,4 +1,4 @@
-# SubHUB（原ChineseSubFinder）
+# SubHUB（原 ChineseSubFinder）
 
 自托管的媒体库字幕管理面板：扫描本地电影/剧集目录，管理外挂字幕与视频内封字幕轨，用 AI 把内封字幕轨翻译成中文字幕，校准时间轴，在线预览，并把结果推送到 Emby。
 
@@ -8,66 +8,62 @@
 
 ## 与上游的关系
 
-当前仓库建立在 [ChineseSubFinder](https://github.com/ChineseSubFinder/ChineseSubFinder) 和 [narrator-z/ChineseSubFinder-optimization](https://github.com/narrator-z/ChineseSubFinder-optimization) 的长期工作之上，媒体库扫描、字幕整理、时间轴处理和 WebUI 能力都继承自原项目。
+当前仓库建立在 [ChineseSubFinder](https://github.com/ChineseSubFinder/ChineseSubFinder) 与 [narrator-z/ChineseSubFinder-optimization](https://github.com/narrator-z/ChineseSubFinder-optimization) 之上，媒体库扫描、字幕整理、时间轴处理与 WebUI 能力继承自原项目。上游已停止维护，本仓库将定位调整为字幕管理与翻译，物理删除了整条字幕爬取链路：
 
-- 上游仓库：[ChineseSubFinder](https://github.com/ChineseSubFinder/ChineseSubFinder) [narrator-z/ChineseSubFinder-optimization](https://github.com/narrator-z/ChineseSubFinder-optimization)
-- 当前仓库：[comozen/SubHUB](https://github.com/comozen/SubHUB)
-
-因为上游已经放弃维护，考虑再三，当前爬取质量实在难以保证日常观影，字幕经常是错误的，`subhub-nocrawl` 分支在保留上述能力的前提下，物理删除了整条字幕爬取链路（整体定位也发生了不同，更偏向字幕管理和翻译）：
-
-- 第三方字幕源的搜索、抓取、自动下载及其回退编排
-- 下载队列、任务控制页、字幕源配置
-- 通知中心、调试模式与性能监控路由
+- 第三方字幕源的搜索、抓取、自动下载与回退编排
+- 下载队列、通知中心、调试模式与性能监控
 - 视频锁定、Emby「跳过已观看」
-- 镜像同步瘦身：去掉 Chromium、ddddocr、tesseract、xvfb、Subflow
+- 镜像中的 Chromium、ddddocr、tesseract、xvfb、Subflow
 
-旧配置文件里的未知字段会被直接忽略，可以沿用已有的 `ChineseSubFinderSettings.json`。
+旧配置里的未知字段会被直接忽略，可以沿用已有的 `ChineseSubFinderSettings.json`。
 
 ## 功能
 
 **媒体库**
 
-- 递归扫描电影/剧集目录并缓存列表，工具栏「更新媒体库」手动重建
-- 电影与剧集分开浏览，海报取自本地文件
+- 递归扫描电影/剧集目录并落盘缓存，工具栏「更新媒体库」手动重建
+- 电影与剧集分开浏览，海报取自本地文件（`poster.*`、`movie.*` 等）
 
 **字幕管理**
 
-- 每个视频一个字幕列表面板：外挂字幕可预览内容、打开原文件、校时间轴、删除；内封字幕轨可预览内容、AI 翻译
-- 手动上传字幕：单集上传、剧集整季上传
-- 内封字幕探测：用 ffprobe 只读文件头列出文本型字幕轨（位图字幕 PGS/VobSub 不在其中），按 mtime + size 做进程内缓存；ISO 与 BDMV 直接跳过
+- 外挂字幕：预览内容、打开原文件、校时间轴、删除；支持单集与整季上传
+- 内封字幕：ffprobe 只读文件头列出文本型字幕轨（位图字幕不做），ISO/BDMV 跳过
+- 内封字幕轨可预览内容、导出为 SRT 供 AI 翻译
 
 **AI 翻译**
 
-- 把视频内封字幕轨导出为 SRT，分批（800 条/批）送 LLM 直译，写回视频同目录的 `<视频名>.zh.srt`
-- 全程异步，前端按「导出字幕轨 → 翻译中 第 N/M 批 → 写入文件」显示进度
-- 翻译记录页支持中英对照；删除记录不会删除已落盘的译文文件
-- 翻译完成后自动刷新 Emby
+- 内封轨导出为 SRT 后分批直译，默认 500 条/批（「AI 能力」中可调），写回同目录 `<视频名>.zh.srt`
+- 全程异步，前端按「导出字幕轨 → 翻译第 N/M 批 → 写入文件」显示进度
+- 任务页（翻译与校时共用）支持中英对照、终止、删除；删除会终止运行中的任务并清理缓存，但不删除已落盘的译文
+- 翻译完成后按物理路径刷新对应视频的 Emby 字幕
 
 **时间轴校准**
 
 - 使用 ffsubsync（镜像内置 0.5.0），依赖 ffmpeg/ffprobe
+- 校准前自动备份原字幕，后缀 `.csf-bk`
 
-**预览与搜索**
+**预览**
 
-- 视频预览走原文件静态直链；HLS 路由保留为兜底
-- 字幕搜索入口：在设置里自填 URL 模板（关键词用 `%s` 占位），只在浏览器里拼外链打开，不抓取
+- 内嵌播放器播放原文件直链，HLS 路由作为兜底；字幕默认不加载，选择后生效
+
+**字幕搜索**
+
+- 在「配置中心 → 字幕处理 → 字幕搜索站点」填写 URL 模板（关键词用 `%s` 占位）
+- 只在浏览器里拼外链打开，不抓取、不下载
 
 **Emby**
 
-- 连接检测、「推送字幕」全库刷新、上传/删除/翻译后自动刷新
+- 连接检测、全库「推送字幕」、上传/删除/翻译后按物理路径刷新单个视频
 
 **配置中心**
 
-- 四个页签：媒体库 / 字幕处理 / 连接与集成（网络代理、TMDB、开发者 API Key）/ AI 能力
+- 四个页签：媒体库 / 字幕处理 / 连接与集成（代理、TMDB、开发者接口）/ AI 能力
 
 **外部接口**
 
-- `POST /api/v1/add-job`、`GET /api/v1/job-status`，用设置里的 API Key 鉴权
-- 当前只做回执，没有任务队列，`job-status` 恒返回 `job not found`
+- `POST /api/v1/add-job`、`GET /api/v1/job-status`，用设置里的 API Key 鉴权；当前只做回执，没有任务队列
 
 ## Docker 部署
-
-普通用户只需要认一个部署入口：`docker-compose.yaml`（`compose.yaml` 是给自动发现默认文件名的工具留的兼容别名）。
 
 镜像：
 
@@ -75,80 +71,71 @@
 ghcr.io/comozen/subhub:latest
 ```
 
-&nbsp;
-
 ```bash
 cp .env.example .env
-# 编辑 .env，把 CSF_IMAGE 改成 ghcr.io/comozen/subhub:latest，并按宿主机填写路径与端口
+# 编辑 .env：CSF_IMAGE、媒体/配置路径与端口
 docker compose -f docker-compose.yaml config
 docker compose -f docker-compose.yaml pull
 docker compose -f docker-compose.yaml up -d
 ```
 
-健康检查：
+`compose.yaml` 是同一份配置的兼容别名，给自动发现默认文件名的工具使用。
+
+健康检查与访问：
 
 ```bash
 curl http://127.0.0.1:19035/system-status
 ```
 
-然后访问 `http://<host>:19035`，首次进入会引导创建管理员账号。
+浏览器打开 `http://<host>:19035`，首次进入会引导创建管理员账号。
 
 ### `.env` 关键项
 
 | 变量 | 说明 |
 | --- | --- |
-| `CSF_IMAGE` | 镜像地址，本分支用 `ghcr.io/comozen/subhub:latest` |
+| `CSF_IMAGE` | 镜像地址，默认 `ghcr.io/comozen/subhub:latest` |
 | `CSF_CONFIG_DIR` | 宿主机配置目录，映射到容器 `/config` |
 | `CSF_MEDIA_DIR` | 宿主机影视库根目录，映射到容器 `/media` |
 | `CSF_CONTAINER_NAME` / `CSF_HOSTNAME` | 容器名与主机名，默认都是 SubHUB |
-| `CSF_WEB_PORT` | WebUI 端口，默认 `19035` |
-| `CSF_STATIC_PORT` | 静态文件端口，默认 `19037`（目前只是映射，后端未单独监听） |
-| `PUID` / `PGID` / `PERMS` / `TZ` / `UMASK` | 容器运行参数；`PERMS=true` 会递归改 `/media` 属主 |
+| `CSF_WEB_PORT` | WebUI 与 API 端口，默认 `19035` |
+| `CSF_STATIC_PORT` | 静态文件服务端口，默认 `19037`，把电影/剧集目录挂成直链供预览使用 |
+| `PUID` / `PGID` / `PERMS` / `TZ` / `UMASK` | 容器运行参数；`PERMS=true` 会递归修改 `/media` 属主 |
 
-Windows 默认可直接使用：
+路径示例：
 
 ```dotenv
+# Windows / 本地
 CSF_CONFIG_DIR=./config
 CSF_MEDIA_DIR=./media
-CSF_CONTAINER_NAME=SubHUB
-CSF_HOSTNAME=SubHUB
-```
 
-FnOS / Linux 可改成：
-
-```dotenv
+# FnOS / Linux
 CSF_CONFIG_DIR=./config
 CSF_MEDIA_DIR=/vol2/1000/video/link
-CSF_CONTAINER_NAME=SubHUB
-CSF_HOSTNAME=SubHUB
 PUID=999
 PGID=901
 PERMS=false
 ```
 
-镜像内已包含：ffmpeg/ffprobe、ffsubsync（`/opt/csf-ocr/bin/ffsubsync`）、内嵌前端产物的 Go 二进制。不需要额外挂浏览器或 OCR 目录。
+镜像内已包含 ffmpeg/ffprobe、ffsubsync（`/opt/csf-ocr/bin/ffsubsync`）和前端产物，不需要额外挂浏览器或 OCR 目录。
 
 ## 本地开发
 
-后端 `go:embed` 需要 `frontend/dist/spa`，所以第一次要先构建前端：
+后端用 `go:embed` 嵌入前端产物，第一次需要先构建前端：
 
 ```bash
-cd frontend
-npm ci
-npm run build
+cd frontend && npm ci && npm run build
 ```
 
-前端开发服务器（监听 `127.0.0.1:10001`，代理到后端 `19035`，可用 `CSF_BACKEND_PORT` / `CSF_BACKEND_BASE_URL` 覆盖）：
+前端开发服务器（默认 `127.0.0.1:10001`，`/api` 代理到后端 19035）：
 
 ```bash
-cd frontend
-npm run dev
+scripts/dev-frontend.sh
 ```
 
-后端（配置、数据库、日志都落在仓库内的 `devdata/`，不会碰 `~/.config/chinesesubfinder`）：
+后端（配置、数据库、日志落在 `devdata/`，不影响 `~/.config`）：
 
 ```bash
-scripts/dev-backend.sh              # 启动，默认 19035
+scripts/dev-backend.sh              # 默认 19035
 scripts/dev-backend.sh --build      # 只编译校验
 PORT=19040 scripts/dev-backend.sh   # 换端口
 ```
@@ -158,59 +145,36 @@ PORT=19040 scripts/dev-backend.sh   # 换端口
 ```bash
 go build ./...
 go vet ./...
-go test ./...          # 已知 pkg/calculate_curve_correlation 的浮点精度断言失败，与改动无关
+go test ./...
 cd frontend && npx eslint --ext .js,.vue ./ && npm run build
 ```
 
-SQLite 驱动依赖 CGO，编译时需要 `CGO_ENABLED=1` 且 `PATH` 里有 `gcc`（Windows 上例如 MinGW）。
+SQLite 驱动依赖 CGO，编译时需要 `CGO_ENABLED=1` 且 `PATH` 里有 `gcc`（Windows 例如 MinGW）。
 
 ## 构建镜像
 
 ```bash
 scripts/build-image.sh                    # 只构建 subhub:latest（linux/amd64）
-scripts/build-image.sh --push             # 构建后推 ghcr.io/comozen/subhub:latest
 scripts/build-image.sh --tag v0.55.5      # 指定 tag
+scripts/build-image.sh --push             # 构建后推 ghcr.io/comozen/subhub:latest
 scripts/build-image.sh --platform linux/arm64
 ```
 
-推送到 GHCR 需要 `write:packages` 权限的 token，并且要在更新 scope 后重新 `docker login ghcr.io`。
+推送到 GHCR 需要带 `write:packages` 的 token；更新 scope 后要重新 `docker login ghcr.io`。
 
-从当前源码直接起容器也可以用 `compose.source.yaml`：
+也可以从当前源码直接起容器：
 
 ```bash
 docker compose -f compose.source.yaml up -d --build
 ```
 
-## 已知限制
-
-- **单视频 Emby 反查当前零命中**：上传/删除/翻译后的自动刷新会退回全库刷新（带 1 分钟防抖），手动「推送字幕」不受影响。
-- **导出内封字幕轨要扫描全片**：耗时取决于存储 I/O，NAS 本地约 26 秒，跨网络挂载（如 SMB）可能到分钟级。
-- **翻译记录里的源字幕缓存不会自动失效**：视频重新封装后，旧记录对照的仍是老字幕。
-- **预览与 API 同源**：共用浏览器每域连接数上限，同时开多个预览可能排队。
-- **外部 API 没有任务队列**：`/api/v1/add-job` 只回执，不入队。
-- **镜像 `latest` 不会自动更新**：代码改动需要重新执行 `scripts/build-image.sh --push` 才会进入镜像。
-
-## 目录结构
-
-```text
-cmd/chinesesubfinder   后端入口
-internal/backend       路由与控制器
-internal/dao, models   SQLite 存储层
-pkg/                   业务包（ffmpeg_helper、sub_translate、sub_timeline_fixer、emby_api、settings 等）
-frontend/              Quasar + Vue 3 管理面板
-docker/                镜像辅助文件与入口脚本
-scripts/               本地开发、构建与验收脚本
-docs/                  设计、调研与验收文档
-```
-
 ## 相关文档
 
-- [内封字幕探测与 AI 翻译相关的实测记录](./docs)
-- [Docker 说明（英文旧版）](./docker/readme.md)——其中浏览器缓存、OCR 等描述已随爬取链路一起移除
+- [内封字幕探测与 AI 翻译实测记录](./docs)
 - [当前仓库 Issues](https://github.com/comozen/SubHUB/issues)
 - [上游使用文档](https://github.com/ChineseSubFinder/ChineseSubFinder/tree/docs/DesignFile)
-- [电影目录结构示例](https://github.com/ChineseSubFinder/ChineseSubFinder/blob/docs/DesignFile/%E7%94%B5%E5%BD%B1%E5%92%8C%E8%BF%9E%E7%BB%AD%E5%89%A7%E7%9B%AE%E5%BD%95%E7%BB%93%E6%9E%84%E7%A4%BA%E4%BE%8B.md)
-- [连续剧目录要求](https://github.com/ChineseSubFinder/ChineseSubFinder/blob/docs/DesignFile/%E8%BF%9E%E7%BB%AD%E5%89%A7%E7%9B%AE%E5%BD%95%E7%BB%93%E6%9E%84%E8%A6%81%E6%B1%82.md)
+- [电影和剧集目录结构示例](https://github.com/ChineseSubFinder/ChineseSubFinder/blob/docs/DesignFile/%E7%94%B5%E5%BD%B1%E5%92%8C%E8%BF%9E%E7%BB%AD%E5%89%A7%E7%9B%AE%E5%BD%95%E7%BB%93%E6%9E%84%E7%A4%BA%E4%BE%8B.md)
+- [剧集目录要求](https://github.com/ChineseSubFinder/ChineseSubFinder/blob/docs/DesignFile/%E8%BF%9E%E7%BB%AD%E5%89%A7%E7%9B%AE%E5%BD%95%E7%BB%93%E6%9E%84%E8%A6%81%E6%B1%82.md)
 
 ## ⚠️ 免责声明
 
